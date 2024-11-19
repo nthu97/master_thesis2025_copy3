@@ -11,7 +11,7 @@ import matplotlib.pyplot as plt
 
 
 # paths to directories
-code_dir = r'C:\Users\bartek\GitHub\master_thesis\tutorials\tutorial_nieto\code' # Adapt to your setup
+code_dir = r'C:\Users\bartek\GitHub\master_thesis' # Adapt to your setup
 data_dir = r'C:\Users\bartek\GitHub\magisterka\intention_decoding\KU Leuven\Liuyin Yang - intention_decoding\tutorial_Nieto_et_al_2022\eeg-imagined-speech-nieto' # Adapt to your setup
 
 # add code directory to python path
