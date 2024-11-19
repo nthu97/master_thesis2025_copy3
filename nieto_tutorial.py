@@ -56,7 +56,14 @@ epochs.events = utils.update_events(events, vdct)
 epochs.event_id = kdct
 
 # description of the loaded epochs
-epochs
+print(epochs)
+print(events)
+# [1818234       0       2       1]
+# time - trail class - trails condition - trial session
+# Description below
+# Trial class: 0 - Arriba, 1 - Abajo, 2 - Derecha, 3 - Izquierda
+# trial condition: 0 - Spoken, 1 - Imagined, 2 - Visual
+# trial session: 1, 2, 3
 
 # Inspect the dimension of the epoched data
 print(f'Epoch shape: {epochs.get_data().shape} = (no. trials x no. channels x no. timepoints)')

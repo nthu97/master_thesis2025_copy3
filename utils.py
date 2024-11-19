@@ -18,7 +18,20 @@ warnings.simplefilter(action='ignore', category=pd.errors.PerformanceWarning)
 # Load Nieto dataset in various formats
 
 def load_trials(root_dir, subjects=None, sessions=None):
-    
+    """
+    Load trial data for specified subjects and sessions.
+
+    This function reads EEG, EXG, and event data for each subject and session,
+    and compiles them into a pandas DataFrame.
+
+    Parameters:
+    root_dir (str): Root directory of the dataset.
+    subjects (list, optional): List of subject numbers to load. Defaults to range(1, 11).
+    sessions (list, optional): List of session numbers to load. Defaults to range(1, 4).
+
+    Returns:
+    pd.DataFrame: DataFrame containing trial data with columns ['sub', 'ses', 'eeg', 'exg', 'sample', 'label', 'mode'].
+    """
     # dataframe
     cols = ['sub', 'ses', 'eeg', 'exg', 'sample', 'label', 'mode']
     dct = {name: [] for name in cols}   
@@ -63,7 +76,20 @@ def load_trials(root_dir, subjects=None, sessions=None):
     return pd.DataFrame.from_dict(dct)
 
 def load_session_baselines(root_dir, subjects=None, sessions=None):
-    
+    """
+    Load session baseline data for specified subjects and sessions.
+
+    This function reads baseline EEG and EXG data for each subject and session,
+    splits the data into EEG and EXG components, and compiles them into a pandas DataFrame.
+
+    Parameters:
+    root_dir (str): Root directory of the dataset.
+    subjects (list, optional): List of subject numbers to load. Defaults to range(1, 11).
+    sessions (list, optional): List of session numbers to load. Defaults to range(1, 4).
+
+    Returns:
+    pd.DataFrame: DataFrame containing session baseline data with columns ['sub', 'ses', 'baseline', 'eeg', 'exg'].
+    """
     # dataframe
     cols = ['sub', 'ses', 'baseline']
     dct = {name: [] for name in cols}   
@@ -102,7 +128,20 @@ def load_session_baselines(root_dir, subjects=None, sessions=None):
     return df
 
 def load_derivatives(root_dir, subjects=None, sessions=None):
-    
+    """
+    Load derivative data for specified subjects and sessions.
+
+    This function reads various types of derivative data (EEG, EXG, baseline, events, and reports)
+    for each subject and session, and compiles them into a pandas DataFrame.
+
+    Parameters:
+    root_dir (str): Root directory of the dataset.
+    subjects (list, optional): List of subject numbers to load. Defaults to range(1, 11).
+    sessions (list, optional): List of session numbers to load. Defaults to range(1, 4).
+
+    Returns:
+    pd.DataFrame: DataFrame containing derivative data with columns ['sub', 'ses', 'dtype', 'data'].
+    """
     # dataframe
     dct = {'sub': [], 'ses': [], 'dtype': [], 'data': []}    
     
@@ -148,7 +187,20 @@ def load_derivatives(root_dir, subjects=None, sessions=None):
     return pd.DataFrame.from_dict(dct)
 
 def load_raw(root_dir, subjects=None, sessions=None):
-    
+    """
+    Load raw data for specified subjects and sessions.
+
+    This function reads raw EEG data for each subject and session,
+    and compiles them into a pandas DataFrame.
+
+    Parameters:
+    root_dir (str): Root directory of the dataset.
+    subjects (list, optional): List of subject numbers to load. Defaults to range(1, 11).
+    sessions (list, optional): List of session numbers to load. Defaults to range(1, 4).
+
+    Returns:
+    pd.DataFrame: DataFrame containing raw data with columns ['sub', 'ses', 'dtype', 'data'].
+    """
     # dataframe
     dct = {'sub': [], 'ses': [], 'dtype': [], 'data': []}    
     
@@ -177,7 +229,20 @@ def load_raw(root_dir, subjects=None, sessions=None):
     return pd.DataFrame.from_dict(dct)
 
 def load_subject_info(root_dir, subjects=None, sessions=None):
-   
+    """
+    Load subject information for specified subjects and sessions.
+
+    This function reads subject information from report files for each subject and session,
+    and compiles them into a pandas DataFrame.
+
+    Parameters:
+    root_dir (str): Root directory of the dataset.
+    subjects (list, optional): List of subject numbers to load. Defaults to range(1, 11).
+    sessions (list, optional): List of session numbers to load. Defaults to range(1, 4).
+
+    Returns:
+    pd.DataFrame: DataFrame containing subject information.
+    """
     # dataset structure
     if subjects is None: subjects = np.arange(1, 11)
     if sessions is None: sessions = np.arange(1, 4)
@@ -200,7 +265,20 @@ def load_subject_info(root_dir, subjects=None, sessions=None):
     return pd.DataFrame(dcts)
 
 def load_mne(root_dir, subject, session):
-    
+    """
+    Load MNE data for a specific subject and session.
+
+    This function reads EEG, EXG, baseline, and event data for a specific subject and session,
+    and returns them as separate objects.
+
+    Parameters:
+    root_dir (str): Root directory of the dataset.
+    subject (int): Subject number.
+    session (int): Session number.
+
+    Returns:
+    tuple: EEG, EXG, baseline, and events data.
+    """
     subn = f'sub-{subject:02d}'
     sesn = f'ses-{session:02d}'
       
@@ -225,7 +303,20 @@ def load_mne(root_dir, subject, session):
     return eeg, exg, baseline, events
 
 def load_events(root_dir, subject=None, session=None):
-    
+    """
+    Load events data for a specific subject and session.
+
+    This function reads event data for a specific subject and session,
+    and returns it as a numpy array.
+
+    Parameters:
+    root_dir (str): Root directory of the dataset.
+    subject (int, optional): Subject number.
+    session (int, optional): Session number.
+
+    Returns:
+    np.ndarray: Events data.
+    """
     subn = f'sub-{subject:02d}'
     sesn = f'ses-{session:02d}' 
     file_dir = root_dir + '/derivatives/' + subn + '/' + sesn + '/'
@@ -235,7 +326,20 @@ def load_events(root_dir, subject=None, session=None):
     return events
 
 def load_bdf(root_dir, subject=None, session=None):
-    
+    """
+    Load BDF data for a specific subject and session.
+
+    This function reads raw BDF data for a specific subject and session,
+    and returns it as an MNE Raw object.
+
+    Parameters:
+    root_dir (str): Root directory of the dataset.
+    subject (int, optional): Subject number.
+    session (int, optional): Session number.
+
+    Returns:
+    mne.io.Raw: Raw BDF data.
+    """
     subn = f'sub-{subject:02d}'
     sesn = f'ses-{session:02d}' 
     file_dir = root_dir + '/' + subn + '/' + sesn + '/eeg/'
@@ -247,9 +351,34 @@ def load_bdf(root_dir, subject=None, session=None):
 # get features
 
 def params2names(param_dict):
+    """
+    Convert parameter dictionary to names.
+
+    This function converts a dictionary of parameters to a dictionary of parameter names.
+
+    Parameters:
+    param_dict (dict): Dictionary of parameters.
+
+    Returns:
+    dict: Parameter names.
+    """
     return param_dict
 
 def concat_pkl_dataframes(names, cols, name2file_fnc=lambda x: str(x)):
+    """
+    Concatenate pickle dataframes.
+
+    This function reads multiple pickle files, filters the specified columns,
+    and concatenates them into a single pandas DataFrame.
+
+    Parameters:
+    names (list): List of names.
+    cols (list): List of columns to filter.
+    name2file_fnc (function, optional): Function to convert name to file path. Defaults to str.
+
+    Returns:
+    pd.DataFrame: Concatenated DataFrame.
+    """
     dfs = []
     for name in names:
         df = pd.read_pickle(name2file_fnc(name))
@@ -273,19 +402,73 @@ DETAIL_EXG_DICT = {
         'orbicularis oris right superior': 6, 'orbicularis oris right superior': 7
         }
 
-def label_dct(): return LABEL_DICT
-def mode_dct(): return MODE_DICT
-def exg_dct(): return EXG_DICT
-def detail_exg_dct(): return DETAIL_EXG_DICT
+def label_dct():
+    """
+    Get label dictionary.
+
+    This function returns a dictionary mapping labels to integers.
+
+    Returns:
+    dict: Label dictionary.
+    """
+    return LABEL_DICT
+
+def mode_dct():
+    """
+    Get mode dictionary.
+
+    This function returns a dictionary mapping modes to integers.
+
+    Returns:
+    dict: Mode dictionary.
+    """
+    return MODE_DICT
+
+def exg_dct():
+    """
+    Get EXG dictionary.
+
+    This function returns a dictionary mapping EXG types to channel indices.
+
+    Returns:
+    dict: EXG dictionary.
+    """
+    return EXG_DICT
+
+def detail_exg_dct():
+    """
+    Get detailed EXG dictionary.
+
+    This function returns a detailed dictionary mapping EXG types to channel indices.
+
+    Returns:
+    dict: Detailed EXG dictionary.
+    """
+    return DETAIL_EXG_DICT
 
 # channels
 
 def get_montage():
+    """
+    Get standard montage.
+
+    This function returns a standard montage for EEG channel locations.
+
+    Returns:
+    mne.channels.DigMontage: Standard montage.
+    """
     # montage has attributes ch_names and dis
     return mne.channels.make_standard_montage("biosemi128")
 
 def get_channelnames():
-    
+    """
+    Get channel names.
+
+    This function returns a list of channel names for the EEG setup.
+
+    Returns:
+    list: List of channel names.
+    """
     return ['A1', 'A2', 'A3', 'A4', 'A5', 'A6', 'A7', 'A8', 'A9', 'A10', 'A11', 'A12', 'A13', 'A14', 'A15', 'A16', 'A17', 'A18', 'A19', 'A20', 'A21', 'A22', 'A23', 'A24', 'A25', 'A26', 'A27', 'A28', 'A29', 'A30', 'A31', 'A32', 
             'B1', 'B2', 'B3', 'B4', 'B5', 'B6', 'B7', 'B8', 'B9', 'B10', 'B11', 'B12', 'B13', 'B14', 'B15', 'B16', 'B17', 'B18', 'B19', 'B20', 'B21', 'B22', 'B23', 'B24', 'B25', 'B26', 'B27', 'B28', 'B29', 'B30', 'B31', 'B32', 
             'C1', 'C2', 'C3', 'C4', 'C5', 'C6', 'C7', 'C8', 'C9', 'C10', 'C11', 'C12', 'C13', 'C14', 'C15', 'C16', 'C17', 'C18', 'C19', 'C20', 'C21', 'C22', 'C23', 'C24', 'C25', 'C26', 'C27', 'C28', 'C29', 'C30', 'C31', 'C32', 
@@ -294,12 +477,40 @@ def get_channelnames():
 # reformat events (Nieto et al.)
 
 def update_events(events, tup2int_dct):
+    """
+    Update events with integer labels.
+
+    This function updates the event labels in the events array using a dictionary
+    that maps tuple labels to integers.
+
+    Parameters:
+    events (np.ndarray): Events data.
+    tup2int_dct (dict): Dictionary mapping tuple labels to integers.
+
+    Returns:
+    np.ndarray: Updated events data.
+    """
     tup_labels = list(zip(events[:,1], events[:,2]))
     int_labels = list(map(tup2int_dct.get, tup_labels))
     events_ = [events[:,0], np.zeros_like(events[:,0]), int_labels]
     return np.stack(events_,  axis=-1)
 
 def add_baseline_event(events, raw, sub, ses, baseline_label):
+    """
+    Add baseline event to events data.
+
+    This function adds a baseline event to the events data based on the raw data.
+
+    Parameters:
+    events (np.ndarray): Events data.
+    raw (mne.io.Raw): Raw data.
+    sub (int): Subject number.
+    ses (int): Session number.
+    baseline_label (int): Baseline label.
+
+    Returns:
+    np.ndarray: Updated events data with baseline event.
+    """
     # raw events
     if (sub == 10 and ses==1):
         raw_events = mne.find_events(raw, initial_event = True, consecutive = True, min_duration = 0.002)  
@@ -315,6 +526,18 @@ def add_baseline_event(events, raw, sub, ses, baseline_label):
 
 def merge_dicts(*args):
     """
+    Merge dictionaries with labels to integers.
+
+    This function merges multiple dictionaries with labels and maps them to integers,
+    effectively creating a one-hot encoding.
+
+    Parameters:
+    *args: Dictionaries to merge.
+
+    Returns:
+    tuple: Key dictionary and value dictionary.
+    """
+    """
     Map dictionairies with labels to integers (~one-hot)
     """
     keys = [list(arg.keys()) for arg in args]
@@ -325,6 +548,18 @@ def merge_dicts(*args):
 
 
 def channel_distances(chpos_dct, chpos_dct_ref=None):
+    """
+    Calculate distances between channels.
+
+    This function calculates the Euclidean distances between channels based on their positions.
+
+    Parameters:
+    chpos_dct (dict): Dictionary of channel positions.
+    chpos_dct_ref (dict, optional): Reference dictionary of channel positions. Defaults to None.
+
+    Returns:
+    np.ndarray: Distance matrix.
+    """
     if chpos_dct_ref is None: chpos_dct_ref = chpos_dct
     nch, nch_b = len(chpos_dct), len(chpos_dct_ref)
     dist = np.zeros((nch, nch_b))
@@ -335,6 +570,20 @@ def channel_distances(chpos_dct, chpos_dct_ref=None):
     return dist
 
 def subsample_channels(chpos_dct, n_channels, n_neighbors=2):
+    """
+    Subsample channels based on closest neighbors.
+
+    This function subsamples channels by iteratively removing channels with the lowest average distance
+    to their neighbors until the desired number of channels is reached.
+
+    Parameters:
+    chpos_dct (dict): Dictionary of channel positions.
+    n_channels (int): Number of channels to subsample.
+    n_neighbors (int, optional): Number of neighbors to consider. Defaults to 2.
+
+    Returns:
+    tuple: New dictionary of channel positions and distance matrix.
+    """
     # subsample based on closest neighbors
     # iterate remove channels with lowest average distance to neighbors
     dist = channel_distances(chpos_dct)
@@ -360,7 +609,18 @@ def subsample_channels(chpos_dct, n_channels, n_neighbors=2):
     return new_dct, dist
 
 def closest_channels(chpos_dct, chpos_dct_ref):
-    
+    """
+    Find closest channels to reference montage.
+
+    This function finds the closest channels to a reference montage based on their positions.
+
+    Parameters:
+    chpos_dct (dict): Dictionary of channel positions.
+    chpos_dct_ref (dict): Reference dictionary of channel positions.
+
+    Returns:
+    tuple: New dictionary of channel positions and channel-to-reference dictionary.
+    """
     # keep channels based on distance to reference montage
     channels, channels_ref = list(chpos_dct.keys()),list(chpos_dct_ref.keys())
     dist = channel_distances(chpos_dct, chpos_dct_ref)
