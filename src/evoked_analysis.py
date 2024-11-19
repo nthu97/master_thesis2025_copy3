@@ -1,3 +1,11 @@
+import itertools
+import logging
+import matplotlib.pyplot as plt
+import mne
+from config import DATA_DIR, subjects, sessions, conditions, modes, tasks, std2bio_dct, std_groups, ch_names
+from data_loading import load_single_session
+from utils import update_events, merge_dicts
+
 # evoked_analysis.py
 """
 # Evoked Potentials (Event Related Potentials, ERPs) 
@@ -32,11 +40,11 @@ evokeds_task = {c: [] for c in tasks}
 
 for sub, ses in itertools.product(subjects, sessions):
     print(f'Loading subject {sub}, session {ses}')
-    epochs, _, _, events = utils.load_mne(data_dir, sub, ses)
+    epochs, events = load_single_session(sub, ses)
     if doFilter: epochs.filter(f_lb, f_ub, fir_design=fir_design) # apply filter
     epochs.set_montage(mne.channels.make_standard_montage("biosemi128"))
-    epochs.events = utils.update_events(events, vdct)
-    epochs.event_id = kdct
+    epochs.events = update_events(events, vdct)
+    epochs.event_id = merge_dicts(TASK_DICT, MODE_DICT)
     # mean response per condition for subject
     if load_eegs: eegs[(sub, ses)].append(epochs) 
     for mode, task in product(modes, tasks): 

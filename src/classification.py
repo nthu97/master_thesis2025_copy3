@@ -1,26 +1,19 @@
 # clasification.py
-# load epoched EEG for single subject/session
-subject_idx, session_idx = 1, 1
-epochs, _, _, events = utils.load_mne(data_dir, subject_idx, session_idx)
-epochs.set_montage(mne.channels.make_standard_montage("biosemi128"))
-epochs.events = utils.update_events(events, vdct)
-epochs.event_id = kdct
-
-
-# see https://mne.tools/dev/auto_tutorials/machine-learning/50_decoding.html
-
 import numpy as np
 from sklearn.linear_model import LogisticRegression
 from sklearn.pipeline import make_pipeline
+from mne.decoding import CSP, LinearModel, Scaler, Vectorizer, cross_val_multiscore
+from data_loading import load_single_session
+from utils import update_events, merge_dicts
 
-from mne.decoding import (
-    CSP,
-    LinearModel,
-    Scaler,
-    Vectorizer,
-    cross_val_multiscore,
-)
+# load epoched EEG for single subject/session
+subject_idx, session_idx = 1, 1
+epochs, events = load_single_session(subject_idx, session_idx)
+epochs.set_montage(mne.channels.make_standard_montage("biosemi128"))
+epochs.events = update_events(events, vdct)
+epochs.event_id = merge_dicts(TASK_DICT, MODE_DICT)
 
+# see https://mne.tools/dev/auto_tutorials/machine-learning/50_decoding.html
 
 # select labels of interest
 cl_labels = ['Arriba/Imagined', 'Abajo/Imagined', 'Derecha/Imagined', 'Izquierda/Imagined']

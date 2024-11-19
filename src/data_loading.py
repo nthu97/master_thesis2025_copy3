@@ -1,14 +1,14 @@
 # data_loading.py
 import mne
-from config import *
-import utils
+from config import DATA_DIR, SUBJECTS, SESSIONS, FILTER_PARAMS
+from utils import load_mne, update_events, merge_dicts
 
 def load_single_session(subject_idx, session_idx):
     """Load and preprocess data for a single session."""
-    epochs, _, _, events = utils.load_mne(DATA_DIR, subject_idx, session_idx)
+    epochs, _, _, events = load_mne(DATA_DIR, subject_idx, session_idx)
     epochs.set_montage(mne.channels.make_standard_montage("biosemi128"))
-    epochs.events = utils.update_events(events, MODE_DICT)
-    epochs.event_id = utils.merge_dicts(TASK_DICT, MODE_DICT)
+    epochs.events = update_events(events, MODE_DICT)
+    epochs.event_id = merge_dicts(TASK_DICT, MODE_DICT)
     
     if FILTER_PARAMS['do_filter']:
         epochs.filter(FILTER_PARAMS['f_lb'], 
