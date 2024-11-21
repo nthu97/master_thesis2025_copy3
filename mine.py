@@ -34,7 +34,7 @@ channel_names = [
 sampling_rate = float(eeg_stream['info']['nominal_srate'][0])
 
 # EEG data and timestamps
-eeg_data = np.array(eeg_stream['time_series'])  # Shape: (n_samples, n_channels)
+eeg_data = np.array(eeg_stream['time_series']) #* 10e-6  # Shape: (n_samples, n_channels)
 eeg_timestamps = np.array(eeg_stream['time_stamps'])  # Timestamps
 
 # Create MNE Info object and Raw object
@@ -69,20 +69,29 @@ event_dict_rev = {
 event_dict = {v: k for k, v in event_dict_rev.items()}
 
 # Plot events
-# fig_events = mne.viz.plot_events(events, sfreq=raw_eeg.info["sfreq"], first_samp=raw_eeg.first_samp, event_id=event_dict)
+fig_events = mne.viz.plot_events(events, sfreq=raw_eeg.info["sfreq"], first_samp=raw_eeg.first_samp, event_id=event_dict)
 
 events_filtered = events[events[:, 2] == 98]
+raw_eeg.filter(l_freq=0.1, h_freq=100)  # High-pass at 0.1 Hz, low-pass at 40 Hz
+raw_eeg.notch_filter(freqs=[50])       # Remove line noise
+# raw_eeg.interpolate_bads()             # Handle bad channels
+# raw_eeg.set_eeg_reference('average')   # Re-reference to common average
+# ica = mne.preprocessing.ICA(n_components=15, random_state=42)
+# ica.fit(raw_eeg)
+# ica.exclude = [0, 1]  # Identify artifact components via visual inspection
+# raw_eeg = ica.apply(raw_eeg)
 
 # Create epochs for the event with code 1
 epochs = mne.Epochs(raw_eeg, events_filtered, event_id=98, tmin=-0.5, tmax=3, baseline=(None, 0))
+# epochs.drop_bad(reject=dict(eeg=150e-6))
 
 # Plot events and epochs
 # mne.viz.plot_events(events_filtered, sfreq=sampling_rate)
 
-scalings = {'eeg': 2e1}  # Adjust as needed
+scalings = {'eeg': 64}  # Adjust as needed
 
 fig = epochs.plot(scalings=scalings, n_epochs=5, title="Epochs plot")
-fig.savefig("epochs_plot1.png", dpi=300)  # Save as PNG with high resolution
+fig.savefig("figures/epochs_plot2.png", dpi=300)  # Save as PNG with high resolution
 
 print("Epochs info:", epochs)
 print("Number of epochs:", len(epochs))
@@ -90,4 +99,4 @@ print("Number of epochs:", len(epochs))
 # show single epoch = trial
 trial_idx = 0
 fig = epochs[trial_idx].plot(events=events, show=False, scalings=scalings)
-fig.savefig("single_epoch_plot1.png", dpi=300)  # Save as PNG with high resolution
+fig.savefig("figures/single_epoch_plot2.png", dpi=300)  # Save as PNG with high resolution
