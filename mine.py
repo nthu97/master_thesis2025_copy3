@@ -34,7 +34,7 @@ channel_names = [
 sampling_rate = float(eeg_stream['info']['nominal_srate'][0])
 
 # EEG data and timestamps
-eeg_data = np.array(eeg_stream['time_series']) #* 10e-6  # Shape: (n_samples, n_channels)
+eeg_data = np.array(eeg_stream['time_series'])  #* 10e-6  # Shape: (n_samples, n_channels)
 eeg_timestamps = np.array(eeg_stream['time_stamps'])  # Timestamps
 
 # Create MNE Info object and Raw object
@@ -88,7 +88,7 @@ epochs = mne.Epochs(raw_eeg, events_filtered, event_id=98, tmin=-0.5, tmax=3, ba
 # Plot events and epochs
 # mne.viz.plot_events(events_filtered, sfreq=sampling_rate)
 
-scalings = {'eeg': 64}  # Adjust as needed
+scalings = {'eeg': 32e0}  # Adjust as needed
 
 fig = epochs.plot(scalings=scalings, n_epochs=5, title="Epochs plot")
 fig.savefig("figures/epochs_plot2.png", dpi=300)  # Save as PNG with high resolution
@@ -98,5 +98,5 @@ print("Number of epochs:", len(epochs))
 
 # show single epoch = trial
 trial_idx = 0
-fig = epochs[trial_idx].plot(events=events, show=False, scalings=scalings)
+fig = epochs[trial_idx].plot(events=events, show=True, scalings=scalings)
 fig.savefig("figures/single_epoch_plot2.png", dpi=300)  # Save as PNG with high resolution
