@@ -3,13 +3,13 @@ import numpy as np
 import plotly.graph_objects as go
 import os
 
-# Path to your XDF file
+# Paths to XDF files for inner and performed speech
 xdf_path_inner = r"C:\Users\bartek\GitHub\magisterka\intention_decoding\KU Leuven\Liuyin Yang - intention_decoding\data\pilot_study\inner_speech\sub1\sub-P001_ses-S001_task-inner_speech_run-002_eeg.xdf"
 xdf_path_performed = r"C:\Users\bartek\GitHub\magisterka\intention_decoding\KU Leuven\Liuyin Yang - intention_decoding\data\pilot_study\inner_speech\sub1\sub-P001_ses-S001_task-performed_speech_run-001_eeg.xdf"
 
-mode = "inner"  # "inner" or "performed"
+mode = "inner"  # Change to "performed" if you want to process performed speech
 
-xdf_path = xdf_path_inner if mode == "performed" else xdf_path_performed
+xdf_path = xdf_path_inner if mode == "inner" else xdf_path_performed
 
 # Load the XDF file
 data, header = pyxdf.load_xdf(xdf_path)
@@ -41,65 +41,77 @@ def prepare_sessions(timestamps, events):
     return sessions
 
 sessions = prepare_sessions(event_stream['time_stamps'], event_stream['time_series'])
-s6 = []
-s9 = []
-for s in sessions: 
-    if len(s["events"]) == 6:
-        s6.append(s)
+
+# Separate sessions into s6 and s9
+s6 = [s for s in sessions if len(s["events"]) == 6]
+s9 = [s for s in sessions if len(s["events"]) == 9]
+
+# File path management
+base_dir = 'figures'
+sub_dir = 'sub1_inner' if mode == "inner" else 'sub1_performed'
+save_dir_6 = os.path.join(base_dir, sub_dir, '6')
+save_dir_9 = os.path.join(base_dir, sub_dir, '9')
+
+# Create directories if they don't exist
+for directory in [save_dir_6, save_dir_9]:
+    os.makedirs(directory, exist_ok=True)
+
+# Helper function to determine filename based on position index
+def get_filename(position_index, total_positions):
+    if position_index == 0:
+        return 'cue'
+    elif position_index == 1:
+        return 'focus'
+    elif position_index == total_positions - 1:
+        return 'rest'
     else:
-        s9.append(s)
+        blink_index = position_index - 2  # Since index 2 and onward are blinks
+        return f'blink{blink_index + 1}'
 
-# Number of timestamps in each entry
-num_timestamps = 6
+# Process both s6 and s9
+for data, save_dir in zip([s6, s9], [save_dir_6, save_dir_9]):
+    num_timestamps = 6 if save_dir.endswith('6') else 9
 
-data = s6 if num_timestamps == 6 else s9
+    # Initialize a list to hold differences for each position
+    position_differences = [[] for _ in range(num_timestamps - 1)]
 
-# Initialize a list to hold differences for each position
-position_differences = [[] for _ in range(num_timestamps - 1)]
+    # Calculate differences for each position
+    for entry in data:
+        timestamps = entry['timestamps']
+        for i in range(num_timestamps - 1):
+            position_differences[i].append(timestamps[i + 1] - timestamps[i])
 
-# Calculate differences for each position
-for entry in data:
-    timestamps = entry['timestamps']
-    for i in range(num_timestamps - 1):
-        position_differences[i].append(timestamps[i + 1] - timestamps[i])
+    # Plot and save histograms for each position difference
+    for i, diffs in enumerate(position_differences):
+        filename = get_filename(i, len(position_differences))
+        
+        fig = go.Figure()
+        fig.add_trace(go.Histogram(x=diffs, nbinsx=50, marker_color='blue', opacity=0.7))
 
-# Create the directory for saving images if it doesn't exist
-save_dir = 'figures/'
-if not os.path.exists(save_dir):
-    os.makedirs(save_dir)
+        fig.update_layout(
+            title=f'{filename.capitalize()} Length Distribution',
+            xaxis_title='Length (seconds)',
+            yaxis_title='Frequency',
+            template='plotly_white',
+            bargap=0.1
+        )
 
-# Plot and save histograms for each position difference
-for i, diffs in enumerate(position_differences):
-    fig = go.Figure()
-    fig.add_trace(go.Histogram(x=diffs, nbinsx=5, marker_color='blue', opacity=0.7))
+        fig.write_image(os.path.join(save_dir, f"{filename}_histogram.png"))
 
-    fig.update_layout(
-        title=f'Differences for Position {i + 1} -> {i + 2}',
-        xaxis_title='Difference (seconds)',
-        yaxis_title='Frequency',
-        template='plotly_white',
-        bargap=0.1
-    )
+    # Plot and save time differences for each position
+    for i in range(len(position_differences)):
+        diffs = position_differences[i]
+        filename = get_filename(i, len(position_differences))
+        
+        fig = go.Figure()
+        fig.add_trace(go.Scatter(x=np.arange(len(diffs)), y=diffs, mode='markers+lines', marker=dict(size=5), name=filename.capitalize()))
 
-    # Save the figure as a PNG file
-    fig.write_image(os.path.join(save_dir, f"histogram_position_{i + 1}_to_{i + 2}.png"))
-    # fig.write_html(os.path.join(save_dir, f"histogram_position_{i + 1}_to_{i + 2}.html"))
+        fig.update_layout(
+            title=f'{filename.capitalize()} Time Differences',
+            xaxis_title='Index',
+            yaxis_title='Length (seconds)',
+            template='plotly_white',
+            showlegend=True
+        )
 
-# Plot and save time differences for each position
-for i in range(5):
-    diffs = position_differences[i]
-    
-    fig = go.Figure()
-    fig.add_trace(go.Scatter(x=np.arange(len(diffs)), y=diffs, mode='markers+lines', marker=dict(size=5), name='Values'))
-
-    fig.update_layout(
-        title=f'Time differences for Position {i + 1} -> {i + 2}',
-        xaxis_title='Index',
-        yaxis_title='Time Difference (seconds)',
-        template='plotly_white',
-        showlegend=True
-    )
-
-    # Save the figure as a PNG file
-    fig.write_image(os.path.join(save_dir, f"time_differences_position_{i + 1}_to_{i + 2}.png"))
-    # fig.write_html(os.path.join(save_dir, f"time_differences_position_{i + 1}_to_{i + 2}.html"))
+        fig.write_image(os.path.join(save_dir, f"{filename}_time_differences.png"))
