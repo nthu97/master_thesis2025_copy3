@@ -4,7 +4,12 @@ import plotly.graph_objects as go
 import os
 
 # Path to your XDF file
-xdf_path = r"C:\Users\bartek\GitHub\magisterka\intention_decoding\KU Leuven\Liuyin Yang - intention_decoding\data\pilot_study\inner_speech\sub1\sub-P001_ses-S001_task-inner_speech_run-002_eeg.xdf"
+xdf_path_inner = r"C:\Users\bartek\GitHub\magisterka\intention_decoding\KU Leuven\Liuyin Yang - intention_decoding\data\pilot_study\inner_speech\sub1\sub-P001_ses-S001_task-inner_speech_run-002_eeg.xdf"
+xdf_path_performed = r"C:\Users\bartek\GitHub\magisterka\intention_decoding\KU Leuven\Liuyin Yang - intention_decoding\data\pilot_study\inner_speech\sub1\sub-P001_ses-S001_task-performed_speech_run-001_eeg.xdf"
+
+mode = "inner"  # "inner" or "performed"
+
+xdf_path = xdf_path_inner if mode == "performed" else xdf_path_performed
 
 # Load the XDF file
 data, header = pyxdf.load_xdf(xdf_path)
@@ -77,7 +82,8 @@ for i, diffs in enumerate(position_differences):
     )
 
     # Save the figure as a PNG file
-    fig.write_html(os.path.join(save_dir, f"histogram_position_{i + 1}_to_{i + 2}.html"))
+    fig.write_image(os.path.join(save_dir, f"histogram_position_{i + 1}_to_{i + 2}.png"))
+    # fig.write_html(os.path.join(save_dir, f"histogram_position_{i + 1}_to_{i + 2}.html"))
 
 # Plot and save time differences for each position
 for i in range(5):
@@ -95,4 +101,5 @@ for i in range(5):
     )
 
     # Save the figure as a PNG file
-    fig.write_html(os.path.join(save_dir, f"time_differences_position_{i + 1}_to_{i + 2}.html"))
+    fig.write_image(os.path.join(save_dir, f"time_differences_position_{i + 1}_to_{i + 2}.png"))
+    # fig.write_html(os.path.join(save_dir, f"time_differences_position_{i + 1}_to_{i + 2}.html"))
