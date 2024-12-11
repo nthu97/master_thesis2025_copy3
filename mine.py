@@ -34,7 +34,7 @@ channel_names = [
 sampling_rate = float(eeg_stream['info']['nominal_srate'][0])
 
 # EEG data and timestamps
-eeg_data = np.array(eeg_stream['time_series']) /1000 #/ 32 # Shape: (n_samples, n_channels)
+eeg_data = np.array(eeg_stream['time_series']) /1000**2 #/ 32 # Shape: (n_samples, n_channels)
 eeg_timestamps = np.array(eeg_stream['time_stamps'])  # Timestamps
 
 
@@ -73,7 +73,7 @@ event_dict = {v: k for k, v in event_dict_rev.items()}
 fig_events = mne.viz.plot_events(events, sfreq=raw_eeg.info["sfreq"], first_samp=raw_eeg.first_samp, event_id=event_dict)
 
 events_filtered = events[events[:, 2] == 98]
-raw_eeg.filter(l_freq=0.1, h_freq=100)  # High-pass at 0.1 Hz, low-pass at 40 Hz
+raw_eeg.filter(l_freq=2, h_freq=100)  # High-pass at 0.1 Hz, low-pass at 40 Hz
 raw_eeg.notch_filter(freqs=[50])       # Remove line noise
 # raw_eeg.interpolate_bads()             # Handle bad channels
 # raw_eeg.set_eeg_reference('average')   # Re-reference to common average
@@ -83,7 +83,7 @@ raw_eeg.notch_filter(freqs=[50])       # Remove line noise
 # raw_eeg = ica.apply(raw_eeg)
 
 # Create epochs for the event with code 1
-epochs = mne.Epochs(raw_eeg, events_filtered, event_id=98, tmin=-0.5, tmax=3, baseline=(None, 0))
+epochs = mne.Epochs(raw_eeg, events_filtered, event_id=98, tmin=-0.5, tmax=3.5, baseline=(-0.5, 0.5))
 # epochs.drop_bad(reject=dict(eeg=150e-6))
 
 # Plot events and epochs
@@ -101,3 +101,61 @@ print("Number of epochs:", len(epochs))
 trial_idx = 0
 fig = epochs[trial_idx].plot(events=events, show=True, scalings=scalings)
 fig.savefig("figures/single_epoch_plot2.png", dpi=300)  # Save as PNG with high resolution
+
+
+
+# for i in range(len(epochs)):
+#     bands = {
+#         'Delta (0-4 Hz)': (0, 4), 'Theta (4-8 Hz)': (4, 8),
+#         'Alpha (8-12 Hz)': (8, 12), 'Beta (12-30 Hz)': (12, 30),
+#         'Gamma (30-45 Hz)': (30, 45)}
+#     _ = epochs[i].plot_psd_topomap(bands, show=False)
+
+
+
+# Compute the PSD for all epochs using the Welch method (supports n_fft)
+epochs_spectrum = epochs.compute_psd(method='welch', fmin=2, fmax=50)  # Adjust frequency range as needed
+
+# Average the PSD across all epochs (this gives a single PSD for all epochs combined)
+epochs_spectrum_average = epochs_spectrum.average()  # Average across epochs
+
+# Define the frequency bands for plotting
+bands = {
+    'Delta (0-4 Hz)': (0, 4), 'Theta (4-8 Hz)': (4, 8),
+    'Alpha (8-12 Hz)': (8, 12), 'Beta (12-30 Hz)': (12, 30),
+    'Gamma (30-45 Hz)': (30, 45), "High Gamma (over 45 Hz)": (45, 200)
+}
+
+# Plot the topomap for each frequency band
+for band_name, (fmin, fmax) in bands.items():
+    # Plot the topomap for this frequency band
+    fig = epochs_spectrum_average.plot_topomap(
+        bands={band_name: (fmin, fmax)},
+        ch_type='eeg',                # Specify channel type (EEG)
+        normalize=True,                # Normalize the data for better contrast
+        show=False,
+        )
+    fig.suptitle(f'Average PSD Topomap ({band_name})', fontsize=16)
+    fig.savefig(f"figures/average_psd_topomap_{band_name}.png", dpi=300)  # Save as PNG with high resolution
+    fig.show()
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
