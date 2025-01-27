@@ -6,6 +6,8 @@ import os
 # Paths to XDF files for inner and performed speech
 xdf_path_inner = r"C:\Users\bartek\GitHub\magisterka\intention_decoding\KU Leuven\Liuyin Yang - intention_decoding\data\pilot_study\inner_speech\sub1\sub-P001_ses-S001_task-inner_speech_run-002_eeg.xdf"
 xdf_path_performed = r"C:\Users\bartek\GitHub\magisterka\intention_decoding\KU Leuven\Liuyin Yang - intention_decoding\data\pilot_study\inner_speech\sub1\sub-P001_ses-S001_task-performed_speech_run-001_eeg.xdf"
+xdf_path_inner = r"C:\Users\bartek\GitHub\master_thesis\data\sub-P003_ses-S001_task-speller_run-001_eeg.xdf"
+xdf_path_performed = r"C:\Users\bartek\GitHub\master_thesis\data\nora\sub-P001_ses-S001_task-performed_speech_run-002_eeg.xdf"
 
 mode = "performed"  # Change to "performed" if you want to process performed speech
 
@@ -48,7 +50,7 @@ s9 = [s for s in sessions if len(s["events"]) == 9]
 
 # File path management
 base_dir = 'figures'
-sub_dir = 'sub1_inner' if mode == "inner" else 'sub1_performed'
+sub_dir = 'sub2_inner' if mode == "inner" else 'sub2_performed'
 save_dir_6 = os.path.join(base_dir, sub_dir, '6')
 save_dir_9 = os.path.join(base_dir, sub_dir, '9')
 
@@ -113,5 +115,5 @@ for data, save_dir in zip([s6, s9], [save_dir_6, save_dir_9]):
             template='plotly_white',
             showlegend=True
         )
-
+        print(f"Saving {filename} time differences plot to {save_dir}")
         fig.write_image(os.path.join(save_dir, f"{filename}_time_differences.png"))

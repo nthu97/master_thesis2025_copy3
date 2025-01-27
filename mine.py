@@ -4,7 +4,12 @@ import mne
 from mne.channels import make_standard_montage
 
 # Path to your XDF file
-xdf_path = r"C:\Users\bartek\GitHub\magisterka\intention_decoding\KU Leuven\Liuyin Yang - intention_decoding\data\pilot_study\inner_speech\sub1\sub-P001_ses-S001_task-performed_speech_run-001_eeg.xdf"
+xdf_path_inner = r"C:\Users\bartek\GitHub\magisterka\intention_decoding\KU Leuven\Liuyin Yang - intention_decoding\data\pilot_study\inner_speech\sub1\sub-P001_ses-S001_task-inner_speech_run-002_eeg.xdf"
+xdf_path_performed = r"C:\Users\bartek\GitHub\magisterka\intention_decoding\KU Leuven\Liuyin Yang - intention_decoding\data\pilot_study\inner_speech\sub1\sub-P001_ses-S001_task-performed_speech_run-001_eeg.xdf"
+
+mode = "performed"  # Change to "performed" if you want to process performed speech
+
+xdf_path = xdf_path_inner if mode == "inner" else xdf_path_performed
 
 # Load the XDF file
 data, header = pyxdf.load_xdf(xdf_path)
