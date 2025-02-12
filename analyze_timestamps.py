@@ -4,12 +4,10 @@ import plotly.graph_objects as go
 import os
 
 # Paths to XDF files for inner and performed speech
-xdf_path_inner = r"C:\Users\bartek\GitHub\magisterka\intention_decoding\KU Leuven\Liuyin Yang - intention_decoding\data\pilot_study\inner_speech\sub1\sub-P001_ses-S001_task-inner_speech_run-002_eeg.xdf"
-xdf_path_performed = r"C:\Users\bartek\GitHub\magisterka\intention_decoding\KU Leuven\Liuyin Yang - intention_decoding\data\pilot_study\inner_speech\sub1\sub-P001_ses-S001_task-performed_speech_run-001_eeg.xdf"
-xdf_path_inner = r"C:\Users\bartek\GitHub\master_thesis\data\sub-P003_ses-S001_task-speller_run-001_eeg.xdf"
-xdf_path_performed = r"C:\Users\bartek\GitHub\master_thesis\data\nora\sub-P002_ses-S001_task-PerformedSpeech_run-001_eeg.xdf"
+xdf_path_inner = r"C:\Users\bartek\GitHub\master_thesis\data\sub-P003_ses-S001_task-Default_run-002_eeg.xdf"
+xdf_path_performed = r"C:\Users\bartek\GitHub\master_thesis\data\sub-P003_ses-S001_task-Default_run-001_eeg.xdf"
 
-mode = "performed"  # Change to "performed" if you want to process performed speech
+mode = "inner"  # Change to "performed" if you want to process performed speech
 
 xdf_path = xdf_path_inner if mode == "inner" else xdf_path_performed
 
