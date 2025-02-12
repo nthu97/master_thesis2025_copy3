@@ -4,10 +4,10 @@ import mne
 from mne.channels import make_standard_montage
 
 # Path to your XDF file
-xdf_path_inner = r"C:\Users\bartek\GitHub\magisterka\intention_decoding\KU Leuven\Liuyin Yang - intention_decoding\data\pilot_study\inner_speech\sub1\sub-P001_ses-S001_task-inner_speech_run-002_eeg.xdf"
-xdf_path_performed = r"C:\Users\bartek\GitHub\magisterka\intention_decoding\KU Leuven\Liuyin Yang - intention_decoding\data\pilot_study\inner_speech\sub1\sub-P001_ses-S001_task-performed_speech_run-001_eeg.xdf"
+xdf_path_inner = r"C:\Users\bartek\GitHub\master_thesis\data\sub-P003_ses-S001_task-Default_run-002_eeg.xdf"
+xdf_path_performed = r"C:\Users\bartek\GitHub\master_thesis\data\sub-P003_ses-S001_task-Default_run-001_eeg.xdf"
 
-mode = "performed"  # Change to "performed" if you want to process performed speech
+mode = "inner"  # Change to "performed" if you want to process performed speech
 
 xdf_path = xdf_path_inner if mode == "inner" else xdf_path_performed
 
@@ -77,7 +77,7 @@ event_dict = {v: k for k, v in event_dict_rev.items()}
 # Plot events
 fig_events = mne.viz.plot_events(events, sfreq=raw_eeg.info["sfreq"], first_samp=raw_eeg.first_samp, event_id=event_dict)
 
-events_filtered = events[events[:, 2] == 98]
+events_filtered = events[events[:, 2] == 99]
 raw_eeg.filter(l_freq=2, h_freq=100)  # High-pass at 0.1 Hz, low-pass at 40 Hz
 raw_eeg.notch_filter(freqs=[50])       # Remove line noise
 # raw_eeg.interpolate_bads()             # Handle bad channels
@@ -88,7 +88,7 @@ raw_eeg.notch_filter(freqs=[50])       # Remove line noise
 # raw_eeg = ica.apply(raw_eeg)
 
 # Create epochs for the event with code 1
-epochs = mne.Epochs(raw_eeg, events_filtered, event_id=98, tmin=-0.5, tmax=3.5, baseline=(-0.5, 0.5))
+epochs = mne.Epochs(raw_eeg, events_filtered, event_id=99, tmin=-3.5, tmax=-0.5, baseline=(None, -3.5))
 # epochs.drop_bad(reject=dict(eeg=150e-6))
 
 # Plot events and epochs
