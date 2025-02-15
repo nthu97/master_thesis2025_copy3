@@ -1,12 +1,14 @@
 import pyxdf
 import numpy as np
 import mne
+from scipy import stats
 from mne.channels import make_standard_montage
+from mne.preprocessing import find_bad_channels_maxwell
 
 # Path to your XDF file
-xdf_path_inner = r"C:\Users\bartek\GitHub\magisterka\intention_decoding\KU Leuven\Liuyin Yang - intention_decoding\data\pilot_study\inner_speech\sub1\sub-P001_ses-S001_task-inner_speech_run-002_eeg.xdf"
-xdf_path_performed = r"C:\Users\bartek\GitHub\magisterka\intention_decoding\KU Leuven\Liuyin Yang - intention_decoding\data\pilot_study\inner_speech\sub1\sub-P001_ses-S001_task-performed_speech_run-001_eeg.xdf"
-
+xdf_path_inner = r"C:\Users\miś\Documents\GitHub\master_thesis\data\sub-P003_ses-S001_task-Default_run-002_eeg.xdf"
+xdf_path_performed = r"C:\Users\miś\Documents\GitHub\master_thesis\data\sub-P003_ses-S001_task-Default_run-001_eeg.xdf"
+# xdf_path_inner = r"C:\Users\miś\Documents\GitHub\master_thesis\data\sub-P001_ses-S001_task-inner_speech_run-002_eeg.xdf"
 mode = "performed"  # Change to "performed" if you want to process performed speech
 
 xdf_path = xdf_path_inner if mode == "inner" else xdf_path_performed
@@ -17,7 +19,12 @@ data, header = pyxdf.load_xdf(xdf_path)
 # Extract EEG stream and event stream
 eeg_stream = data[0]  # Assuming the EEG stream is the first stream
 event_stream = data[1]  # Assuming the events stream is the second stream
+eye_stream = data[2]  # Assuming the eye stream is the third stream
 
+# print heads of each stream
+print("EEG stream head:", eeg_stream['time_series'][:5])
+print("Event stream head:", event_stream['time_series'][:5])
+print("Eye stream head:", eye_stream['time_series'][:5])
 # Channel names and sampling rate
 channel_names = [
     "O1", "Oz", "O2",
@@ -55,13 +62,19 @@ raw_eeg.set_montage(montage)
 # Extract event timestamps and codes
 event_timestamps = np.array(event_stream['time_stamps'])
 event_codes = np.array(event_stream['time_series']).flatten()
+for event_code in event_codes:
+    print(event_code)
+counts = np.unique(event_codes, return_counts=True)
+for code, count in zip(*counts):
+    print(f"Event code {code}: {count} occurrences")
+# exit()
 
 # Align events to EEG samples
 event_samples = np.searchsorted(eeg_timestamps, event_timestamps)
 
 # Create the events array for MNE
 events = np.column_stack((event_samples, np.zeros_like(event_samples, dtype=int), event_codes)).astype(int)
-
+print(events)
 # Create an event dictionary
 event_dict_rev = {
     1: "Target1",
@@ -75,21 +88,68 @@ event_dict_rev = {
 event_dict = {v: k for k, v in event_dict_rev.items()}
 
 # Plot events
-fig_events = mne.viz.plot_events(events, sfreq=raw_eeg.info["sfreq"], first_samp=raw_eeg.first_samp, event_id=event_dict)
+# fig_events = mne.viz.plot_events(events, sfreq=raw_eeg.info["sfreq"], first_samp=raw_eeg.first_samp, event_id=event_dict)
 
-events_filtered = events[events[:, 2] == 98]
+events_filtered = events[events[:, 2] == 99]
+
+
+# preprocessing
 raw_eeg.filter(l_freq=2, h_freq=100)  # High-pass at 0.1 Hz, low-pass at 40 Hz
 raw_eeg.notch_filter(freqs=[50])       # Remove line noise
-# raw_eeg.interpolate_bads()             # Handle bad channels
-# raw_eeg.set_eeg_reference('average')   # Re-reference to common average
-# ica = mne.preprocessing.ICA(n_components=15, random_state=42)
-# ica.fit(raw_eeg)
-# ica.exclude = [0, 1]  # Identify artifact components via visual inspection
-# raw_eeg = ica.apply(raw_eeg)
 
+def detect_bad_channels(raw, threshold_std=2):
+    data = raw.get_data()
+    channel_stds = np.std(data, axis=1)
+    bad_channels = np.where(np.abs(stats.zscore(channel_stds)) > threshold_std)[0]
+    print(bad_channels)
+    return [raw.ch_names[i] for i in bad_channels]
+
+print("Bad channels:", detect_bad_channels(raw_eeg))
+
+from pyprep.find_noisy_channels import NoisyChannels
+
+def detect_bad_channels_pyprep(raw, do_break_annotation=True):
+    # Initialize NoisyChannels
+    nc = NoisyChannels(raw, random_state=42)
+    
+    
+    # Run detection methods in sequence
+    nc.find_bad_by_correlation()
+    nc.find_bad_by_deviation()
+    nc.find_bad_by_ransac()
+    
+    # Get the combined bad channels
+    bads = nc.get_bads()
+    
+    # You can also get specific types of bad channels if needed
+    bads_correlation = nc.bad_by_correlation
+    bads_deviation = nc.bad_by_deviation
+    bads_ransac = nc.bad_by_ransac
+    
+    print(f"Bad by correlation: {bads_correlation}")
+    print(f"Bad by deviation: {bads_deviation}")
+    print(f"Bad by RANSAC: {bads_ransac}")
+    print(f"Total bad channels: {bads}")
+    
+    return bads
+
+# Usage
+bad_channels = detect_bad_channels_pyprep(raw_eeg)
+print("Bad channels (pyprep):", bad_channels)
+
+# Mark the bad channels in the raw object
+raw_eeg.info['bads'] = bad_channels
+
+# # Interpolate bad channels (optional but recommended)
+# if len(bad_channels) > 0:
+#     raw_eeg_interpolated = raw_eeg.copy()
+#     raw_eeg_interpolated.interpolate_bads(reset_bads=False)
+# else:
+#     raw_eeg_interpolated = raw_eeg
+
+# raw_eeg = raw_eeg_interpolated
 # Create epochs for the event with code 1
-epochs = mne.Epochs(raw_eeg, events_filtered, event_id=98, tmin=-0.5, tmax=3.5, baseline=(-0.5, 0.5))
-# epochs.drop_bad(reject=dict(eeg=150e-6))
+epochs = mne.Epochs(raw_eeg, events_filtered, event_id=99, tmin=-5.0, tmax=0, baseline=(None, None))
 
 # Plot events and epochs
 # mne.viz.plot_events(events_filtered, sfreq=sampling_rate)
@@ -103,7 +163,7 @@ print("Epochs info:", epochs)
 print("Number of epochs:", len(epochs))
 
 # show single epoch = trial
-trial_idx = 0
+trial_idx = 10
 fig = epochs[trial_idx].plot(events=events, show=True, scalings=scalings)
 fig.savefig("figures/single_epoch_plot2.png", dpi=300)  # Save as PNG with high resolution
 
