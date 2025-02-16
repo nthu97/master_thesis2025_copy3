@@ -6,8 +6,8 @@ from mne.channels import make_standard_montage
 from mne.preprocessing import find_bad_channels_maxwell
 
 # Path to your XDF file
-xdf_path_inner = r"C:\Users\miś\Documents\GitHub\master_thesis\data\sub-P003_ses-S001_task-Default_run-002_eeg.xdf"
-xdf_path_performed = r"C:\Users\miś\Documents\GitHub\master_thesis\data\sub-P003_ses-S001_task-Default_run-001_eeg.xdf"
+xdf_path_inner = r"C:data\sub-P003_ses-S001_task-Default_run-002_eeg.xdf"
+xdf_path_performed = r"data\sub-P003_ses-S001_task-Default_run-001_eeg.xdf"
 # xdf_path_inner = r"C:\Users\miś\Documents\GitHub\master_thesis\data\sub-P001_ses-S001_task-inner_speech_run-002_eeg.xdf"
 mode = "performed"  # Change to "performed" if you want to process performed speech
 
