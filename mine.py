@@ -1,14 +1,29 @@
 import mne
 from load_data import read_streams, create_raw_eeg, create_events
 from preprocessing import preprocess_data
+from pathlib import Path
+subject_id = "P002"
+session_id = "S001"
+task_id = "Default"
+run_id = "002"
+redo_preprocessing = False
+preprocessing_path = Path("preprocessed") / f"{subject_id}-{session_id}-{task_id}-{run_id}.fif"
+if redo_preprocessing or not preprocessing_path.exists():
+    eeg_stream, event_stream, eye_stream = read_streams(subject_id, session_id, task_id, run_id)
 
-eeg_stream, event_stream, eye_stream = read_streams("P002", "S001", "Default", "002")
+    raw_eeg = create_raw_eeg(eeg_stream)
+    events = create_events(eeg_stream, event_stream)
+    events_filtered = events[events[:, 2] == 99]
 
-raw_eeg = create_raw_eeg(eeg_stream)
-events = create_events(eeg_stream, event_stream)
-events_filtered = events[events[:, 2] == 99]
+    raw_eeg = preprocess_data(raw_eeg)
+    # save the preprocessed data
+    raw_eeg.save(preprocessing_path, overwrite=True)
+else:
+    raw_eeg = mne.io.read_raw_fif(preprocessing_path, preload=True)
 
-raw_eeg = preprocess_data(raw_eeg)
+
+
+exit()
 
 epochs = mne.Epochs(raw_eeg, events_filtered, event_id=99, tmin=-5.0, tmax=0, baseline=(None, None))
 
