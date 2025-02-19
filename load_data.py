@@ -34,7 +34,9 @@ def read_streams(subject_id, session_id, mode, run_id):
     print("EEG stream head:", eeg_stream['time_series'][:5])
     print("Event stream head:", event_stream['time_series'][:5])
     print("Eye stream head:", eye_stream['time_series'][:5])
-
+    print("Length of EEG stream:", len(eeg_stream['time_series']))
+    print("Length of Event stream:", len(event_stream['time_series']))
+    print("Length of Eye stream:", len(eye_stream['time_series']))
     return eeg_stream, event_stream, eye_stream
 
 
