@@ -49,7 +49,7 @@ def remove_bad_channels(raw_eeg, bad_channels):
     return raw_eeg_interpolated
 
 def ica_removal(raw_eeg):
-    ica = mne.preprocessing.ICA(n_components=20, random_state=97, max_iter=800, method='fastica')
+    ica = mne.preprocessing.ICA(n_components=20, random_state=97, max_iter=800)
     ica.fit(raw_eeg)
     ica.plot_components(inst=raw_eeg, picks=range(20), show=True)
     # last component is the most likely to be the eye blink component

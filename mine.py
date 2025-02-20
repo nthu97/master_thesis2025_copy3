@@ -5,7 +5,7 @@ from pathlib import Path
 import numpy as np
 # Import the new functions
 from split_epochs import split_epochs_into_classes, save_class_epochs, print_class_distribution
-
+from annotation import mark_bad_epochs
 subject_id = "P002"
 session_id = "S001"
 task_id = "Default"
@@ -38,6 +38,9 @@ epochs = mne.Epochs(raw_eeg, events_filtered, event_id=99, tmin=-5.0, tmax=0, ba
 epochs.drop_bad()
 print(f"Total number of epochs: {len(epochs)}")
 
+bad_epoch_indices = mark_bad_epochs(epochs)
+
+
 # Define classes according to the requirements
 class_definitions = [
     {
@@ -48,6 +51,10 @@ class_definitions = [
         'name': 'inner',
         'selection': (20, 119)  # Next 100 epochs (20-119)
     },
+    {
+        'name': 'bad',
+        'selection': bad_epoch_indices
+    }
 
 ]
 
