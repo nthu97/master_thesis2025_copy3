@@ -38,7 +38,7 @@ epochs = mne.Epochs(raw_eeg, events_filtered, event_id=99, tmin=-5.0, tmax=0, ba
 epochs.drop_bad()
 print(f"Total number of epochs: {len(epochs)}")
 
-bad_epoch_indices = mark_bad_epochs(epochs)
+bad_epoch_indices = mark_bad_epochs(epochs, subject_id, session_id, task_id, run_id)
 
 
 # Define classes according to the requirements
