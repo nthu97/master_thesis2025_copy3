@@ -111,7 +111,6 @@ class Conformer(nn.Module):
             
         x = x.mean(dim=1)  # Global average pooling
         return self.mlp_head(x)
-
 def train_model(model, train_loader, val_loader, criterion, optimizer, n_epochs=100, device='cuda', patience=50):
     model = model.to(device)
     best_val_acc = 0
@@ -162,6 +161,7 @@ def train_model(model, train_loader, val_loader, criterion, optimizer, n_epochs=
         print(f'Val Loss: {val_loss/len(val_loader):.4f}, Val Acc: {val_acc:.2f}%')
         print('--------------------')
         
+        # Save best model and periodic checkpoints
         if val_acc > best_val_acc:
             best_val_acc = val_acc
             torch.save(model.state_dict(), 'best_model.pth')
@@ -169,9 +169,25 @@ def train_model(model, train_loader, val_loader, criterion, optimizer, n_epochs=
         else:
             patience_counter += 1
             
+        # Save checkpoint every 10 epochs
+        if (epoch + 1) % 10 == 0:
+            checkpoint_path = f'checkpoint_epoch_{epoch+1}.pth'
+            torch.save({
+                'epoch': epoch + 1,
+                'model_state_dict': model.state_dict(),
+                'optimizer_state_dict': optimizer.state_dict(),
+                'train_loss': train_loss/len(train_loader),
+                'val_loss': val_loss/len(val_loader),
+                'train_acc': train_acc,
+                'val_acc': val_acc,
+                'best_val_acc': best_val_acc
+            }, checkpoint_path)
+            print(f'Saved checkpoint at epoch {epoch+1}')
+            
         if patience_counter >= patience:
             print(f'Early stopping triggered after epoch {epoch+1}')
             break
+
 def load_and_preprocess_data(class_paths):
     """
     Load and preprocess multiple .npy files for each class
@@ -339,14 +355,16 @@ def main():
 # Define paths for each class
     class_paths = {
         0: [  # Class 0 (inner) paths
-            r'preprocessed\classes\P005-S001-inner-001-inner.npy',
-            r'preprocessed\classes\P006-S001-inner-001-inner.npy',
+            r'preprocessed\classes\P003-S001-inner-001-inner.npy',
+            r'preprocessed\classes\P003-S001-inner-001-rest.npy',
+            r'preprocessed\classes\P003-S002-inner-001-inner.npy',
+            r'preprocessed\classes\P003-S002-inner-001-rest.npy',
             r'preprocessed\classes\P007-S001-inner-001-inner.npy',
         ],
-        1: [  # Class 1 (rest) paths
-            r'preprocessed\classes\P005-S001-inner-001-rest.npy',
-            r'preprocessed\classes\P006-S001-inner-001-rest.npy',
-            r'preprocessed\classes\P007-S001-inner-001-rest.npy',
+        1: [  # Class 1 (performed) paths
+            r'preprocessed\classes\P003-S001-inner-001-performed.npy',
+            r'preprocessed\classes\P003-S002-inner-001-performed.npy',
+            r'preprocessed\classes\P007-S001-inner-001-performed.npy',
         ]
     }
     
