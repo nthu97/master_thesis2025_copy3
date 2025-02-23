@@ -135,7 +135,7 @@ def parse_speech_log(subj_id, sess_id, task_id, run_id):
         current_index += 1
     
     return {
-        'inner_speech': inner_speech_indices,
-        'performed_speech': performed_speech_indices,
+        'inner': inner_speech_indices,
+        'performed': performed_speech_indices,
         'rest': rest_indices
     }

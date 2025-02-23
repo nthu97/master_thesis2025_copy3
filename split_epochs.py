@@ -2,21 +2,16 @@
 Module for splitting MNE Epochs objects into different classes for EEG analysis.
 """
 
-def split_epochs_into_classes(epochs, class_definitions):
+def split_epochs_into_classes(epochs, class_selections):
     """
-    Split epochs into different classes based on index ranges or patterns.
+    Split epochs into different classes based on provided selections.
     
     Parameters:
     -----------
     epochs : mne.Epochs
         The epochs object to split
-    class_definitions : list of dict
-        Each dictionary defines a class with the following keys:
-        - 'name': str, the name of the class
-        - 'selection': can be one of:
-            * tuple (start, end): selects epochs from start to end (inclusive)
-            * list [i1, i2, ...]: selects specific epoch indices
-            * dict with 'start', 'end', 'step': selects every 'step' epoch from 'start' to 'end'
+    class_selections : dict
+        Dictionary mapping class names to lists of epoch indices
     
     Returns:
     --------
@@ -31,27 +26,10 @@ def split_epochs_into_classes(epochs, class_definitions):
     class_epochs = {}
     epoch_labels = [-1] * len(epochs)  # Initialize with -1 (unlabeled)
     
-    for class_idx, class_def in enumerate(class_definitions):
-        class_name = class_def['name']
-        selection = class_def['selection']
-        
-        # Determine which epochs belong to this class
-        if isinstance(selection, tuple) and len(selection) == 2:
-            # Range selection: (start, end)
-            start, end = selection
-            indices = list(range(start, min(end + 1, len(epochs))))
-        elif isinstance(selection, list):
-            # Explicit list of indices
-            indices = [i for i in selection if i < len(epochs)]
-        elif isinstance(selection, dict) and all(k in selection for k in ['start', 'end', 'step']):
-            # Every nth epoch in a range
-            start = selection['start']
-            end = min(selection['end'], len(epochs))
-            step = selection['step']
-            indices = list(range(start, end, step))
-        else:
-            raise ValueError(f"Invalid selection format for class '{class_name}'")
-        
+    for class_idx, (class_name, indices) in enumerate(class_selections.items()):
+        if not indices:  # Skip empty classes
+            continue
+            
         # Create a new Epochs object for this class
         class_epochs[class_name] = epochs[indices]
         
@@ -105,7 +83,7 @@ def save_class_epochs(class_epochs, base_path, subject_id, session_id, task_id, 
     return file_paths
 
 
-def print_class_distribution(epoch_labels, class_definitions):
+def print_class_distribution(epoch_labels, class_selections):
     """
     Print the distribution of epochs across classes.
     
@@ -113,32 +91,44 @@ def print_class_distribution(epoch_labels, class_definitions):
     -----------
     epoch_labels : list
         List of class indices for each epoch
-    class_definitions : list of dict
-        The class definitions used to create the labels
+    class_selections : dict
+        Dictionary mapping class names to lists of epoch indices
     """
     import numpy as np
     
-    class_names = [class_def['name'] for class_def in class_definitions]
-    class_counts = np.bincount(np.array(epoch_labels) + 1)  # +1 to account for -1 labels
+    # Get class names in order
+    class_names = list(class_selections.keys())
     
     print("\nEpoch distribution across classes:")
     print("-" * 35)
     
-    # Print unlabeled epochs count if any
-    if class_counts[0] > 0:
-        print(f"Unlabeled: {class_counts[0]} epochs")
-    
-    # Print counts for each defined class
-    for i, class_name in enumerate(class_names):
-        idx = i + 1  # +1 because unlabeled is at index 0
-        if idx < len(class_counts):
-            print(f"{class_name}: {class_counts[idx]} epochs")
+    # Count epochs per class using the selections
+    total_epochs = 0
+    for class_idx, class_name in enumerate(class_names):
+        indices = class_selections[class_name]
+        count = len(indices)
+        total_epochs += count
+        print(f"{class_name}: {count} epochs")
     
     # Print total
     print("-" * 35)
-    print(f"Total: {sum(class_counts)} epochs")
+    print(f"Total: {total_epochs} epochs")
     
-    # Print overlap information if any
-    total_assigned = sum(class_counts[1:])
-    if total_assigned > len(epoch_labels):
-        print(f"Note: {total_assigned - len(epoch_labels)} epochs are assigned to multiple classes")
+    # Check for unlabeled epochs
+    labeled_indices = set()
+    for indices in class_selections.values():
+        labeled_indices.update(indices)
+    
+    total_epochs_actual = len(epoch_labels)
+    unlabeled = total_epochs_actual - len(labeled_indices)
+    if unlabeled > 0:
+        print(f"Warning: {unlabeled} epochs are unlabeled")
+    
+    # Check for overlaps
+    all_indices = []
+    for indices in class_selections.values():
+        all_indices.extend(indices)
+    
+    if len(all_indices) > len(set(all_indices)):
+        duplicates = len(all_indices) - len(set(all_indices))
+        print(f"Note: {duplicates} epochs are assigned to multiple classes")

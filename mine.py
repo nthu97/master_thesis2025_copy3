@@ -11,7 +11,7 @@ subject_id = "P006"
 session_id = "S001"
 task_id = "inner"
 run_id = "001"
-redo_preprocessing = False
+redo_preprocessing = True
 preprocessing_path = Path("preprocessed") / f"{subject_id}-{session_id}-{task_id}-{run_id}.fif"
 classes_dir = Path("preprocessed") / "classes"
 
@@ -55,32 +55,15 @@ for class_name, indices in classes_indices.items():
 else:
     class_selections["bad"] = bad_epoch_indices
 
-# Define classes according to the requirements
-class_definitions = [
-    {
-        'name': 'performed',
-        'selection': (0, 19)  # First 20 epochs (0-19)
-    },
-    {
-        'name': 'inner',
-        'selection': (20, 119)  # Next 100 epochs (20-119)
-    },
-    {
-        'name': 'bad',
-        'selection': bad_epoch_indices
-    }
-
-]
-
 # Split epochs into classes
-class_epochs, epoch_labels = split_epochs_into_classes(epochs, class_definitions)
+class_epochs, epoch_labels = split_epochs_into_classes(epochs, class_selections)
 
 # Print summary of the classes
 for class_name, class_epoch in class_epochs.items():
     print(f"Class '{class_name}': {len(class_epoch)} epochs")
 
 # Print the class distribution
-print_class_distribution(epoch_labels, class_definitions)
+print_class_distribution(epoch_labels, class_selections)
 
 # Save class epochs to separate files
 file_paths = save_class_epochs(class_epochs, classes_dir, subject_id, session_id, task_id, run_id)
