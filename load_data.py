@@ -105,7 +105,7 @@ def parse_speech_log(subj_id, sess_id, task_id, run_id):
     Returns:
         dict: Dictionary containing lists of indices for each speech type
     """
-    log_path = f"data/{subj_id}/sub-{subj_id}_ses-{sess_id}_task-{task_id}_run-{run_id}_speech.log"
+    log_path = f"data/{subj_id}/sub-{subj_id}_ses-{sess_id}_task-{task_id}_run-{run_id}.log"
     with open(log_path, 'r') as f:
         log_content = f.read()
     # Initialize lists to store indices

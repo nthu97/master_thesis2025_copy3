@@ -11,7 +11,7 @@ subject_id = "P006"
 session_id = "S001"
 task_id = "inner"
 run_id = "001"
-redo_preprocessing = True
+redo_preprocessing = False
 preprocessing_path = Path("preprocessed") / f"{subject_id}-{session_id}-{task_id}-{run_id}.fif"
 classes_dir = Path("preprocessed") / "classes"
 
