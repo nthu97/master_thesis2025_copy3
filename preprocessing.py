@@ -53,19 +53,18 @@ def ica_removal(raw_eeg):
     ica.fit(raw_eeg)
     ica.plot_components(inst=raw_eeg, picks=range(20), show=True)
     # last component is the most likely to be the eye blink component
-    ica.exclude = [19]
+    # ica.exclude = [1]
     raw_eeg = ica.apply(raw_eeg)
     return raw_eeg
 
 
 def preprocess_data(raw_eeg):
     # preprocessing
-    raw_eeg.filter(l_freq=2, h_freq=100)  # High-pass at 0.1 Hz, low-pass at 40 Hz
-    raw_eeg.notch_filter(freqs=[50])       # Remove line noise
-
+    raw_eeg.filter(l_freq=2, h_freq=100, n_jobs=8)
+    raw_eeg.notch_filter(freqs=[50], n_jobs=8) # power line noise
     bad_channels = detect_bad_channels_pyprep(raw_eeg)
     raw_eeg = remove_bad_channels(raw_eeg, bad_channels)
     print("Bad channels (pyprep):", bad_channels)
 
-    ica_removal(raw_eeg)
+    #ica_removal(raw_eeg)
     return raw_eeg
