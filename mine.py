@@ -7,7 +7,7 @@ import numpy as np
 from split_epochs import split_epochs_into_classes, save_class_epochs, print_class_distribution
 from annotation import mark_bad_epochs
 
-subject_id = "P005"
+subject_id = "P006"
 session_id = "S001"
 task_id = "inner"
 run_id = "001"

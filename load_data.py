@@ -27,9 +27,13 @@ def read_streams(subject_id, session_id, mode, run_id):
     xdf_path_performed = f"data\{subject_id}\sub-{subject_id}_ses-{session_id}_task-{mode}_run-{run_id}_eeg.xdf"
     xdf_path = xdf_path_inner if mode == "inner" else xdf_path_performed
     data, header = pyxdf.load_xdf(xdf_path)
-    eeg_stream = data[0]  # Assuming the EEG stream is the first stream
-    event_stream = data[1]  # Assuming the events stream is the second stream
-    eye_stream = data[2]  # Assuming the eye stream is the third stream
+    for stream in data:
+        if stream['info']['name'][0] == 'EyeTrackerStream':
+            eye_stream = stream
+        elif stream['info']['name'][0] == 'CURRYStream':
+            eeg_stream = stream
+        elif stream['info']['name'][0] == 'VRMarkerStream':
+            event_stream = stream
 
     print("EEG stream head:", eeg_stream['time_series'][:5])
     print("Event stream head:", event_stream['time_series'][:5])
