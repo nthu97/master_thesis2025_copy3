@@ -5,3 +5,4 @@ sub3_session2 - me (proper) - 17th February, ~13:15 - the 'just look' part is us
 sub4 - Nora - 17th February, ~14:36 - the 'just look' part is useless as well
 sub5 - Tibo - 21.02 - 13:45
 sub6 - Eva - 21.02 - 16:30 - session 0 trial 18 - it's just look
+sub7 - me - properly annotated "just look"
