@@ -172,36 +172,200 @@ def train_model(model, train_loader, val_loader, criterion, optimizer, n_epochs=
         if patience_counter >= patience:
             print(f'Early stopping triggered after epoch {epoch+1}')
             break
+def load_and_preprocess_data(class_paths):
+    """
+    Load and preprocess multiple .npy files for each class
+    
+    Args:
+        class_paths: dict where keys are class labels (0 or 1) and values are lists of file paths
+    Returns:
+        X: combined and preprocessed data
+        y: labels
+    """
+    all_data = []
+    all_labels = []
+    
+    for class_label, paths in class_paths.items():
+        for path in paths:
+            try:
+                data = np.load(path)
+                # Print shape and check for NaN/Inf for each file
+                print(f"Loaded {path}")
+                print(f"Shape: {data.shape}")
+                print(f"Contains NaN: {np.isnan(data).any()}")
+                print(f"Contains Inf: {np.isinf(data).any()}")
+                print("--------------------")
+                
+                # Normalize each file independently
+                data = (data - np.mean(data, axis=(0, 2), keepdims=True)) / (np.std(data, axis=(0, 2), keepdims=True) + 1e-8)
+                
+                all_data.append(data)
+                all_labels.extend([class_label] * len(data))
+            except Exception as e:
+                print(f"Error loading {path}: {str(e)}")
+    
+    # Combine all data
+    X = np.concatenate(all_data, axis=0)
+    y = np.array(all_labels)
+    
+    return X, y
+
+import numpy as np
+from scipy.interpolate import interp1d
+
+class EEGAugmenter:
+    def __init__(self, p=0.5):
+        """
+        p: probability of applying each augmentation
+        """
+        self.p = p
+        
+    def add_gaussian_noise(self, data, std_range=(0.01, 0.05)):
+        """Add random Gaussian noise to the signal"""
+        if np.random.random() > self.p:
+            return data
+            
+        std = np.random.uniform(*std_range)
+        noise = np.random.normal(0, std, data.shape)
+        return data + noise
+    
+    def time_shift(self, data, max_shift=100):
+        """Randomly shift the signal in time"""
+        if np.random.random() > self.p:
+            return data
+            
+        shift = np.random.randint(-max_shift, max_shift)
+        return np.roll(data, shift, axis=-1)
+    
+    def scaling(self, data, scaling_range=(0.8, 1.2)):
+        """Randomly scale the signal amplitude"""
+        if np.random.random() > self.p:
+            return data
+            
+        scale = np.random.uniform(*scaling_range)
+        return data * scale
+    
+    def time_stretch(self, data, stretch_range=(0.8, 1.2)):
+        """Stretch or compress the signal in time"""
+        if np.random.random() > self.p:
+            return data
+            
+        stretch_factor = np.random.uniform(*stretch_range)
+        
+        # Ensure data is 2D (channels x time)
+        if len(data.shape) == 3:
+            data = data.squeeze(0)  # Remove batch dimension if present
+            
+        # Original and new time points
+        orig_points = np.arange(data.shape[1])
+        new_points = np.linspace(0, data.shape[1]-1, int(data.shape[1] * stretch_factor))
+        
+        # Interpolate each channel
+        stretched_data = np.zeros((data.shape[0], len(new_points)))
+        for j in range(data.shape[0]):  # for each channel
+            f = interp1d(orig_points, data[j], kind='linear', bounds_error=False, fill_value='extrapolate')
+            stretched_data[j] = f(new_points)
+        
+        # Resize back to original length
+        final_points = np.linspace(0, stretched_data.shape[1]-1, data.shape[1])
+        final_data = np.zeros_like(data)
+        for j in range(data.shape[0]):
+            f = interp1d(np.arange(stretched_data.shape[1]), stretched_data[j], kind='linear')
+            final_data[j] = f(final_points)
+        
+        # Restore original shape if needed
+        if len(data.shape) == 3:
+            final_data = final_data[np.newaxis, ...]
+            
+        return final_data
+    
+    def channel_dropout(self, data, drop_rate=0.1):
+        """Randomly set some channels to zero"""
+        if np.random.random() > self.p:
+            return data
+            
+        if len(data.shape) == 3:
+            mask = np.random.random(data.shape[1]) > drop_rate
+            masked_data = data.copy()
+            masked_data[:, ~mask] = 0
+        else:
+            mask = np.random.random(data.shape[0]) > drop_rate
+            masked_data = data.copy()
+            masked_data[~mask] = 0
+            
+        return masked_data
+    
+    def apply_augmentations(self, data):
+        """Apply all augmentations in random order"""
+        augmentations = [
+            self.add_gaussian_noise,
+            self.time_shift,
+            self.scaling,
+            self.time_stretch,
+            self.channel_dropout
+        ]
+        
+        # Randomly shuffle augmentations
+        np.random.shuffle(augmentations)
+        
+        # Apply each augmentation
+        augmented_data = data.copy()
+        for aug_func in augmentations:
+            augmented_data = aug_func(augmented_data)
+            
+        return augmented_data
+
+class AugmentedEEGDataset(Dataset):
+    def __init__(self, X, y, augmenter=None, train=True):
+        self.X = torch.FloatTensor(X)
+        self.y = torch.LongTensor(y)
+        self.augmenter = augmenter
+        self.train = train
+        
+    def __len__(self):
+        return len(self.X)
+    
+    def __getitem__(self, idx):
+        X = self.X[idx].numpy()
+        
+        # Apply augmentation only during training
+        if self.train and self.augmenter is not None:
+            X = self.augmenter.apply_augmentations(X)
+            
+        return torch.FloatTensor(X), self.y[idx]
+    
 
 def main():
-    # Load data
-    data_event99 = np.load('epochs_data_subject3_event99-5to0.npy')
-    data_event98 = np.load('epochs_data_subject3_event98-0.5to4.5.npy')
+# Define paths for each class
+    class_paths = {
+        0: [  # Class 0 (inner) paths
+            r'preprocessed\classes\P005-S001-inner-001-inner.npy',
+            r'preprocessed\classes\P006-S001-inner-001-inner.npy',
+            r'preprocessed\classes\P007-S001-inner-001-inner.npy',
+        ],
+        1: [  # Class 1 (rest) paths
+            r'preprocessed\classes\P005-S001-inner-001-rest.npy',
+            r'preprocessed\classes\P006-S001-inner-001-rest.npy',
+            r'preprocessed\classes\P007-S001-inner-001-rest.npy',
+        ]
+    }
     
-    # Print shapes and check for NaN/Inf
-    print(f"Event 99 shape: {data_event99.shape}")
-    print(f"Event 98 shape: {data_event98.shape}")
-    print(f"NaN in event 99: {np.isnan(data_event99).any()}")
-    print(f"NaN in event 98: {np.isnan(data_event98).any()}")
+    # Load and preprocess data
+    X, y = load_and_preprocess_data(class_paths)
     
-    # Normalize the data
-    data_event99 = (data_event99 - np.mean(data_event99, axis=(0, 2), keepdims=True)) / (np.std(data_event99, axis=(0, 2), keepdims=True) + 1e-8)
-    data_event98 = (data_event98 - np.mean(data_event98, axis=(0, 2), keepdims=True)) / (np.std(data_event98, axis=(0, 2), keepdims=True) + 1e-8)
+    print("\nFinal dataset statistics:")
+    print(f"Total samples: {len(X)}")
+    print(f"Class distribution: {np.bincount(y)}")
     
-    # Prepare labels
-    labels_event99 = np.zeros(len(data_event99))
-    labels_event98 = np.ones(len(data_event98))
+    # Split data with stratification
+    X_train, X_test, y_train, y_test = train_test_split(X, y, test_size=0.2, random_state=42, stratify=y)
     
-    # Combine data
-    X = np.concatenate([data_event99, data_event98], axis=0)
-    y = np.concatenate([labels_event99, labels_event98])
+    # Create augmenter
+    augmenter = EEGAugmenter(p=0.5)
     
-    # Split data
-    X_train, X_test, y_train, y_test = train_test_split(X, y, test_size=0.2, random_state=42)
-    
-    # Create datasets and dataloaders
-    train_dataset = EEGDataset(X_train, y_train)
-    test_dataset = EEGDataset(X_test, y_test)
+    # Create datasets with augmentation
+    train_dataset = AugmentedEEGDataset(X_train, y_train, augmenter=augmenter, train=True)
+    test_dataset = AugmentedEEGDataset(X_test, y_test, augmenter=None, train=False)
     
     train_loader = DataLoader(train_dataset, batch_size=16, shuffle=True)
     test_loader = DataLoader(test_dataset, batch_size=16, shuffle=False)
