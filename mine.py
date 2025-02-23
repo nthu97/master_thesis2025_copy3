@@ -1,16 +1,17 @@
 import mne
-from load_data import read_streams, create_raw_eeg, create_events
+from load_data import read_streams, create_raw_eeg, create_events, parse_speech_log
 from preprocessing import preprocess_data
 from pathlib import Path
 import numpy as np
 # Import the new functions
 from split_epochs import split_epochs_into_classes, save_class_epochs, print_class_distribution
 from annotation import mark_bad_epochs
-subject_id = "P002"
+
+subject_id = "P005"
 session_id = "S001"
-task_id = "Default"
-run_id = "002"
-redo_preprocessing = False
+task_id = "inner"
+run_id = "001"
+redo_preprocessing = True
 preprocessing_path = Path("preprocessed") / f"{subject_id}-{session_id}-{task_id}-{run_id}.fif"
 classes_dir = Path("preprocessed") / "classes"
 
@@ -40,6 +41,19 @@ print(f"Total number of epochs: {len(epochs)}")
 
 bad_epoch_indices = mark_bad_epochs(epochs, subject_id, session_id, task_id, run_id)
 
+classes_indices = parse_speech_log(subject_id, session_id, task_id, run_id)
+class_selections = dict()
+for class_name, indices in classes_indices.items():
+    bad_indices = []
+    selection = []
+    for idx in indices:
+        if idx in bad_epoch_indices:
+            bad_indices.append(idx)
+        else:
+            selection.append(idx)
+    class_selections[class_name] = selection
+else:
+    class_selections["bad"] = bad_epoch_indices
 
 # Define classes according to the requirements
 class_definitions = [

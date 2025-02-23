@@ -23,8 +23,8 @@ CHANNEL_NAMES = [
 ]
 
 def read_streams(subject_id, session_id, mode, run_id):
-    xdf_path_inner = f"data\sub-{subject_id}_ses-{session_id}_task-{mode}_run-{run_id}_eeg.xdf"
-    xdf_path_performed = f"data\sub-{subject_id}_ses-{session_id}_task-{mode}_run-{run_id}_eeg.xdf"
+    xdf_path_inner = f"data\{subject_id}\sub-{subject_id}_ses-{session_id}_task-{mode}_run-{run_id}_eeg.xdf"
+    xdf_path_performed = f"data\{subject_id}\sub-{subject_id}_ses-{session_id}_task-{mode}_run-{run_id}_eeg.xdf"
     xdf_path = xdf_path_inner if mode == "inner" else xdf_path_performed
     data, header = pyxdf.load_xdf(xdf_path)
     eeg_stream = data[0]  # Assuming the EEG stream is the first stream
@@ -89,3 +89,49 @@ def create_events(eeg_stream, event_stream):
     # Plot events
     # fig_events = mne.viz.plot_events(events, sfreq=raw_eeg.info["sfreq"], first_samp=raw_eeg.first_samp, event_id=event_dict)
 
+
+def parse_speech_log(subj_id, sess_id, task_id, run_id):
+    """
+    Parse speech log content and extract indices for different speech types.
+    Index is sequential, starting from 0 for first session line.
+    
+    Args:
+        
+    
+    Returns:
+        dict: Dictionary containing lists of indices for each speech type
+    """
+    log_path = f"data/{subj_id}/sub-{subj_id}_ses-{sess_id}_task-{task_id}_run-{run_id}_speech.log"
+    with open(log_path, 'r') as f:
+        log_content = f.read()
+    # Initialize lists to store indices
+    inner_speech_indices = []
+    performed_speech_indices = []
+    rest_indices = []
+    
+    # Split the log content into lines
+    lines = log_content.split('\n')
+    
+    # Counter for session lines
+    current_index = 0
+    
+    # Process each line
+    for line in lines:
+        if 'session' not in line:
+            continue
+            
+        # Determine the type of speech and append the current index
+        if 'inner_speech_session' in line:
+            inner_speech_indices.append(current_index)
+        elif 'performed_speech_session' in line:
+            performed_speech_indices.append(current_index)
+        elif 'rest_session' in line:
+            rest_indices.append(current_index)
+            
+        current_index += 1
+    
+    return {
+        'inner_speech': inner_speech_indices,
+        'performed_speech': performed_speech_indices,
+        'rest': rest_indices
+    }
