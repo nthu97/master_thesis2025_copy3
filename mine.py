@@ -6,6 +6,7 @@ import numpy as np
 # Import the new functions
 from split_epochs import split_epochs_into_classes, save_class_epochs, print_class_distribution
 from annotation import mark_bad_epochs
+from erp_plot import plot_erp_comparison, plot_channel_erps, plot_erp_topomaps, plot_erp_difference
 
 mne.set_config('N_JOBS', '8')
 mne.cuda.init_cuda(verbose=False) # idk why, but its the only way that works
@@ -15,9 +16,12 @@ subject_id = "P007"
 session_id = "S001"
 task_id = "inner"
 run_id = "001"
-redo_preprocessing = True
+redo_preprocessing = False
 preprocessing_path = Path("preprocessed") / f"{subject_id}-{session_id}-{task_id}-{run_id}.fif"
 classes_dir = Path("preprocessed") / "classes"
+figures_dir = Path("figures") / "erp"
+figures_dir.mkdir(parents=True, exist_ok=True)
+
 
 if redo_preprocessing or not preprocessing_path.exists():
     eeg_stream, event_stream, eye_stream = read_streams(subject_id, session_id, task_id, run_id)
@@ -141,6 +145,71 @@ fig.savefig("figures/single_epoch_plot2.png", dpi=300)  # Save as PNG with high 
 
 
 
+# ====================
+# ERP Analysis Section
+# ====================
+print("\n" + "="*50)
+print("Starting ERP analysis...")
+print("="*50)
+
+# Define channels of interest (modify these based on your montage)
+central_channels = ['C3', 'Cz', 'C4']
+frontal_channels = ['F3', 'Fz', 'F4']
+parietal_channels = ['P3', 'Pz', 'P4']
+
+# 1. Plot general ERP comparison (average across selected channels)
+print("\n1. Creating general ERP comparison plot...")
+plot_erp_comparison(
+    class_epochs, 
+    channels=central_channels,
+    rest_as_baseline=True,
+    title=f"ERP Comparison - Subject {subject_id} - {task_id.capitalize()} Task",
+    output_dir=str(figures_dir),
+    filename=f"erp_comparison_{subject_id}_{task_id}.png"
+)
+
+# 2. Plot individual channel ERPs
+print("\n2. Creating individual channel ERP plots...")
+plot_channel_erps(
+    class_epochs,
+    channels=central_channels + ['Fz', 'Pz'],
+    rest_as_baseline=True,
+    title=f"Channel ERPs - Subject {subject_id} - {task_id.capitalize()} Task",
+    output_dir=str(figures_dir),
+    filename=f"channel_erps_{subject_id}_{task_id}.png"
+)
+
+# 3. Plot topographic maps at specific time points
+print("\n3. Creating ERP topographic maps...")
+# Time points to plot (in seconds, negative since epochs are from -5s to 0s)
+time_points = [-3.0, -2.0, -1.0, -0.5, -0.1]
+plot_erp_topomaps(
+    class_epochs,
+    time_points=time_points,
+    rest_as_baseline=True,
+    title=f"ERP Topomaps - Subject {subject_id} - {task_id.capitalize()} Task",
+    output_dir=str(figures_dir),
+    filename=f"erp_topomaps_{subject_id}_{task_id}.png"
+)
+
+# 4. Plot difference between conditions 
+# (only if we have multiple non-baseline conditions)
+if "inner" in class_epochs and "performed" in class_epochs:
+    print("\n4. Creating difference ERP plot (inner vs. performed)...")
+    plot_erp_difference(
+        class_epochs,
+        class1="inner",
+        class2="performed",
+        channels=central_channels,  # Focus on central electrodes for speech tasks
+        title=f"Inner vs. Performed Speech - Subject {subject_id}",
+        output_dir=str(figures_dir),
+        filename=f"diff_erp_inner_vs_performed_{subject_id}.png"
+    )
+
+print(f"\nAll ERP plots have been saved to {figures_dir}")
+print("="*50)
+print("ERP analysis complete!")
+print("="*50)
 
 
 

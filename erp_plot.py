@@ -1,0 +1,663 @@
+import mne
+import numpy as np
+import matplotlib.pyplot as plt
+from pathlib import Path
+from typing import Dict, List, Tuple, Optional, Union
+
+def plot_erp_comparison(class_epochs: Dict[str, mne.Epochs], 
+                       channels: List[str] = None,
+                       rest_as_baseline: bool = True,
+                       title: str = "ERP Comparison",
+                       output_dir: str = "figures",
+                       filename: str = "erp_comparison.png",
+                       show: bool = True) -> plt.Figure:
+    """
+    Plot ERPs for different speech conditions (performed, inner, rest) on the same figure.
+    
+    Parameters
+    ----------
+    class_epochs : Dict[str, mne.Epochs]
+        Dictionary of epochs for different classes (performed, inner, rest, etc.)
+    channels : List[str], optional
+        List of channels to average, if None uses all channels
+    rest_as_baseline : bool, optional
+        If True, subtracts the 'rest' class ERP from other classes
+    title : str, optional
+        Title for the plot
+    output_dir : str, optional
+        Directory to save figure
+    filename : str, optional
+        Filename for saving figure
+    show : bool, optional
+        Whether to display the figure
+        
+    Returns
+    -------
+    plt.Figure
+        The matplotlib figure
+    """
+    # Create output directory if it doesn't exist
+    Path(output_dir).mkdir(parents=True, exist_ok=True)
+    
+    # Create figure
+    fig, ax = plt.subplots(figsize=(12, 8))
+    
+    # Colors for different classes
+    colors = {
+        'performed': 'blue',
+        'inner': 'red',
+        'rest': 'green',
+        'bad': 'gray'
+    }
+    
+    # Get evoked responses (average across epochs for each class)
+    evokeds = {}
+    for class_name, epochs in class_epochs.items():
+        if len(epochs) > 0:  # Skip empty epoch sets
+            evokeds[class_name] = epochs.average()
+    
+    # If using rest as baseline and 'rest' is available
+    baseline_data = None
+    if rest_as_baseline and 'rest' in evokeds:
+        baseline_data = evokeds['rest'].data
+    
+    # Get the first available evoked to determine time points
+    times = next(iter(evokeds.values())).times
+    
+    # Set default channels if not provided
+    if channels is None:
+        # Use the first evoked object to get channel names
+        first_evoked = next(iter(evokeds.values()))
+        channels = first_evoked.ch_names
+    
+    # Plot ERPs for each class
+    for class_name, evoked in evokeds.items():
+        # Skip 'bad' epochs
+        if class_name == 'bad':
+            continue
+            
+        # Get indices for the requested channels
+        ch_indices = [evoked.ch_names.index(ch) for ch in channels if ch in evoked.ch_names]
+        
+        if not ch_indices:
+            print(f"Warning: None of the specified channels found in {class_name}.")
+            continue
+        
+        # Average data across the specified channels
+        data = evoked.data[ch_indices].mean(axis=0)
+        
+        # Apply baseline correction if needed
+        if rest_as_baseline and baseline_data is not None and class_name != 'rest':
+            baseline_channels = [evoked.ch_names.index(ch) for ch in channels 
+                               if ch in evoked.ch_names]
+            if baseline_channels:
+                baseline_avg = baseline_data[baseline_channels].mean(axis=0)
+                data = data - baseline_avg
+        
+        # Plot the data
+        ax.plot(times, data, label=class_name, color=colors.get(class_name, 'black'), linewidth=2)
+    
+    # Add vertical line at time=0 (event onset)
+    ax.axvline(x=0, color='black', linestyle='--', alpha=0.7)
+    
+    # Add horizontal line at amplitude=0
+    ax.axhline(y=0, color='black', linestyle='-', alpha=0.3)
+    
+    # Set labels and title
+    ax.set_xlabel('Time (s)', fontsize=12)
+    ax.set_ylabel('Amplitude (µV)', fontsize=12)
+    
+    if rest_as_baseline:
+        ax.set_title(f"{title}\n(Rest condition subtracted as baseline)", fontsize=14)
+    else:
+        ax.set_title(title, fontsize=14)
+    
+    # Add legend
+    ax.legend(fontsize=10)
+    
+    # Add grid
+    ax.grid(True, alpha=0.3)
+    
+    # Save figure
+    fig.savefig(f"{output_dir}/{filename}", dpi=300, bbox_inches='tight')
+    
+    # Show if requested
+    if show:
+        plt.show()
+    
+    return fig
+
+def plot_channel_erps(class_epochs: Dict[str, mne.Epochs],
+                     channels: List[str],
+                     rest_as_baseline: bool = True,
+                     title: str = "Channel ERPs",
+                     output_dir: str = "figures",
+                     filename: str = "channel_erps.png",
+                     show: bool = True) -> plt.Figure:
+    """
+    Plot ERPs for specific channels with different classes overlaid.
+    
+    Parameters
+    ----------
+    class_epochs : Dict[str, mne.Epochs]
+        Dictionary of epochs for different classes (performed, inner, rest, etc.)
+    channels : List[str]
+        List of channels to plot individually
+    rest_as_baseline : bool, optional
+        If True, subtracts the 'rest' class ERP from other classes
+    title : str, optional
+        Title for the plot
+    output_dir : str, optional
+        Directory to save figure
+    filename : str, optional
+        Filename for saving figure
+    show : bool, optional
+        Whether to display the figure
+        
+    Returns
+    -------
+    plt.Figure
+        The matplotlib figure
+    """
+    # Create output directory if it doesn't exist
+    Path(output_dir).mkdir(parents=True, exist_ok=True)
+    
+    # Colors for different classes
+    colors = {
+        'performed': 'blue',
+        'inner': 'red',
+        'rest': 'green',
+        'bad': 'gray'
+    }
+    
+    # Get evoked responses (average across epochs for each class)
+    evokeds = {}
+    for class_name, epochs in class_epochs.items():
+        if len(epochs) > 0 and class_name != 'bad':  # Skip empty epoch sets and 'bad' class
+            evokeds[class_name] = epochs.average()
+    
+    # If using rest as baseline and 'rest' is available
+    baseline_data = None
+    if rest_as_baseline and 'rest' in evokeds:
+        baseline_data = evokeds['rest'].data
+    
+    # Determine subplot layout
+    n_channels = len(channels)
+    n_cols = min(3, n_channels)
+    n_rows = int(np.ceil(n_channels / n_cols))
+    
+    # Create figure
+    fig = plt.figure(figsize=(5 * n_cols, 4 * n_rows))
+    
+    # Plot individual channel ERPs
+    for i, channel in enumerate(channels):
+        ax = plt.subplot(n_rows, n_cols, i + 1)
+        
+        for class_name, evoked in evokeds.items():
+            if channel in evoked.ch_names:
+                ch_idx = evoked.ch_names.index(channel)
+                times = evoked.times
+                data = evoked.data[ch_idx]
+                
+                # Apply baseline correction if needed
+                if rest_as_baseline and baseline_data is not None and class_name != 'rest':
+                    if channel in evokeds['rest'].ch_names:
+                        rest_ch_idx = evokeds['rest'].ch_names.index(channel)
+                        data = data - baseline_data[rest_ch_idx]
+                
+                # Plot the ERP for this channel
+                ax.plot(times, data, label=class_name, color=colors.get(class_name, 'black'), linewidth=2)
+            else:
+                print(f"Warning: Channel {channel} not found in {class_name} evoked data.")
+        
+        # Add vertical line at time=0 (event onset)
+        ax.axvline(x=0, color='black', linestyle='--', alpha=0.7)
+        
+        # Add horizontal line at amplitude=0
+        ax.axhline(y=0, color='black', linestyle='-', alpha=0.3)
+        
+        # Set plot attributes
+        ax.set_xlabel('Time (s)', fontsize=10)
+        if i % n_cols == 0:  # Only for leftmost plots
+            ax.set_ylabel('Amplitude (µV)', fontsize=10)
+        ax.set_title(channel, fontsize=12)
+        
+        # Add grid
+        ax.grid(True, alpha=0.3)
+        
+        # Add legend only to the first subplot
+        if i == 0:
+            ax.legend(fontsize=8)
+    
+    # Add overall title
+    if rest_as_baseline:
+        plt.suptitle(f"{title}\n(Rest condition subtracted as baseline)", fontsize=16)
+    else:
+        plt.suptitle(title, fontsize=16)
+    
+    # Adjust layout
+    plt.tight_layout(rect=[0, 0, 1, 0.95])  # Leave room for suptitle
+    
+    # Save figure
+    fig.savefig(f"{output_dir}/{filename}", dpi=300, bbox_inches='tight')
+    
+    # Show if requested
+    if show:
+        plt.show()
+    
+    return fig
+
+def plot_erp_topomaps(class_epochs: Dict[str, mne.Epochs],
+                     time_points: List[float],
+                     rest_as_baseline: bool = True,
+                     title: str = "ERP Topomaps",
+                     output_dir: str = "figures",
+                     filename: str = "erp_topomaps.png",
+                     show: bool = True) -> plt.Figure:
+    """
+    Plot ERP topographic maps at specific time points for each class.
+    
+    Parameters
+    ----------
+    class_epochs : Dict[str, mne.Epochs]
+        Dictionary of epochs for different classes (performed, inner, rest, etc.)
+    time_points : List[float]
+        List of time points (in seconds) at which to plot topomaps
+    rest_as_baseline : bool, optional
+        If True, subtracts the 'rest' class ERP from other classes
+    title : str, optional
+        Title for the plot
+    output_dir : str, optional
+        Directory to save figure
+    filename : str, optional
+        Filename for saving figure
+    show : bool, optional
+        Whether to display the figure
+        
+    Returns
+    -------
+    plt.Figure
+        The matplotlib figure
+    """
+    # Create output directory if it doesn't exist
+    Path(output_dir).mkdir(parents=True, exist_ok=True)
+    
+    # Get evoked responses (average across epochs for each class)
+    evokeds = {}
+    for class_name, epochs in class_epochs.items():
+        if len(epochs) > 0 and class_name != 'bad':  # Skip empty epoch sets and 'bad' class
+            evokeds[class_name] = epochs.average()
+    
+    # If using rest as baseline and 'rest' is available
+    if rest_as_baseline and 'rest' in evokeds:
+        baseline_evoked = evokeds['rest']
+        # Create baseline-corrected evokeds
+        for class_name in list(evokeds.keys()):
+            if class_name != 'rest':
+                # Create a copy of the evoked data
+                corrected_evoked = evokeds[class_name].copy()
+                # Subtract the baseline data
+                corrected_evoked.data -= baseline_evoked.data
+                # Replace the original evoked with the corrected one
+                evokeds[class_name] = corrected_evoked
+    
+    # Number of classes and time points
+    n_classes = len(evokeds)
+    n_times = len(time_points)
+    
+    # Determine figure size and layout
+    fig = plt.figure(figsize=(3 * n_times, 3 * n_classes))
+    
+    # Determine global vmin and vmax for consistent color scaling
+    all_data = []
+    for evoked in evokeds.values():
+        for t in time_points:
+            # Find nearest time point
+            t_idx = np.abs(evoked.times - t).argmin()
+            all_data.append(evoked.data[:, t_idx])
+    
+    vmin = np.percentile(np.concatenate(all_data), 5)
+    vmax = np.percentile(np.concatenate(all_data), 95)
+    
+    # Plot topomaps
+    plot_idx = 1
+    for class_name, evoked in evokeds.items():
+        for t in time_points:
+            # Create subplot
+            ax = plt.subplot(n_classes, n_times, plot_idx)
+            
+            # Find nearest time point
+            t_idx = np.abs(evoked.times - t).argmin()
+            actual_t = evoked.times[t_idx]
+            
+            # Plot topomap
+            mne.viz.plot_topomap(
+                evoked.data[:, t_idx], evoked.info, 
+                axes=ax, show=False, 
+                cmap='RdBu_r', vmin=vmin, vmax=vmax,
+                contours=6
+            )
+            
+            # Set title for the first row only
+            if plot_idx <= n_times:
+                ax.set_title(f"t = {actual_t:.2f}s", fontsize=10)
+            
+            # Set class label for the first column only
+            if (plot_idx - 1) % n_times == 0:
+                ax.set_ylabel(class_name, fontsize=12, rotation=90, labelpad=15)
+            
+            plot_idx += 1
+    
+    # Add a colorbar
+    cax = plt.axes([0.92, 0.1, 0.02, 0.8])  # [left, bottom, width, height]
+    cbar = plt.colorbar(ax.images[0], cax=cax)
+    cbar.set_label('Amplitude (µV)')
+    
+    # Add overall title
+    if rest_as_baseline:
+        plt.suptitle(f"{title}\n(Rest condition subtracted as baseline)", fontsize=16)
+    else:
+        plt.suptitle(title, fontsize=16)
+    
+    # Adjust layout
+    plt.tight_layout(rect=[0, 0, 0.9, 0.95])  # Leave room for colorbar and title
+    
+    # Save figure
+    fig.savefig(f"{output_dir}/{filename}", dpi=300, bbox_inches='tight')
+    
+    # Show if requested
+    if show:
+        plt.show()
+    
+    return fig
+
+def plot_erp_difference(class_epochs: Dict[str, mne.Epochs],
+                       class1: str,
+                       class2: str,
+                       channels: List[str] = None,
+                       title: str = None,
+                       output_dir: str = "figures",
+                       filename: str = None,
+                       show: bool = True) -> plt.Figure:
+    """
+    Plot the difference ERP between two conditions.
+    
+    Parameters
+    ----------
+    class_epochs : Dict[str, mne.Epochs]
+        Dictionary of epochs for different classes
+    class1 : str
+        First class name
+    class2 : str
+        Second class name
+    channels : List[str], optional
+        List of channels to average, if None uses all channels
+    title : str, optional
+        Title for the plot
+    output_dir : str, optional
+        Directory to save figure
+    filename : str, optional
+        Filename for saving figure
+    show : bool, optional
+        Whether to display the figure
+        
+    Returns
+    -------
+    plt.Figure
+        The matplotlib figure
+    """
+    # Create output directory if it doesn't exist
+    Path(output_dir).mkdir(parents=True, exist_ok=True)
+    
+    # Check if both classes exist
+    if class1 not in class_epochs or class2 not in class_epochs:
+        missing = []
+        if class1 not in class_epochs:
+            missing.append(class1)
+        if class2 not in class_epochs:
+            missing.append(class2)
+        raise ValueError(f"Classes not found: {', '.join(missing)}")
+    
+    # Generate default title and filename if not provided
+    if title is None:
+        title = f"Difference ERP: {class1} - {class2}"
+    if filename is None:
+        filename = f"difference_erp_{class1}_minus_{class2}.png"
+    
+    # Get evoked responses
+    evoked1 = class_epochs[class1].average()
+    evoked2 = class_epochs[class2].average()
+    
+    # Calculate difference
+    diff_evoked = mne.combine_evoked([evoked1, evoked2], weights=[1, -1])
+    
+    # Set default channels if not provided
+    if channels is None:
+        channels = diff_evoked.ch_names
+    
+    # Get channel indices
+    ch_indices = [diff_evoked.ch_names.index(ch) for ch in channels if ch in diff_evoked.ch_names]
+    
+    if not ch_indices:
+        raise ValueError(f"None of the specified channels found in the data.")
+    
+    # Create figure
+    fig, ax = plt.subplots(figsize=(12, 8))
+    
+    # Calculate averaged data across channels
+    diff_data = diff_evoked.data[ch_indices].mean(axis=0)
+    times = diff_evoked.times
+    
+    # Plot the difference
+    ax.plot(times, diff_data, color='purple', linewidth=2)
+    
+    # Add confidence intervals if enough epochs are available
+    if len(class_epochs[class1]) >= 10 and len(class_epochs[class2]) >= 10:
+        # Calculate standard error for each class
+        sem1 = class_epochs[class1].get_data()[:, ch_indices, :].mean(axis=1).std(axis=0) / np.sqrt(len(class_epochs[class1]))
+        sem2 = class_epochs[class2].get_data()[:, ch_indices, :].mean(axis=1).std(axis=0) / np.sqrt(len(class_epochs[class2]))
+        
+        # Combined standard error for the difference
+        sem_diff = np.sqrt(sem1**2 + sem2**2)
+        
+        # 95% confidence interval
+        ci_lower = diff_data - 1.96 * sem_diff
+        ci_upper = diff_data + 1.96 * sem_diff
+        
+        # Shade the confidence interval
+        ax.fill_between(times, ci_lower, ci_upper, color='purple', alpha=0.2)
+    
+    # Add vertical line at time=0 (event onset)
+    ax.axvline(x=0, color='black', linestyle='--', alpha=0.7)
+    
+    # Add horizontal line at amplitude=0
+    ax.axhline(y=0, color='black', linestyle='-', alpha=0.3)
+    
+    # Set labels and title
+    ax.set_xlabel('Time (s)', fontsize=12)
+    ax.set_ylabel('Amplitude Difference (µV)', fontsize=12)
+    ax.set_title(f"{title}\nAverage across {len(ch_indices)} channels", fontsize=14)
+    
+    # Add grid
+    ax.grid(True, alpha=0.3)
+    
+    # Save figure
+    fig.savefig(f"{output_dir}/{filename}", dpi=300, bbox_inches='tight')
+    
+    # Show if requested
+    if show:
+        plt.show()
+    
+    return fig
+
+def plot_time_frequency(class_epochs: Dict[str, mne.Epochs],
+                       freqs: np.ndarray = None,
+                       n_cycles: Union[int, List[int]] = None,
+                       decibel: bool = True,
+                       rest_as_baseline: bool = True,
+                       channels: List[str] = None,
+                       title: str = "Time-Frequency Analysis",
+                       output_dir: str = "figures",
+                       filename: str = "time_frequency_analysis.png",
+                       show: bool = True) -> plt.Figure:
+    """
+    Plot time-frequency analysis for different speech conditions.
+    
+    Parameters
+    ----------
+    class_epochs : Dict[str, mne.Epochs]
+        Dictionary of epochs for different classes
+    freqs : np.ndarray, optional
+        Frequencies of interest, if None uses default range
+    n_cycles : Union[int, List[int]], optional
+        Number of cycles for Morlet wavelet transform
+    decibel : bool, optional
+        Whether to convert power to decibels
+    rest_as_baseline : bool, optional
+        If True, divides by the power in the 'rest' condition
+    channels : List[str], optional
+        List of channels to average, if None uses all channels
+    title : str, optional
+        Title for the plot
+    output_dir : str, optional
+        Directory to save figure
+    filename : str, optional
+        Filename for saving figure
+    show : bool, optional
+        Whether to display the figure
+        
+    Returns
+    -------
+    plt.Figure
+        The matplotlib figure
+    """
+    # Create output directory if it doesn't exist
+    Path(output_dir).mkdir(parents=True, exist_ok=True)
+    
+    # Get a sample epoch to determine time points
+    sample_epoch = next(iter(class_epochs.values()))
+    
+    # Set default frequencies if not provided
+    if freqs is None:
+        freqs = np.arange(4, 40, 2)  # 4-40 Hz in steps of 2 Hz
+    
+    # Set default n_cycles if not provided
+    if n_cycles is None:
+        n_cycles = freqs / 2.  # Higher frequencies get more cycles
+    
+    # Set default channels if not provided
+    if channels is None:
+        channels = sample_epoch.ch_names
+    
+    # Compute time-frequency representations
+    tfrs = {}
+    for class_name, epochs in class_epochs.items():
+        if len(epochs) > 0 and class_name != 'bad':  # Skip empty epoch sets and 'bad' class
+            # Get channel indices
+            ch_indices = [epochs.ch_names.index(ch) for ch in channels if ch in epochs.ch_names]
+            
+            if not ch_indices:
+                print(f"Warning: None of the specified channels found in {class_name}.")
+                continue
+            
+            # Calculate power with Morlet wavelets
+            power = mne.time_frequency.tfr_morlet(
+                epochs, freqs=freqs, n_cycles=n_cycles, 
+                return_itc=False, average=True, decim=2
+            )
+            
+            # Store the result
+            tfrs[class_name] = power
+    
+    # Apply rest baseline if needed
+    if rest_as_baseline and 'rest' in tfrs:
+        # Get the rest condition power
+        rest_power = tfrs['rest'].copy()
+        
+        # Divide other classes by rest power
+        for class_name in list(tfrs.keys()):
+            if class_name != 'rest':
+                # Make a copy of the data
+                tfr_corrected = tfrs[class_name].copy()
+                
+                # Apply division or subtraction based on decibel setting
+                if decibel:
+                    # For log scale, subtraction is equivalent to division
+                    tfr_corrected.data -= rest_power.data
+                else:
+                    # For linear scale, use direct division
+                    tfr_corrected.data /= rest_power.data
+                
+                # Replace the original with the corrected version
+                tfrs[class_name] = tfr_corrected
+    
+    # Number of classes to plot
+    n_classes = len(tfrs)
+    if rest_as_baseline:
+        # Don't plot rest if it's used as a baseline
+        n_classes = len([c for c in tfrs.keys() if c != 'rest'])
+    
+    # Create figure
+    fig, axes = plt.subplots(n_classes, 1, figsize=(10, 4 * n_classes), sharex=True)
+    
+    # Convert to list if only one subplot
+    if n_classes == 1:
+        axes = [axes]
+    
+    # Plot each class
+    plot_idx = 0
+    for class_name, tfr in tfrs.items():
+        # Skip rest class if used as baseline
+        if rest_as_baseline and class_name == 'rest':
+            continue
+        
+        ax = axes[plot_idx]
+        
+        # Calculate channel mean
+        ch_indices = [tfr.ch_names.index(ch) for ch in channels if ch in tfr.ch_names]
+        tfr_data = tfr.data[ch_indices].mean(axis=0)
+        
+        # Plot the time-frequency representation
+        im = ax.pcolormesh(tfr.times, freqs, tfr_data, 
+                         cmap='RdBu_r', shading='auto')
+        
+        # Add a colorbar
+        cbar = fig.colorbar(im, ax=ax)
+        if decibel:
+            if rest_as_baseline:
+                cbar.set_label('dB (relative to rest)')
+            else:
+                cbar.set_label('dB')
+        else:
+            if rest_as_baseline:
+                cbar.set_label('Power ratio (relative to rest)')
+            else:
+                cbar.set_label('Power')
+        
+        # Add vertical line at time=0 (event onset)
+        ax.axvline(x=0, color='black', linestyle='--', alpha=0.7)
+        
+        # Set labels
+        ax.set_ylabel('Frequency (Hz)')
+        ax.set_title(f"{class_name}", fontsize=12)
+        
+        # Only add x-label to the bottom subplot
+        if plot_idx == n_classes - 1:
+            ax.set_xlabel('Time (s)')
+        
+        plot_idx += 1
+    
+    # Add overall title
+    plt.suptitle(title, fontsize=16)
+    
+    # Adjust layout
+    plt.tight_layout(rect=[0, 0, 1, 0.95])  # Leave room for title
+    
+    # Save figure
+    fig.savefig(f"{output_dir}/{filename}", dpi=300, bbox_inches='tight')
+    
+    # Show if requested
+    if show:
+        plt.show()
+    
+    return fig
