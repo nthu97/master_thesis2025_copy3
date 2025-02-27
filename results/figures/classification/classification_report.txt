@@ -1,0 +1,11 @@
+Classification Report for Inner Speech vs. Rest
+Model: SVM
+
+              precision    recall  f1-score   support
+
+        Rest       0.50      0.10      0.17        30
+Inner Speech       0.74      0.96      0.84        80
+
+    accuracy                           0.73       110
+   macro avg       0.62      0.53      0.50       110
+weighted avg       0.67      0.73      0.65       110

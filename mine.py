@@ -270,3 +270,50 @@ psd_figures = plot_band_psd(
     filename_prefix=f"psd_band_{subject_id}_{task_id}",
     show=False  # Set to True if you want to display figures during execution
 )
+
+
+# ====================
+# ML Classification Section
+# ====================
+print("\n" + "="*50)
+print("Starting ML Classification for Inner Speech vs. Rest...")
+print("="*50)
+
+# Create directories for classification results
+ml_results_dir = Path("results")
+ml_results_dir.mkdir(parents=True, exist_ok=True)
+
+# Import the ML classification module
+# Make sure eeg_ml_classifier.py is in the same directory as your script
+from eeg_ml_classifier import run_inner_speech_classification
+
+# Run the classification pipeline
+try:
+    # Only use the inner and rest classes for classification
+    if 'inner' in class_epochs and 'rest' in class_epochs:
+        classification_results = run_inner_speech_classification(
+            class_epochs=class_epochs, 
+            output_base_dir=str(ml_results_dir)
+        )
+        
+        # Print summary of results
+        best_model = classification_results['best_model_name']
+        accuracy = classification_results[best_model]['accuracy']
+        roc_auc = classification_results[best_model]['roc_auc']
+        
+        print(f"\nClassification Results Summary:")
+        print(f"Best Model: {best_model.upper()}")
+        print(f"Accuracy: {accuracy:.3f}")
+        print(f"ROC AUC: {roc_auc:.3f}")
+        print(f"\nDetailed results saved to: {ml_results_dir}")
+    else:
+        print("Error: Both 'inner' and 'rest' classes are required for classification.")
+        print("Missing classes:", [c for c in ['inner', 'rest'] if c not in class_epochs])
+except Exception as e:
+    print(f"Error in classification pipeline: {e}")
+    import traceback
+    traceback.print_exc()
+
+print("="*50)
+print("ML classification complete!")
+print("="*50)
