@@ -309,15 +309,23 @@ def plot_erp_topomaps(class_epochs: Dict[str, mne.Epochs],
     fig = plt.figure(figsize=(3 * n_times, 3 * n_classes))
     
     # Determine global vmin and vmax for consistent color scaling
-    all_data = []
-    for evoked in evokeds.values():
-        for t in time_points:
-            # Find nearest time point
-            t_idx = np.abs(evoked.times - t).argmin()
-            all_data.append(evoked.data[:, t_idx])
-    
-    vmin = np.percentile(np.concatenate(all_data), 5)
-    vmax = np.percentile(np.concatenate(all_data), 95)
+    try:
+        all_data = []
+        for evoked in evokeds.values():
+            for t in time_points:
+                # Find nearest time point
+                t_idx = np.abs(evoked.times - t).argmin()
+                all_data.append(evoked.data[:, t_idx])
+        
+        if all_data:
+            all_data_array = np.concatenate(all_data)
+            vmin = np.percentile(all_data_array, 5)
+            vmax = np.percentile(all_data_array, 95)
+        else:
+            vmin, vmax = None, None
+    except Exception as e:
+        print(f"Warning: Could not determine global vmin/vmax: {e}")
+        vmin, vmax = None, None
     
     # Plot topomaps
     plot_idx = 1
@@ -331,12 +339,27 @@ def plot_erp_topomaps(class_epochs: Dict[str, mne.Epochs],
             actual_t = evoked.times[t_idx]
             
             # Plot topomap
-            mne.viz.plot_topomap(
-                evoked.data[:, t_idx], evoked.info, 
-                axes=ax, show=False, 
-                cmap='RdBu_r', vmin=vmin, vmax=vmax,
-                contours=6
-            )
+            try:
+                # Note: in MNE 1.7+, vmin/vmax should be passed through vlim
+                mne.viz.plot_topomap(
+                    evoked.data[:, t_idx], 
+                    pos=evoked.info,  # Pass info object directly as pos
+                    vlim=(vmin, vmax),  # Use vlim instead of vmin/vmax
+                    axes=ax, 
+                    show=False, 
+                    cmap='RdBu_r',
+                    contours=6
+                )
+            except Exception as e:
+                print(f"Warning when plotting topomap: {e}")
+                # Fall back to simpler call with fewer parameters
+                mne.viz.plot_topomap(
+                    evoked.data[:, t_idx], 
+                    pos=evoked.info,
+                    axes=ax, 
+                    show=False, 
+                    cmap='RdBu_r'
+                )
             
             # Set title for the first row only
             if plot_idx <= n_times:
