@@ -6,7 +6,7 @@ import mne
 from scipy import stats
 from mne.channels import make_standard_montage
 from load_data import read_streams, create_raw_eeg, create_events
-
+import matplotlib.pyplot as plt
 def detect_bad_channels_pyprep(raw, do_break_annotation=True):
     # Initialize NoisyChannels
     nc = NoisyChannels(raw, random_state=42)
@@ -48,13 +48,25 @@ def remove_bad_channels(raw_eeg, bad_channels):
     raw_eeg_interpolated.interpolate_bads(reset_bads=False)
     return raw_eeg_interpolated
 
+
 def ica_removal(raw_eeg):
     ica = mne.preprocessing.ICA(n_components=20, random_state=97, max_iter=800)
     ica.fit(raw_eeg)
-    ica.plot_components(inst=raw_eeg, picks=range(20), show=True)
-    # last component is the most likely to be the eye blink component
-    # ica.exclude = [1]
+    
+    # Create and save the components plot to file
+    fig = ica.plot_components(inst=raw_eeg, picks=range(20), show=False)
+    
+    # Save the figure to a file (png, pdf, svg, etc.)
+    fig_path = f"figures/ica_components.png"
+    fig.savefig(fig_path, dpi=300, bbox_inches='tight')
+    plt.close(fig)  # Close the figure to free memory
+    
+    print(f"ICA components plot saved to {fig_path}")
+    
+    # Apply the ICA correction
+    ica.exclude = [16, 18]
     raw_eeg = ica.apply(raw_eeg)
+    
     return raw_eeg
 
 
@@ -62,9 +74,9 @@ def preprocess_data(raw_eeg):
     # preprocessing
     raw_eeg.filter(l_freq=2, h_freq=100, n_jobs=8)
     raw_eeg.notch_filter(freqs=[50], n_jobs=8) # power line noise
-    bad_channels = detect_bad_channels_pyprep(raw_eeg)
-    raw_eeg = remove_bad_channels(raw_eeg, bad_channels)
-    print("Bad channels (pyprep):", bad_channels)
+    # bad_channels = detect_bad_channels_pyprep(raw_eeg)
+    # raw_eeg = remove_bad_channels(raw_eeg, bad_channels)
+    # print("Bad channels (pyprep):", bad_channels)
 
-    #ica_removal(raw_eeg)
+    ica_removal(raw_eeg)
     return raw_eeg
