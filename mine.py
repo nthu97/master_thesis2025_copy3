@@ -170,7 +170,7 @@ executive_areas = ['F3', 'Fz', 'F4', 'FC1', 'FC2']
 print("\n1. Creating general ERP comparison plot...")
 plot_erp_comparison(
     class_epochs, 
-    channels=language_areas,
+    channels=executive_areas,
     rest_as_baseline=False,
     title=f"ERP Comparison - Subject {subject_id} - {task_id.capitalize()} Task",
     output_dir=str(figures_dir),
@@ -181,7 +181,7 @@ plot_erp_comparison(
 print("\n2. Creating individual channel ERP plots...")
 plot_channel_erps(
     class_epochs,
-    channels=language_areas,
+    channels=executive_areas,
     rest_as_baseline=False,
     title=f"Channel ERPs - Subject {subject_id} - {task_id.capitalize()} Task",
     output_dir=str(figures_dir),
@@ -211,7 +211,7 @@ if "inner" in class_epochs and "performed" in class_epochs:
         class_epochs,
         class1="inner",
         class2="performed",
-        channels=language_areas,  # Focus on central electrodes for speech tasks
+        channels=executive_areas,  # Focus on central electrodes for speech tasks
         title=f"Inner vs. Performed Speech - Subject {subject_id}",
         output_dir=str(figures_dir),
         filename=f"diff_erp_inner_vs_performed_{subject_id}.png"
@@ -220,7 +220,7 @@ if "inner" in class_epochs and "performed" in class_epochs:
 print("\n5. Creating ERSP visualization...")
 plot_ersp(
     class_epochs=class_epochs,
-    channels=language_areas,
+    channels=executive_areas,
     rest_as_baseline=False,  # Use rest condition as baseline instead of time-based baseline
     freqs=np.logspace(np.log10(4), np.log10(40), 20),  # Log-spaced frequencies from 4-40 Hz
     decibel=True,  # Use decibel scale
