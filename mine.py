@@ -6,7 +6,7 @@ import numpy as np
 # Import the new functions
 from split_epochs import split_epochs_into_classes, save_class_epochs, print_class_distribution
 from annotation import mark_bad_epochs
-from erp_plot import plot_erp_comparison, plot_channel_erps, plot_erp_topomaps, plot_erp_difference
+from erp_plot import plot_erp_comparison, plot_channel_erps, plot_erp_topomaps, plot_erp_difference, plot_ersp
 
 mne.set_config('N_JOBS', '8')
 mne.cuda.init_cuda(verbose=False) # idk why, but its the only way that works
@@ -216,24 +216,19 @@ if "inner" in class_epochs and "performed" in class_epochs:
         output_dir=str(figures_dir),
         filename=f"diff_erp_inner_vs_performed_{subject_id}.png"
     )
+# 5. Plot ERSP (Event-Related Spectral Perturbation)
+print("\n5. Creating ERSP visualization...")
+plot_ersp(
+    class_epochs=class_epochs,  # Use your existing epochs dictionary
+    channels=motor_areas,  # Use the same motor areas as in other plots
+    baseline=(-3.5, -3.0),  # Adjust baseline period as needed for your experiment
+    time_window=(-4.0, 0),  # Adjust time window to match your epoch structure
+    title=f"ERSP Analysis - Subject {subject_id} - {task_id.capitalize()} Task",
+    output_dir=str(figures_dir),
+    filename=f"ersp_analysis_{subject_id}_{task_id}.png"
+)
 
-print(f"\nAll ERP plots have been saved to {figures_dir}")
+print(f"\nAll ERP and ERSP plots have been saved to {figures_dir}")
 print("="*50)
-print("ERP analysis complete!")
+print("EEG analysis complete!")
 print("="*50)
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-

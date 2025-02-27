@@ -684,3 +684,188 @@ def plot_time_frequency(class_epochs: Dict[str, mne.Epochs],
         plt.show()
     
     return fig
+
+def plot_ersp(class_epochs: Dict[str, mne.Epochs],
+                freqs: np.ndarray = None,
+                n_cycles: Union[int, List[int]] = None,
+                baseline: Tuple[Optional[float], Optional[float]] = (-0.5, 0),
+                decibel: bool = True,
+                channels: List[str] = None,
+                time_window: Tuple[float, float] = None,
+                title: str = "Event-Related Spectral Perturbation",
+                output_dir: str = "figures",
+                filename: str = "ersp_analysis.png",
+                show: bool = True) -> plt.Figure:
+    """
+    Plot Event-Related Spectral Perturbation (ERSP) for different speech conditions.
+    
+    Parameters
+    ----------
+    class_epochs : Dict[str, mne.Epochs]
+        Dictionary of epochs for different classes
+    freqs : np.ndarray, optional
+        Frequencies of interest, if None uses default range (4-40 Hz)
+    n_cycles : Union[int, List[int]], optional
+        Number of cycles for Morlet wavelet transform
+    baseline : Tuple[Optional[float], Optional[float]], optional
+        Baseline period to use for normalization (start, end) in seconds
+    decibel : bool, optional
+        Whether to convert power to decibels
+    channels : List[str], optional
+        List of channels to average, if None uses all channels
+    time_window : Tuple[float, float], optional
+        Time window to plot (start, end) in seconds, if None uses all times
+    title : str, optional
+        Title for the plot
+    output_dir : str, optional
+        Directory to save figure
+    filename : str, optional
+        Filename for saving figure
+    show : bool, optional
+        Whether to display the figure
+        
+    Returns
+    -------
+    plt.Figure
+        The matplotlib figure
+    """
+    # Create output directory if it doesn't exist
+    Path(output_dir).mkdir(parents=True, exist_ok=True)
+    
+    # Get a sample epoch to determine time points
+    sample_epoch = next(iter(class_epochs.values()))
+    
+    # Set default frequencies if not provided
+    if freqs is None:
+        freqs = np.logspace(np.log10(4), np.log10(40), 20)  # 4-40 Hz log-spaced
+    
+    # Set default n_cycles if not provided
+    if n_cycles is None:
+        n_cycles = freqs / 2.  # Higher frequencies get more cycles
+    
+    # Set default channels if not provided
+    if channels is None:
+        channels = sample_epoch.ch_names
+    
+    # Set time window if provided
+    times_mask = slice(None)
+    if time_window is not None:
+        # Find closest time indices
+        times = sample_epoch.times
+        start_idx = np.abs(times - time_window[0]).argmin()
+        end_idx = np.abs(times - time_window[1]).argmin() + 1  # Include the end
+        times_mask = slice(start_idx, end_idx)
+    
+    # Colors for different classes
+    colors = {
+        'performed': 'blue',
+        'inner': 'red',
+        'rest': 'green',
+        'bad': 'gray'
+    }
+    
+    # Compute time-frequency representations
+    tfrs = {}
+    for class_name, epochs in class_epochs.items():
+        if len(epochs) > 0 and class_name != 'bad':  # Skip empty epoch sets and 'bad' class
+            print(f"Computing ERSP for {class_name}...")
+            
+            # Get channel indices
+            ch_indices = [epochs.ch_names.index(ch) for ch in channels if ch in epochs.ch_names]
+            
+            if not ch_indices:
+                print(f"Warning: None of the specified channels found in {class_name}.")
+                continue
+            
+            # Calculate power with Morlet wavelets with baseline correction
+            power = mne.time_frequency.tfr_morlet(
+                epochs, freqs=freqs, n_cycles=n_cycles, 
+                return_itc=False, average=True, decim=3
+            )
+            
+            # Apply baseline correction
+            power.apply_baseline(baseline=baseline, mode='percent' if not decibel else 'logratio')
+            
+            # Store the result
+            tfrs[class_name] = power
+    
+    # Create figure layout based on number of classes
+    n_classes = len(tfrs)
+    n_rows = max(1, int(np.ceil(n_classes / 2)))
+    n_cols = min(2, n_classes)
+    
+    fig = plt.figure(figsize=(7 * n_cols, 5 * n_rows))
+    
+    # Determine global vmin and vmax for consistent color scaling
+    all_data = []
+    for tfr in tfrs.values():
+        ch_indices = [tfr.ch_names.index(ch) for ch in channels if ch in tfr.ch_names]
+        all_data.append(tfr.data[ch_indices].mean(axis=0)[:, times_mask])
+    
+    if all_data:
+        all_data_array = np.concatenate([d.flatten() for d in all_data])
+        # Use percentiles for better color contrast
+        vmin = np.percentile(all_data_array, 5)
+        vmax = np.percentile(all_data_array, 95)
+        # Make symmetric if using decibel scale
+        if decibel:
+            v_abs = max(abs(vmin), abs(vmax))
+            vmin, vmax = -v_abs, v_abs
+    else:
+        vmin, vmax = None, None
+    
+    # Plot each class
+    for i, (class_name, tfr) in enumerate(tfrs.items()):
+        ax = plt.subplot(n_rows, n_cols, i + 1)
+        
+        # Get relevant time window
+        plot_times = tfr.times[times_mask]
+        
+        # Calculate channel mean
+        ch_indices = [tfr.ch_names.index(ch) for ch in channels if ch in tfr.ch_names]
+        tfr_data = tfr.data[ch_indices].mean(axis=0)[:, times_mask]
+        
+        # Plot the ERSP
+        im = ax.pcolormesh(plot_times, freqs, tfr_data, 
+                          cmap='RdBu_r', shading='gouraud',
+                          vmin=vmin, vmax=vmax)
+        
+        # Add a colorbar
+        cbar = plt.colorbar(im, ax=ax)
+        if decibel:
+            cbar.set_label('ERSP (dB)')
+        else:
+            cbar.set_label('ERSP (% change)')
+        
+        # Add vertical line at time=0 (event onset)
+        ax.axvline(x=0, color='black', linestyle='--', alpha=0.7)
+        
+        # Mark baseline period
+        if baseline[0] is not None and baseline[1] is not None:
+            ax.axvspan(baseline[0], baseline[1], color='gray', alpha=0.2)
+        
+        # Set log scale for frequency axis
+        ax.set_yscale('log')
+        ax.set_yticks(np.round(freqs[::max(1, len(freqs)//5)]).astype(int))
+        ax.get_yaxis().set_major_formatter(plt.ScalarFormatter())
+        
+        # Set labels
+        ax.set_xlabel('Time (s)')
+        ax.set_ylabel('Frequency (Hz)')
+        ax.set_title(f"{class_name}", fontsize=12)
+        
+    # Add overall title
+    plt.suptitle(f"{title}\nChannels: {', '.join(channels[:3])}{' + more' if len(channels) > 3 else ''}", 
+                fontsize=14)
+    
+    # Adjust layout
+    plt.tight_layout(rect=[0, 0, 1, 0.95])  # Leave room for title
+    
+    # Save figure
+    fig.savefig(f"{output_dir}/{filename}", dpi=300, bbox_inches='tight')
+    
+    # Show if requested
+    if show:
+        plt.show()
+    
+    return fig
