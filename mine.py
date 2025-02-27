@@ -219,10 +219,11 @@ if "inner" in class_epochs and "performed" in class_epochs:
 # 5. Plot ERSP (Event-Related Spectral Perturbation)
 print("\n5. Creating ERSP visualization...")
 plot_ersp(
-    class_epochs=class_epochs,  # Use your existing epochs dictionary
-    channels=motor_areas,  # Use the same motor areas as in other plots
-    baseline=(-3.5, -3.0),  # Adjust baseline period as needed for your experiment
-    time_window=(-4.0, 0),  # Adjust time window to match your epoch structure
+    class_epochs=class_epochs,
+    channels=motor_areas,
+    rest_as_baseline=True,  # Use rest condition as baseline instead of time-based baseline
+    freqs=np.logspace(np.log10(4), np.log10(40), 20),  # Log-spaced frequencies from 4-40 Hz
+    decibel=True,  # Use decibel scale
     title=f"ERSP Analysis - Subject {subject_id} - {task_id.capitalize()} Task",
     output_dir=str(figures_dir),
     filename=f"ersp_analysis_{subject_id}_{task_id}.png"
@@ -231,4 +232,83 @@ plot_ersp(
 print(f"\nAll ERP and ERSP plots have been saved to {figures_dir}")
 print("="*50)
 print("EEG analysis complete!")
+print("="*50)
+
+# Add this to your imports section at the top of your main script
+from erp_plot import plot_band_psd  # Import the new function
+
+# Add this section after your existing ERP analysis code
+# ====================
+# PSD Band Analysis Section
+# ====================
+print("\n" + "="*50)
+print("Starting PSD band analysis...")
+print("="*50)
+
+# Create a directory for PSD figures
+psd_figures_dir = Path("figures") / "psd"
+psd_figures_dir.mkdir(parents=True, exist_ok=True)
+
+# Define frequency bands of interest
+frequency_bands = {
+    'Delta (0-4 Hz)': (0, 4), 
+    'Theta (4-8 Hz)': (4, 8),
+    'Alpha (8-12 Hz)': (8, 12), 
+    'Beta (12-30 Hz)': (12, 30),
+    'Gamma (30-45 Hz)': (30, 45),
+    'High Gamma (45-90 Hz)': (45, 90)
+}
+
+# Plot PSD analysis for different bands and classes
+print("\nGenerating PSD band analysis plots...")
+psd_figures = plot_band_psd(
+    class_epochs=class_epochs,
+    bands=frequency_bands,
+    normalize=True,
+    title=f"PSD Band Analysis - Subject {subject_id} - {task_id.capitalize()} Task",
+    output_dir=str(psd_figures_dir),
+    filename_prefix=f"psd_band_{subject_id}_{task_id}",
+    show=False  # Set to True if you want to display figures during execution
+)
+
+# Also analyze PSD in specific regions of interest
+print("\nGenerating PSD band analysis for specific brain regions...")
+
+# Define regions of interest (these are already defined in your script)
+regions = {
+    'motor_areas': motor_areas,
+    'language_areas': language_areas,
+    'executive_areas': executive_areas
+}
+
+# For each region, create a filtered set of epochs and run PSD analysis
+for region_name, channels in regions.items():
+    # Create a copy of class epochs with only channels from this region
+    region_epochs = {}
+    for class_name, epochs in class_epochs.items():
+        # Skip 'bad' epochs
+        if class_name == 'bad' or len(epochs) == 0:
+            continue
+            
+        # Pick only channels in this region that exist in the data
+        available_channels = [ch for ch in channels if ch in epochs.ch_names]
+        if available_channels:
+            region_epochs[class_name] = epochs.copy().pick_channels(available_channels)
+    
+    # If we have epochs for this region, do PSD analysis
+    if region_epochs:
+        print(f"Processing {region_name} with channels: {', '.join(channels)}")
+        plot_band_psd(
+            class_epochs=region_epochs,
+            bands=frequency_bands,
+            normalize=True,
+            title=f"PSD Analysis - {region_name.replace('_', ' ').title()} - Subject {subject_id}",
+            output_dir=str(psd_figures_dir),
+            filename_prefix=f"psd_{region_name}_{subject_id}_{task_id}",
+            show=False
+        )
+
+print(f"\nAll PSD band analysis plots have been saved to {psd_figures_dir}")
+print("="*50)
+print("PSD analysis complete!")
 print("="*50)

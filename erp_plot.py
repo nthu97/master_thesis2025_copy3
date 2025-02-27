@@ -684,11 +684,11 @@ def plot_time_frequency(class_epochs: Dict[str, mne.Epochs],
         plt.show()
     
     return fig
-
 def plot_ersp(class_epochs: Dict[str, mne.Epochs],
                 freqs: np.ndarray = None,
                 n_cycles: Union[int, List[int]] = None,
                 baseline: Tuple[Optional[float], Optional[float]] = (-0.5, 0),
+                rest_as_baseline: bool = False,
                 decibel: bool = True,
                 channels: List[str] = None,
                 time_window: Tuple[float, float] = None,
@@ -755,6 +755,11 @@ def plot_ersp(class_epochs: Dict[str, mne.Epochs],
         start_idx = np.abs(times - time_window[0]).argmin()
         end_idx = np.abs(times - time_window[1]).argmin() + 1  # Include the end
         times_mask = slice(start_idx, end_idx)
+        
+    # Check if rest condition is available for baseline
+    if rest_as_baseline and 'rest' not in class_epochs:
+        print("Warning: rest_as_baseline=True but 'rest' condition not found. Using time-based baseline instead.")
+        rest_as_baseline = False
     
     # Colors for different classes
     colors = {
@@ -776,15 +781,20 @@ def plot_ersp(class_epochs: Dict[str, mne.Epochs],
             if not ch_indices:
                 print(f"Warning: None of the specified channels found in {class_name}.")
                 continue
+                
+            # Skip rest class calculation if it will only be used as baseline
+            if rest_as_baseline and class_name == 'rest' and len(class_epochs) > 1:
+                print(f"Computing rest condition as baseline reference...")
             
-            # Calculate power with Morlet wavelets with baseline correction
+            # Calculate power with Morlet wavelets
             power = mne.time_frequency.tfr_morlet(
                 epochs, freqs=freqs, n_cycles=n_cycles, 
                 return_itc=False, average=True, decim=3
             )
             
-            # Apply baseline correction
-            power.apply_baseline(baseline=baseline, mode='percent' if not decibel else 'logratio')
+            # Apply time-based baseline correction if not using rest as baseline
+            if not rest_as_baseline:
+                power.apply_baseline(baseline=baseline, mode='percent' if not decibel else 'logratio')
             
             # Store the result
             tfrs[class_name] = power
@@ -797,10 +807,45 @@ def plot_ersp(class_epochs: Dict[str, mne.Epochs],
     fig = plt.figure(figsize=(7 * n_cols, 5 * n_rows))
     
     # Determine global vmin and vmax for consistent color scaling
+    # Apply rest baseline if needed
+    if rest_as_baseline and 'rest' in tfrs:
+        # Get the rest condition power
+        rest_power = tfrs['rest'].copy()
+        
+        # Process rest data for each channel to use as baseline
+        rest_ch_indices = [rest_power.ch_names.index(ch) for ch in channels if ch in rest_power.ch_names]
+        rest_data = rest_power.data[rest_ch_indices].mean(axis=0) if rest_ch_indices else None
+        
+        # Apply to each class
+        for class_name in list(tfrs.keys()):
+            if class_name != 'rest':
+                # Make a copy of the data
+                tfr_corrected = tfrs[class_name].copy()
+                ch_indices = [tfr_corrected.ch_names.index(ch) for ch in channels if ch in tfr_corrected.ch_names]
+                
+                if len(ch_indices) > 0 and rest_data is not None:
+                    # For each channel, apply the rest baseline
+                    for i, ch_idx in enumerate(ch_indices):
+                        if decibel:
+                            # For log scale, subtraction is equivalent to division (in log space)
+                            tfr_corrected.data[ch_idx] = 10 * np.log10(tfr_corrected.data[ch_idx] / rest_data)
+                        else:
+                            # For linear scale, use direct division - 1 (to show % change)
+                            tfr_corrected.data[ch_idx] = (tfr_corrected.data[ch_idx] / rest_data) - 1
+                
+                # Replace the original with the corrected version
+                tfrs[class_name] = tfr_corrected
+        
+        # Remove rest from plots if it's only used as baseline
+        if 'rest' in tfrs:
+            del tfrs['rest']
+    
+    # Find global min/max values for consistent color scale
     all_data = []
     for tfr in tfrs.values():
         ch_indices = [tfr.ch_names.index(ch) for ch in channels if ch in tfr.ch_names]
-        all_data.append(tfr.data[ch_indices].mean(axis=0)[:, times_mask])
+        if ch_indices:
+            all_data.append(tfr.data[ch_indices].mean(axis=0)[:, times_mask])
     
     if all_data:
         all_data_array = np.concatenate([d.flatten() for d in all_data])
@@ -833,15 +878,21 @@ def plot_ersp(class_epochs: Dict[str, mne.Epochs],
         # Add a colorbar
         cbar = plt.colorbar(im, ax=ax)
         if decibel:
-            cbar.set_label('ERSP (dB)')
+            if rest_as_baseline:
+                cbar.set_label('ERSP (dB relative to rest)')
+            else:
+                cbar.set_label('ERSP (dB)')
         else:
-            cbar.set_label('ERSP (% change)')
+            if rest_as_baseline:
+                cbar.set_label('ERSP (ratio to rest)')
+            else:
+                cbar.set_label('ERSP (% change)')
         
         # Add vertical line at time=0 (event onset)
         ax.axvline(x=0, color='black', linestyle='--', alpha=0.7)
         
-        # Mark baseline period
-        if baseline[0] is not None and baseline[1] is not None:
+        # Mark baseline period if using time-based baseline
+        if not rest_as_baseline and baseline[0] is not None and baseline[1] is not None:
             ax.axvspan(baseline[0], baseline[1], color='gray', alpha=0.2)
         
         # Set log scale for frequency axis
@@ -855,7 +906,8 @@ def plot_ersp(class_epochs: Dict[str, mne.Epochs],
         ax.set_title(f"{class_name}", fontsize=12)
         
     # Add overall title
-    plt.suptitle(f"{title}\nChannels: {', '.join(channels[:3])}{' + more' if len(channels) > 3 else ''}", 
+    baseline_info = "(Rest condition used as baseline)" if rest_as_baseline else ""
+    plt.suptitle(f"{title}\nChannels: {', '.join(channels[:3])}{' + more' if len(channels) > 3 else ''} {baseline_info}", 
                 fontsize=14)
     
     # Adjust layout
@@ -869,3 +921,146 @@ def plot_ersp(class_epochs: Dict[str, mne.Epochs],
         plt.show()
     
     return fig
+
+def plot_band_psd(class_epochs: Dict[str, mne.Epochs],
+                 bands: Dict[str, Tuple[float, float]] = None,
+                 normalize: bool = True,
+                 title: str = "PSD Band Analysis",
+                 output_dir: str = "figures",
+                 filename_prefix: str = "psd_band",
+                 show: bool = True) -> List[plt.Figure]:
+    """
+    Plot Power Spectral Density (PSD) in different frequency bands for each class.
+    
+    Parameters
+    ----------
+    class_epochs : Dict[str, mne.Epochs]
+        Dictionary of epochs for different classes (performed, inner, rest, etc.)
+    bands : Dict[str, Tuple[float, float]], optional
+        Dictionary of frequency bands with (min, max) values in Hz
+    normalize : bool, optional
+        Whether to normalize the data for better contrast
+    title : str, optional
+        Base title for the plots
+    output_dir : str, optional
+        Directory to save figures
+    filename_prefix : str, optional
+        Prefix for the saved figure filenames
+    show : bool, optional
+        Whether to display the figures
+        
+    Returns
+    -------
+    List[plt.Figure]
+        List of matplotlib figures generated
+    """
+    # Create output directory if it doesn't exist
+    Path(output_dir).mkdir(parents=True, exist_ok=True)
+    
+    # Define default frequency bands if not provided
+    if bands is None:
+        bands = {
+            'Delta (0-4 Hz)': (0, 4), 
+            'Theta (4-8 Hz)': (4, 8),
+            'Alpha (8-12 Hz)': (8, 12), 
+            'Beta (12-30 Hz)': (12, 30),
+            'Gamma (30-45 Hz)': (30, 45)
+        }
+    
+    # List to store figure objects
+    figures = []
+    
+    # Compute PSD for each class
+    psd_data = {}
+    for class_name, epochs in class_epochs.items():
+        if len(epochs) > 0 and class_name != 'bad':  # Skip empty epoch sets and 'bad' class
+            print(f"Computing PSD for {class_name}...")
+            # Compute the PSD using the Welch method
+            epochs_spectrum = epochs.compute_psd(method='welch', fmin=0, fmax=50)
+            # Average the PSD across all epochs for this class
+            psd_data[class_name] = epochs_spectrum.average()
+    
+    # First approach: Compare classes for each frequency band
+    # Create a figure for each frequency band
+    for band_name, (fmin, fmax) in bands.items():
+        # Create figure with subplots for each class
+        n_classes = len(psd_data)
+        fig, axes = plt.subplots(1, n_classes, figsize=(5 * n_classes, 5), squeeze=False)
+        
+        # Plot each class's topomap for this band
+        for i, (class_name, psd_avg) in enumerate(psd_data.items()):
+            ax = axes[0, i]
+            
+            # Plot the topomap for this frequency band and class
+            psd_avg.plot_topomap(
+                bands={band_name: (fmin, fmax)},
+                ch_type='eeg',
+                normalize=normalize,
+                axes=ax,
+                show=False,
+                cmap='viridis',
+                vlim=(None, None)  # Auto-scale for each class
+            )
+            
+            ax.set_title(f"{class_name} - {band_name}", fontsize=10)
+        
+        # Add overall title
+        plt.suptitle(f"{title}\nFrequency Band: {band_name}", fontsize=14)
+        
+        # Adjust layout
+        plt.tight_layout(rect=[0, 0, 1, 0.95])  # Leave room for title
+        
+        # Save figure
+        filename = f"{filename_prefix}_band_{band_name.replace(' ', '_').replace('(', '').replace(')', '')}.png"
+        fig.savefig(f"{output_dir}/{filename}", dpi=300, bbox_inches='tight')
+        figures.append(fig)
+    
+    # Second approach: Compare bands for each class
+    # Create a figure for each class
+    for class_name, psd_avg in psd_data.items():
+        # Calculate number of rows and columns for subplots
+        n_bands = len(bands)
+        n_cols = min(3, n_bands)
+        n_rows = int(np.ceil(n_bands / n_cols))
+        
+        # Create figure
+        fig, axes = plt.subplots(n_rows, n_cols, figsize=(5 * n_cols, 4 * n_rows), squeeze=False)
+        
+        # Plot each frequency band for this class
+        for i, (band_name, (fmin, fmax)) in enumerate(bands.items()):
+            row = i // n_cols
+            col = i % n_cols
+            ax = axes[row, col]
+            
+            # Plot the topomap for this frequency band
+            psd_avg.plot_topomap(
+                bands={band_name: (fmin, fmax)},
+                ch_type='eeg',
+                normalize=normalize,
+                axes=ax,
+                show=False,
+                cmap='viridis'
+            )
+            
+            ax.set_title(band_name, fontsize=10)
+        
+        # Remove empty subplots
+        for i in range(len(bands), n_rows * n_cols):
+            fig.delaxes(axes.flatten()[i])
+        
+        # Add overall title
+        plt.suptitle(f"{title}\nClass: {class_name}", fontsize=14)
+        
+        # Adjust layout
+        plt.tight_layout(rect=[0, 0, 1, 0.95])  # Leave room for title
+        
+        # Save figure
+        filename = f"{filename_prefix}_class_{class_name}.png"
+        fig.savefig(f"{output_dir}/{filename}", dpi=300, bbox_inches='tight')
+        figures.append(fig)
+    
+    # Return all figures
+    if show:
+        plt.show()
+    
+    return figures
