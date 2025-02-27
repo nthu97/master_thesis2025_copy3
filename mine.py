@@ -43,7 +43,7 @@ else:
 
 
 # Create epochs
-epochs = mne.Epochs(raw_eeg, events_filtered, event_id=99, tmin=-5.0, tmax=0, baseline=(None, None))
+epochs = mne.Epochs(raw_eeg, events_filtered, event_id=99, tmin=-3.5, tmax=0, baseline=(None, None))
 epochs.drop_bad()
 print(f"Total number of epochs: {len(epochs)}")
 
@@ -153,15 +153,24 @@ print("Starting ERP analysis...")
 print("="*50)
 
 # Define channels of interest (modify these based on your montage)
-central_channels = ['C3', 'Cz', 'C4']
-frontal_channels = ['F3', 'Fz', 'F4']
-parietal_channels = ['P3', 'Pz', 'P4']
+# Motor and Pre-motor Areas (C3, C4, Cz)
+# These will show activity differences between overt speech (stronger motor activation) and inner speech (subtler activation patterns)
+# Look for μ-rhythm (8-13 Hz) desynchronization during speech preparation
+motor_areas = ['C3', 'Cz', 'C4']
+# Language-related Areas (T7, T8, CP5, CP6)
+# Left-lateralized activity (T7, CP5) should be prominent during both overt and inner speech
+# Temporal electrodes capture language processing differences between silent looking and speech conditions
+language_areas = ['T7', 'CP5', 'CP6', 'T8']
+# Frontal Executive Areas (F3, F4, Fz, FC1, FC2)
+# Critical for detecting inner speech, which involves more executive control
+# Alpha and beta band suppression patterns differ between inner speech and passive viewing
+executive_areas = ['F3', 'Fz', 'F4', 'FC1', 'FC2']
 
 # 1. Plot general ERP comparison (average across selected channels)
 print("\n1. Creating general ERP comparison plot...")
 plot_erp_comparison(
     class_epochs, 
-    channels=central_channels,
+    channels=motor_areas,
     rest_as_baseline=True,
     title=f"ERP Comparison - Subject {subject_id} - {task_id.capitalize()} Task",
     output_dir=str(figures_dir),
@@ -172,7 +181,7 @@ plot_erp_comparison(
 print("\n2. Creating individual channel ERP plots...")
 plot_channel_erps(
     class_epochs,
-    channels=central_channels + ['Fz', 'Pz'],
+    channels=motor_areas,
     rest_as_baseline=True,
     title=f"Channel ERPs - Subject {subject_id} - {task_id.capitalize()} Task",
     output_dir=str(figures_dir),
@@ -182,9 +191,9 @@ plot_channel_erps(
 # 3. Plot topographic maps at specific time points
 print("\n3. Creating ERP topographic maps...")
 # Time points to plot (in seconds, negative since epochs are from -5s to 0s)
-time_points = [-5.0, -2.0, -1.0, -0.5, -0.1]
+time_points = [-3.5, -2.0, -1.0, -0.5, -0.1]
 # every 0.5 seconds from -5 to 0
-time_points = np.arange(-5, 0.5, 0.5)
+time_points = np.arange(-3.5, 0.5, 0.5)
 plot_erp_topomaps(
     class_epochs,
     time_points=time_points,
@@ -202,7 +211,7 @@ if "inner" in class_epochs and "performed" in class_epochs:
         class_epochs,
         class1="inner",
         class2="performed",
-        channels=central_channels,  # Focus on central electrodes for speech tasks
+        channels=motor_areas,  # Focus on central electrodes for speech tasks
         title=f"Inner vs. Performed Speech - Subject {subject_id}",
         output_dir=str(figures_dir),
         filename=f"diff_erp_inner_vs_performed_{subject_id}.png"
