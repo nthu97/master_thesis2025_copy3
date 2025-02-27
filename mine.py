@@ -182,7 +182,9 @@ plot_channel_erps(
 # 3. Plot topographic maps at specific time points
 print("\n3. Creating ERP topographic maps...")
 # Time points to plot (in seconds, negative since epochs are from -5s to 0s)
-time_points = [-3.0, -2.0, -1.0, -0.5, -0.1]
+time_points = [-5.0, -2.0, -1.0, -0.5, -0.1]
+# every 0.5 seconds from -5 to 0
+time_points = np.arange(-5, 0.5, 0.5)
 plot_erp_topomaps(
     class_epochs,
     time_points=time_points,
