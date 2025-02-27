@@ -170,7 +170,7 @@ executive_areas = ['F3', 'Fz', 'F4', 'FC1', 'FC2']
 print("\n1. Creating general ERP comparison plot...")
 plot_erp_comparison(
     class_epochs, 
-    channels=motor_areas,
+    channels=language_areas,
     rest_as_baseline=True,
     title=f"ERP Comparison - Subject {subject_id} - {task_id.capitalize()} Task",
     output_dir=str(figures_dir),
@@ -181,7 +181,7 @@ plot_erp_comparison(
 print("\n2. Creating individual channel ERP plots...")
 plot_channel_erps(
     class_epochs,
-    channels=motor_areas,
+    channels=language_areas,
     rest_as_baseline=True,
     title=f"Channel ERPs - Subject {subject_id} - {task_id.capitalize()} Task",
     output_dir=str(figures_dir),
@@ -211,7 +211,7 @@ if "inner" in class_epochs and "performed" in class_epochs:
         class_epochs,
         class1="inner",
         class2="performed",
-        channels=motor_areas,  # Focus on central electrodes for speech tasks
+        channels=language_areas,  # Focus on central electrodes for speech tasks
         title=f"Inner vs. Performed Speech - Subject {subject_id}",
         output_dir=str(figures_dir),
         filename=f"diff_erp_inner_vs_performed_{subject_id}.png"
@@ -220,7 +220,7 @@ if "inner" in class_epochs and "performed" in class_epochs:
 print("\n5. Creating ERSP visualization...")
 plot_ersp(
     class_epochs=class_epochs,
-    channels=motor_areas,
+    channels=language_areas,
     rest_as_baseline=True,  # Use rest condition as baseline instead of time-based baseline
     freqs=np.logspace(np.log10(4), np.log10(40), 20),  # Log-spaced frequencies from 4-40 Hz
     decibel=True,  # Use decibel scale
@@ -272,48 +272,48 @@ psd_figures = plot_band_psd(
 )
 
 
-# ====================
-# ML Classification Section
-# ====================
-print("\n" + "="*50)
-print("Starting ML Classification for Inner Speech vs. Rest...")
-print("="*50)
+# # ====================
+# # ML Classification Section
+# # ====================
+# print("\n" + "="*50)
+# print("Starting ML Classification for Inner Speech vs. Rest...")
+# print("="*50)
 
-# Create directories for classification results
-ml_results_dir = Path("results")
-ml_results_dir.mkdir(parents=True, exist_ok=True)
+# # Create directories for classification results
+# ml_results_dir = Path("results")
+# ml_results_dir.mkdir(parents=True, exist_ok=True)
 
-# Import the ML classification module
-# Make sure eeg_ml_classifier.py is in the same directory as your script
-from eeg_ml_classifier import run_inner_speech_classification
+# # Import the ML classification module
+# # Make sure eeg_ml_classifier.py is in the same directory as your script
+# from eeg_ml_classifier import run_inner_speech_classification
 
-# Run the classification pipeline
-try:
-    # Only use the inner and rest classes for classification
-    if 'inner' in class_epochs and 'rest' in class_epochs:
-        classification_results = run_inner_speech_classification(
-            class_epochs=class_epochs, 
-            output_base_dir=str(ml_results_dir)
-        )
+# # Run the classification pipeline
+# try:
+#     # Only use the inner and rest classes for classification
+#     if 'inner' in class_epochs and 'rest' in class_epochs:
+#         classification_results = run_inner_speech_classification(
+#             class_epochs=class_epochs, 
+#             output_base_dir=str(ml_results_dir)
+#         )
         
-        # Print summary of results
-        best_model = classification_results['best_model_name']
-        accuracy = classification_results[best_model]['accuracy']
-        roc_auc = classification_results[best_model]['roc_auc']
+#         # Print summary of results
+#         best_model = classification_results['best_model_name']
+#         accuracy = classification_results[best_model]['accuracy']
+#         roc_auc = classification_results[best_model]['roc_auc']
         
-        print(f"\nClassification Results Summary:")
-        print(f"Best Model: {best_model.upper()}")
-        print(f"Accuracy: {accuracy:.3f}")
-        print(f"ROC AUC: {roc_auc:.3f}")
-        print(f"\nDetailed results saved to: {ml_results_dir}")
-    else:
-        print("Error: Both 'inner' and 'rest' classes are required for classification.")
-        print("Missing classes:", [c for c in ['inner', 'rest'] if c not in class_epochs])
-except Exception as e:
-    print(f"Error in classification pipeline: {e}")
-    import traceback
-    traceback.print_exc()
+#         print(f"\nClassification Results Summary:")
+#         print(f"Best Model: {best_model.upper()}")
+#         print(f"Accuracy: {accuracy:.3f}")
+#         print(f"ROC AUC: {roc_auc:.3f}")
+#         print(f"\nDetailed results saved to: {ml_results_dir}")
+#     else:
+#         print("Error: Both 'inner' and 'rest' classes are required for classification.")
+#         print("Missing classes:", [c for c in ['inner', 'rest'] if c not in class_epochs])
+# except Exception as e:
+#     print(f"Error in classification pipeline: {e}")
+#     import traceback
+#     traceback.print_exc()
 
-print("="*50)
-print("ML classification complete!")
-print("="*50)
+# print("="*50)
+# print("ML classification complete!")
+# print("="*50)
