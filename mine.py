@@ -170,7 +170,7 @@ executive_areas = ['F3', 'Fz', 'F4', 'FC1', 'FC2']
 print("\n1. Creating general ERP comparison plot...")
 plot_erp_comparison(
     class_epochs, 
-    channels=executive_areas,
+    channels=language_areas,
     rest_as_baseline=False,
     title=f"ERP Comparison - Subject {subject_id} - {task_id.capitalize()} Task",
     output_dir=str(figures_dir),
@@ -181,7 +181,7 @@ plot_erp_comparison(
 print("\n2. Creating individual channel ERP plots...")
 plot_channel_erps(
     class_epochs,
-    channels=executive_areas,
+    channels=language_areas,
     rest_as_baseline=False,
     title=f"Channel ERPs - Subject {subject_id} - {task_id.capitalize()} Task",
     output_dir=str(figures_dir),
@@ -211,7 +211,7 @@ if "inner" in class_epochs and "performed" in class_epochs:
         class_epochs,
         class1="inner",
         class2="performed",
-        channels=executive_areas,  # Focus on central electrodes for speech tasks
+        channels=language_areas,  # Focus on central electrodes for speech tasks
         title=f"Inner vs. Performed Speech - Subject {subject_id}",
         output_dir=str(figures_dir),
         filename=f"diff_erp_inner_vs_performed_{subject_id}.png"
@@ -220,7 +220,7 @@ if "inner" in class_epochs and "performed" in class_epochs:
 print("\n5. Creating ERSP visualization...")
 plot_ersp(
     class_epochs=class_epochs,
-    channels=executive_areas,
+    channels=language_areas,
     rest_as_baseline=False,  # Use rest condition as baseline instead of time-based baseline
     freqs=np.logspace(np.log10(4), np.log10(40), 20),  # Log-spaced frequencies from 4-40 Hz
     decibel=True,  # Use decibel scale
@@ -234,42 +234,42 @@ print("="*50)
 print("EEG analysis complete!")
 print("="*50)
 
-# Add this to your imports section at the top of your main script
-from erp_plot import plot_band_psd  # Import the new function
+# # Add this to your imports section at the top of your main script
+# from erp_plot import plot_band_psd  # Import the new function
 
-# Add this section after your existing ERP analysis code
-# ====================
-# PSD Band Analysis Section
-# ====================
-print("\n" + "="*50)
-print("Starting PSD band analysis...")
-print("="*50)
+# # Add this section after your existing ERP analysis code
+# # ====================
+# # PSD Band Analysis Section
+# # ====================
+# print("\n" + "="*50)
+# print("Starting PSD band analysis...")
+# print("="*50)
 
-# Create a directory for PSD figures
-psd_figures_dir = Path("figures") / "psd"
-psd_figures_dir.mkdir(parents=True, exist_ok=True)
+# # Create a directory for PSD figures
+# psd_figures_dir = Path("figures") / "psd"
+# psd_figures_dir.mkdir(parents=True, exist_ok=True)
 
-# Define frequency bands of interest
-frequency_bands = {
-    'Delta (0-4 Hz)': (0, 4), 
-    'Theta (4-8 Hz)': (4, 8),
-    'Alpha (8-12 Hz)': (8, 12), 
-    'Beta (12-30 Hz)': (12, 30),
-    'Gamma (30-45 Hz)': (30, 45),
-    'High Gamma (45-90 Hz)': (45, 90)
-}
+# # Define frequency bands of interest
+# frequency_bands = {
+#     'Delta (0-4 Hz)': (0, 4), 
+#     'Theta (4-8 Hz)': (4, 8),
+#     'Alpha (8-12 Hz)': (8, 12), 
+#     'Beta (12-30 Hz)': (12, 30),
+#     'Gamma (30-45 Hz)': (30, 45),
+#     'High Gamma (45-90 Hz)': (45, 90)
+# }
 
-# Plot PSD analysis for different bands and classes
-print("\nGenerating PSD band analysis plots...")
-psd_figures = plot_band_psd(
-    class_epochs=class_epochs,
-    bands=frequency_bands,
-    normalize=True,
-    title=f"PSD Band Analysis - Subject {subject_id} - {task_id.capitalize()} Task",
-    output_dir=str(psd_figures_dir),
-    filename_prefix=f"psd_band_{subject_id}_{task_id}",
-    show=False  # Set to True if you want to display figures during execution
-)
+# # Plot PSD analysis for different bands and classes
+# print("\nGenerating PSD band analysis plots...")
+# psd_figures = plot_band_psd(
+#     class_epochs=class_epochs,
+#     bands=frequency_bands,
+#     normalize=True,
+#     title=f"PSD Band Analysis - Subject {subject_id} - {task_id.capitalize()} Task",
+#     output_dir=str(psd_figures_dir),
+#     filename_prefix=f"psd_band_{subject_id}_{task_id}",
+#     show=False  # Set to True if you want to display figures during execution
+# )
 
 
 # # ====================
