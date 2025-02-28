@@ -171,7 +171,7 @@ print("\n1. Creating general ERP comparison plot...")
 plot_erp_comparison(
     class_epochs, 
     channels=motor_areas,
-    rest_as_baseline=True,
+    rest_as_baseline=False,
     title=f"ERP Comparison - Subject {subject_id} - {task_id.capitalize()} Task",
     output_dir=str(figures_dir),
     filename=f"erp_comparison_{subject_id}_{task_id}.png"
@@ -182,7 +182,7 @@ print("\n2. Creating individual channel ERP plots...")
 plot_channel_erps(
     class_epochs,
     channels=motor_areas,
-    rest_as_baseline=True,
+    rest_as_baseline=False,
     title=f"Channel ERPs - Subject {subject_id} - {task_id.capitalize()} Task",
     output_dir=str(figures_dir),
     filename=f"channel_erps_{subject_id}_{task_id}.png"
@@ -197,7 +197,7 @@ time_points = np.arange(-3.5, 0.5, 0.5)
 plot_erp_topomaps(
     class_epochs,
     time_points=time_points,
-    rest_as_baseline=True,
+    rest_as_baseline=False,
     title=f"ERP Topomaps - Subject {subject_id} - {task_id.capitalize()} Task",
     output_dir=str(figures_dir),
     filename=f"erp_topomaps_{subject_id}_{task_id}.png"
@@ -221,7 +221,7 @@ print("\n5. Creating ERSP visualization...")
 plot_ersp(
     class_epochs=class_epochs,
     channels=motor_areas,
-    rest_as_baseline=True,  # Use rest condition as baseline instead of time-based baseline
+    rest_as_baseline=False,  # Use rest condition as baseline instead of time-based baseline
     freqs=np.logspace(np.log10(4), np.log10(40), 20),  # Log-spaced frequencies from 4-40 Hz
     decibel=True,  # Use decibel scale
     title=f"ERSP Analysis - Subject {subject_id} - {task_id.capitalize()} Task",
