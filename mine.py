@@ -12,11 +12,11 @@ mne.set_config('N_JOBS', '8')
 mne.cuda.init_cuda(verbose=False) # idk why, but its the only way that works
 
 
-subject_id = "P007"
+subject_id = "P006"
 session_id = "S001"
 task_id = "inner"
 run_id = "001"
-redo_preprocessing = False
+redo_preprocessing = True
 preprocessing_path = Path("preprocessed") / f"{subject_id}-{session_id}-{task_id}-{run_id}.fif"
 classes_dir = Path("preprocessed") / "classes"
 figures_dir = Path("figures") / "erp"
