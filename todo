@@ -1,0 +1,60 @@
+
+
+choosing other periods as a baseline
+
+ERPs might not be the best here?
+
+
+01:03:59 ANN
+
+
+everything for all subject (average)
+
+
+2hz -> 0.5 Hz
+
+bad channel detection per epoch
+Keep count of bad channels 
+
+Cut epochs properly
+
+
+
+Have joint plot of xy time series and for some interesting time points show topomap as well
+do it as well as amplitudes as power in a frequency band 
+first for some cherrypicked subject, then for all subject
+idea: plot the variability as well somehow
+
+
+plot the visual evoked potentials corresponding to the red light flashing
+
+
+
+1. new preprocessing (running filters, ica )
+2. cut the epochs properly
+3.* bad channel per epoch (correlation, deviation and ransac?)
+4. joint plot broadband amplitudę (average over epochs)
+5. joint plot broadband - power per frequency band 
+6. join plot broadband amp. (average over subjects)
+7. joint plot broadband 
+8. for the above baseline isnt needed (? maybe for power)
+
+
+choose the baselines:
+1. average the rest
+2. subtract from inner / performer
+
+
+variability over epochs for subject
+variability over everything for group
+
+
+second separate analysis with choosing wrong targets as baseline
+
+
+
+idea: checking if there is ERP of noticing the correct trial
+
+MAKE SURE THE EPOCHS ARE CORRECTLY CUT!
+
+
