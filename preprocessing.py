@@ -72,7 +72,7 @@ def ica_removal(raw_eeg):
 
 def preprocess_data(raw_eeg):
     # preprocessing
-    raw_eeg.filter(l_freq=2, h_freq=100, n_jobs=8)
+    raw_eeg.filter(l_freq=0.5, h_freq=100, n_jobs=8)
     raw_eeg.notch_filter(freqs=[50], n_jobs=8) # power line noise
     bad_channels = detect_bad_channels_pyprep(raw_eeg)
     raw_eeg = remove_bad_channels(raw_eeg, bad_channels)
