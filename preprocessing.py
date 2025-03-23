@@ -80,3 +80,52 @@ def preprocess_data(raw_eeg):
 
     ica_removal(raw_eeg)
     return raw_eeg
+
+
+
+def filter_events_numpy(events_array):
+    """
+    Filter the events array to only keep the 6 events before each termination event (99)
+    and mark them as event type 200.
+    
+    Args:
+        events_array (numpy.ndarray): NumPy array containing event data
+                                     Format should be: each row is an event
+                                     Column 0: timestamp
+                                     Column 2: event_type
+    
+    Returns:
+        numpy.ndarray: Filtered events array with modified event types
+    """
+    # Make a copy to avoid modifying the original array
+    events_copy = events_array.copy()
+    
+    # Sort events by timestamp (first column)
+    sorted_indices = np.argsort(events_copy[:, 0])
+    events_copy = events_copy[sorted_indices]
+    
+    # Find indices of termination events (type 99)
+    termination_indices = np.where(events_copy[:, 2] == 99)[0]
+    
+    # Initialize array to store indices of events to keep
+    keep_indices = []
+    
+    # For each termination event, get the 6 events before it
+    for term_idx in termination_indices:
+        # Check if there are at least 6 events before this termination
+        if term_idx >= 6:
+            # Get indices of 6 events before termination
+            preceding_indices = np.arange(term_idx - 6, term_idx)
+            keep_indices.extend(preceding_indices)
+    
+    # If no events to keep, return empty array with same structure
+    if not keep_indices:
+        return np.empty((0, events_copy.shape[1]), dtype=events_copy.dtype)
+    
+    # Get the events to keep
+    filtered_events = events_copy[keep_indices]
+    
+    # Change event type to 200 for all kept events
+    filtered_events[:, 2] = 200
+    
+    return filtered_events
