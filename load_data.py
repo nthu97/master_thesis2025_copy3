@@ -97,10 +97,13 @@ def create_events(eeg_stream, event_stream):
 def parse_speech_log(subj_id, sess_id, task_id, run_id):
     """
     Parse speech log content and extract indices for different speech types.
-    Index is sequential, starting from 0 for first session line.
+    For each index found, append 6 consecutive indices (the original plus 5 more).
     
     Args:
-        
+        subj_id: Subject ID
+        sess_id: Session ID
+        task_id: Task ID
+        run_id: Run ID
     
     Returns:
         dict: Dictionary containing lists of indices for each speech type
@@ -108,6 +111,7 @@ def parse_speech_log(subj_id, sess_id, task_id, run_id):
     log_path = f"data/{subj_id}/sub-{subj_id}_ses-{sess_id}_task-{task_id}_run-{run_id}.log"
     with open(log_path, 'r') as f:
         log_content = f.read()
+    
     # Initialize lists to store indices
     inner_speech_indices = []
     performed_speech_indices = []
@@ -124,13 +128,17 @@ def parse_speech_log(subj_id, sess_id, task_id, run_id):
         if 'session' not in line:
             continue
             
-        # Determine the type of speech and append the current index
+        # Base index for the block of 6 indices
+        base_index = current_index * 6
+        indices_block = list(range(base_index, base_index + 6))
+            
+        # Determine the type of speech and append the block of indices
         if 'inner_speech_session' in line:
-            inner_speech_indices.append(current_index)
+            inner_speech_indices.extend(indices_block)
         elif 'performed_speech_session' in line:
-            performed_speech_indices.append(current_index)
+            performed_speech_indices.extend(indices_block)
         elif 'rest_session' in line:
-            rest_indices.append(current_index)
+            rest_indices.extend(indices_block)
             
         current_index += 1
     

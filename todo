@@ -1,12 +1,5 @@
-
-
 choosing other periods as a baseline
-
 ERPs might not be the best here?
-
-
-01:03:59 ANN
-
 
 everything for all subject (average)
 
@@ -33,11 +26,11 @@ plot the visual evoked potentials corresponding to the red light flashing
 1. new preprocessing (running filters, ica )
 2. cut the epochs properly
 3.* bad channel per epoch (correlation, deviation and ransac?)
-4. joint plot broadband amplitudę (average over epochs)
-5. joint plot broadband - power per frequency band 
-6. join plot broadband amp. (average over subjects)
-7. joint plot broadband 
-8. for the above baseline isnt needed (? maybe for power)
+1. joint plot broadband amplitudę (average over epochs)
+2. joint plot broadband - power per frequency band 
+3. join plot broadband amp. (average over subjects)
+4. joint plot broadband 
+5. for the above baseline isnt needed (? maybe for power)
 
 
 choose the baselines:

@@ -16,7 +16,7 @@ subject_id = "P006"
 session_id = "S001"
 task_id = "inner"
 run_id = "001"
-redo_preprocessing = False
+redo_preprocessing = True
 preprocessing_path = Path("preprocessed") / f"{subject_id}-{session_id}-{task_id}-{run_id}-epochs.fif"  # Changed to epochs
 classes_dir = Path("preprocessed") / "classes"
 figures_dir = Path("figures") / "erp"
@@ -34,7 +34,7 @@ if redo_preprocessing or not preprocessing_path.exists():
     np.savetxt("events.csv", events, delimiter=",", fmt='%d')
     
     # Preprocessing now returns both the raw and epoched data
-    raw_eeg, epochs = preprocess_data(raw_eeg)
+    raw_eeg, epochs = preprocess_data(raw_eeg, events_filtered)
     
     # Save the preprocessed epoched data instead of raw
     epochs.save(preprocessing_path, overwrite=True)
