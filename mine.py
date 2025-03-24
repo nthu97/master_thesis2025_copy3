@@ -1,6 +1,6 @@
 import mne
 from load_data import read_streams, create_raw_eeg, create_events, parse_speech_log
-from preprocessing import preprocess_data
+from preprocessing import preprocess_data, filter_events
 from pathlib import Path
 import numpy as np
 # Import the new functions
@@ -9,7 +9,7 @@ from annotation import mark_bad_epochs
 from erp_plot import plot_erp_comparison, plot_channel_erps, plot_erp_topomaps, plot_erp_difference, plot_ersp
 
 mne.set_config('N_JOBS', '8')
-mne.cuda.init_cuda(verbose=False) # idk why, but its the only way that works
+mne.cuda.init_cuda(verbose=False)  # idk why, but its the only way that works
 
 
 subject_id = "P006"
@@ -17,7 +17,7 @@ session_id = "S001"
 task_id = "inner"
 run_id = "001"
 redo_preprocessing = False
-preprocessing_path = Path("preprocessed") / f"{subject_id}-{session_id}-{task_id}-{run_id}.fif"
+preprocessing_path = Path("preprocessed") / f"{subject_id}-{session_id}-{task_id}-{run_id}-epochs.fif"  # Changed to epochs
 classes_dir = Path("preprocessed") / "classes"
 figures_dir = Path("figures") / "erp"
 figures_dir.mkdir(parents=True, exist_ok=True)
@@ -28,22 +28,28 @@ if redo_preprocessing or not preprocessing_path.exists():
 
     raw_eeg = create_raw_eeg(eeg_stream)
     events = create_events(eeg_stream, event_stream)
-    events_filtered = events[events[:, 2] == 99]
-    # save events as csv
+    events_filtered = filter_events(events)
+    
+    # Save events as csv
     np.savetxt("events.csv", events, delimiter=",", fmt='%d')
-    raw_eeg = preprocess_data(raw_eeg)
-    # save the preprocessed data
-    raw_eeg.save(preprocessing_path, overwrite=True)
+    
+    # Preprocessing now returns both the raw and epoched data
+    raw_eeg, epochs = preprocess_data(raw_eeg)
+    
+    # Save the preprocessed epoched data instead of raw
+    epochs.save(preprocessing_path, overwrite=True)
 else:
     eeg_stream, event_stream, _ = read_streams(subject_id, session_id, task_id, run_id)
     events = create_events(eeg_stream, event_stream)
-    events_filtered = events[events[:, 2] == 99]
-    raw_eeg = mne.io.read_raw_fif(preprocessing_path, preload=True)
+    events_filtered = filter_events(events)
+    
+    # Load the preprocessed epoched data
+    epochs = mne.read_epochs(preprocessing_path, preload=True)
 
+# No need to create epochs again since we already have them from preprocess_data
+# epochs = mne.Epochs(raw_eeg, events_filtered, event_id=99, tmin=-3.5, tmax=0, baseline=(None, None))
 
-
-# Create epochs
-epochs = mne.Epochs(raw_eeg, events_filtered, event_id=99, tmin=-3.5, tmax=0, baseline=(None, None))
+# Drop bad epochs - this might be redundant now that we're handling bad channels per epoch
 epochs.drop_bad()
 print(f"Total number of epochs: {len(epochs)}")
 
@@ -85,8 +91,6 @@ print(f"  - Number of channels: {n_channels}")
 print(f"  - Number of timepoints: {n_times}")
 print(f"  - Expected array shape: (n_epochs, {n_channels}, {n_times})")
 print(f"  - Actual array shape: {sample_epoch.get_data().shape}")
-
-
 
 # Plot events and epochs
 # mne.viz.plot_events(events_filtered, sfreq=sampling_rate)
