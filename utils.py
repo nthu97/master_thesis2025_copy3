@@ -635,3 +635,7 @@ def closest_channels(chpos_dct, chpos_dct_ref):
 
 # subsample by maximizing total distance between electrodes
 # subsample by maximizing minimal distance between 2 electrodes
+
+
+if __name__ == "__main__":
+    print("this will not run when imported")
