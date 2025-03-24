@@ -16,7 +16,7 @@ subject_id = "P006"
 session_id = "S001"
 task_id = "inner"
 run_id = "001"
-redo_preprocessing = True
+redo_preprocessing = False
 preprocessing_path = Path("preprocessed") / f"{subject_id}-{session_id}-{task_id}-{run_id}-epochs.fif"  # Changed to epochs
 classes_dir = Path("preprocessed") / "classes"
 figures_dir = Path("figures") / "erp"
@@ -194,10 +194,8 @@ plot_channel_erps(
 
 # 3. Plot topographic maps at specific time points
 print("\n3. Creating ERP topographic maps...")
-# Time points to plot (in seconds, negative since epochs are from -5s to 0s)
-time_points = [-3.5, -2.0, -1.0, -0.5, -0.1]
-# every 0.5 seconds from -5 to 0
-time_points = np.arange(-3.5, 0.5, 0.5)
+# Time points to plot (in seconds, from 0.0 every 0.1 seconds)
+time_points = np.arange(0.0, 0.5, 0.1)
 plot_erp_topomaps(
     class_epochs,
     time_points=time_points,
