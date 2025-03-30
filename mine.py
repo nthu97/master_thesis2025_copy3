@@ -12,7 +12,7 @@ from erp_plot import plot_erp_comparison, plot_channel_erps, plot_erp_topomaps, 
 mne.cuda.init_cuda(verbose=False)  # idk why, but its the only way that works
 
 
-subject_id = "P007"
+subject_id = "P002"
 session_id = "S001"
 task_id = "inner"
 run_id = "001"

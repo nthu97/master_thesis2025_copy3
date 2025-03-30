@@ -214,7 +214,7 @@ def preprocess_data(raw_eeg, events_filtered):
     raw_eeg.notch_filter(freqs=[50], n_jobs=8)  # power line noise
     
     # Apply ICA before epoching (moved from after bad channel detection)
-    # raw_eeg = ica_removal(raw_eeg)
+    raw_eeg = ica_removal(raw_eeg)
 
     
     epochs = mne.Epochs(raw_eeg, events_filtered, event_id=200, tmin=0, tmax=0.5, 
