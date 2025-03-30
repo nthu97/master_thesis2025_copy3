@@ -24,8 +24,21 @@ def ica_removal(raw_eeg):
     
     print(f"ICA components plot saved to {fig_path}")
     
+    # Ask the user which components to exclude
+    print("\nPlease view the ICA components plot and decide which components to exclude.")
+    print("Components are numbered from 0-19.")
+    user_input = input("Enter the component numbers to exclude (comma-separated, e.g., '3,6'): ")
+    
+    # Parse user input
+    try:
+        # Split by comma and convert to integers
+        ica.exclude = [int(comp.strip()) for comp in user_input.split(',') if comp.strip()]
+        print(f"Excluding ICA components: {ica.exclude}")
+    except ValueError:
+        print("Invalid input format. Using no components for exclusion.")
+        ica.exclude = []
+    
     # Apply the ICA correction
-    ica.exclude = [3, 6]
     raw_eeg = ica.apply(raw_eeg)
     
     return raw_eeg
@@ -201,7 +214,7 @@ def preprocess_data(raw_eeg, events_filtered):
     raw_eeg.notch_filter(freqs=[50], n_jobs=8)  # power line noise
     
     # Apply ICA before epoching (moved from after bad channel detection)
-    raw_eeg = ica_removal(raw_eeg)
+    # raw_eeg = ica_removal(raw_eeg)
 
     
     epochs = mne.Epochs(raw_eeg, events_filtered, event_id=200, tmin=0, tmax=0.5, 

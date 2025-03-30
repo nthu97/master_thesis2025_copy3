@@ -8,18 +8,18 @@ from split_epochs import split_epochs_into_classes, save_class_epochs, print_cla
 from annotation import mark_bad_epochs
 from erp_plot import plot_erp_comparison, plot_channel_erps, plot_erp_topomaps, plot_erp_difference, plot_ersp
 
-mne.set_config('N_JOBS', '8')
+# mne.set_config('N_JOBS', '8')
 mne.cuda.init_cuda(verbose=False)  # idk why, but its the only way that works
 
 
-subject_id = "P006"
+subject_id = "P007"
 session_id = "S001"
 task_id = "inner"
 run_id = "001"
-redo_preprocessing = False
+redo_preprocessing = True
 preprocessing_path = Path("preprocessed") / f"{subject_id}-{session_id}-{task_id}-{run_id}-epochs.fif"  # Changed to epochs
 classes_dir = Path("preprocessed") / "classes"
-figures_dir = Path("figures") / "erp"
+figures_dir = Path("figures") / subject_id
 figures_dir.mkdir(parents=True, exist_ok=True)
 
 
@@ -92,6 +92,8 @@ print(f"  - Number of timepoints: {n_times}")
 print(f"  - Expected array shape: (n_epochs, {n_channels}, {n_times})")
 print(f"  - Actual array shape: {sample_epoch.get_data().shape}")
 
+import sys
+sys.exit(0)
 # Plot events and epochs
 # mne.viz.plot_events(events_filtered, sfreq=sampling_rate)
 

@@ -51,3 +51,8 @@ idea: checking if there is ERP of noticing the correct trial
 MAKE SURE THE EPOCHS ARE CORRECTLY CUT!
 
 
+
+NEXT MEETING
+
+1. bad channels epoch wise - should I just reject RANSAC? or do it with some kind of threshold for the whole data?
+2. 
