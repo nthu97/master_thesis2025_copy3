@@ -17,10 +17,13 @@ from erp_plot import (plot_erp_comparison, plot_channel_erps,
 GROUP_FIGURES_DIR = Path("figures") / "group"
 GROUP_FIGURES_DIR.mkdir(parents=True, exist_ok=True)
 
+# Directory specifically for PSD band analyses
+PSD_BAND_DIR = GROUP_FIGURES_DIR / "psd_bands"
+PSD_BAND_DIR.mkdir(parents=True, exist_ok=True)
+
 def find_preprocessed_files():
     """Find all preprocessed epoch files in the preprocessed directory."""
     preprocessed_dir = Path("preprocessed")
-    # Look specifically for the pattern P00{2-9}-S001-inner-001-epochs.fif
     return sorted(preprocessed_dir.glob("P00[2-9]-S001-inner-001-epochs.fif"))
 
 def load_class_files(subject_id, session_id, task_id, run_id):
@@ -369,7 +372,180 @@ def create_cross_subject_report(all_subjects_data):
                       dpi=300, bbox_inches='tight')
     
     print(f"\nAll group analysis figures saved to {GROUP_FIGURES_DIR}")
+def generate_all_psd_bands(all_subjects_data):
+    """Generate PSD band visualizations for all subjects."""
+    print("\n" + "="*60)
+    print("GENERATING PSD BAND VISUALIZATIONS FOR ALL SUBJECTS")
+    print("="*60)
+    
+    # Define frequency bands
+    bands = {
+        'Delta (0-4 Hz)': (0, 4), 
+        'Theta (4-8 Hz)': (4, 8),
+        'Alpha (8-12 Hz)': (8, 12), 
+        'Beta (12-30 Hz)': (12, 30),
+        'Gamma (30-45 Hz)': (30, 45)
+    }
+    
+    # 1. Generate per-subject PSD band visualizations
+    for subject_id, tasks in all_subjects_data.items():
+        print(f"\nProcessing subject: {subject_id}")
+        
+        # Create subject-specific figures directory
+        subject_psd_dir = PSD_BAND_DIR / subject_id
+        subject_psd_dir.mkdir(exist_ok=True)
+        
+        for task_id, sessions in tasks.items():
+            print(f"  Task: {task_id}")
+            
+            for session_id, run_id, class_epochs in sessions:
+                print(f"    Session: {session_id}, Run: {run_id}")
+                
+                # Skip if no useful classes
+                useful_classes = [c for c in class_epochs.keys() if c != 'bad']
+                if not useful_classes:
+                    print("    No useful classes found, skipping...")
+                    continue
+                
+                # Create individual PSD band visualizations
+                filename_prefix = f"psd_band_{subject_id}_{task_id}_{session_id}_{run_id}"
+                title = f"PSD Band Analysis - Subject {subject_id} - {task_id.capitalize()} Task"
+                
+                print("    Generating PSD band visualizations...")
+                plot_band_psd(
+                    class_epochs,
+                    bands=bands,
+                    normalize=True,
+                    title=title,
+                    output_dir=str(subject_psd_dir),
+                    filename_prefix=filename_prefix,
+                    show=False
+                )
+    
+    # 2. Generate group-level PSD band visualizations by combining data across subjects
+    print("\nGenerating group-level PSD band visualizations...")
+    
+    # Group PSDs by task and class
+    task_class_psds = defaultdict(lambda: defaultdict(list))
+    
+    # First, compute and collect all PSDs
+    for subject_id, tasks in all_subjects_data.items():
+        for task_id, sessions in tasks.items():
+            for session_id, run_id, class_epochs in sessions:
+                # Skip if no useful classes
+                useful_classes = [c for c in class_epochs.keys() if c != 'bad']
+                if not useful_classes:
+                    continue
+                
+                # Compute PSD for each class and add to collection
+                for class_name, epochs in class_epochs.items():
+                    if class_name != 'bad' and len(epochs) > 0:
+                        try:
+                            # Compute the PSD using the Welch method
+                            epochs_spectrum = epochs.compute_psd(method='welch', fmin=0, fmax=50)
+                            # Get the average PSD for this class
+                            psd_avg = epochs_spectrum.average()
+                            # Add to the collection for this task and class
+                            task_class_psds[task_id][class_name].append(psd_avg)
+                        except Exception as e:
+                            print(f"Error computing PSD for {subject_id} {task_id} {class_name}: {e}")
+    
+    # Now create group-level visualizations
+    for task_id, class_psds in task_class_psds.items():
+        print(f"  Creating group PSD visualizations for task: {task_id}")
+        
+        # For each frequency band, create a comparison visualization across classes
+        for band_name, (fmin, fmax) in bands.items():
+            # Create a figure for this band with subplots for each class
+            n_classes = len(class_psds)
+            if n_classes == 0:
+                continue
+                
+            fig, axes = plt.subplots(1, n_classes, figsize=(5 * n_classes, 5), squeeze=False)
+            
+            # Plot each class's topomap for this band
+            for i, (class_name, psd_list) in enumerate(class_psds.items()):
+                if not psd_list:
+                    continue
+                    
+                ax = axes[0, i]
+                
+                print(f"    Generating group PSD for {task_id} - {class_name} - {band_name} with {len(psd_list)} subjects")
+                # Create a grand average PSD
+                try:
+                    # Directly average the PSDs for each subject in the frequency band
+                    # This is more accurate than creating fake evoked objects
+                    
+                    # First, extract data for this frequency band from each PSD
+                    band_data = []
+                    for psd in psd_list:
+                        # Make sure all PSDs have the same channels in the same order
+                        if psd.ch_names != psd_list[0].ch_names:
+                            print(f"Warning: Channel mismatch for {class_name}, skipping this subject")
+                            continue
+                            
+                        # Extract the band data - average power within the frequency band
+                        freqs = psd.freqs
+                        freq_mask = (freqs >= fmin) & (freqs <= fmax)
+                        # Average across the selected frequencies
+                        data = psd.get_data()[:, freq_mask].mean(axis=1)
+                        band_data.append(data)
+                    
+                    if band_data:
+                        # Average across subjects
+                        avg_band_data = np.mean(band_data, axis=0)
+                        
+                        # Get channel positions from the first PSD object
+                        info = psd_list[0].info
+                        
+                        # Plot the topomap directly with the averaged data
+                        try:
+                            # Try modern API (MNE 1.7+)
+                            mne.viz.plot_topomap(
+                                avg_band_data,
+                                info,  # Pass complete info object
+                                axes=ax,
+                                show=False,
+                                cmap='viridis',
+                                vlim=(None, None),  # Auto-scale
+                                outlines='head'
+                            )
+                        except TypeError:
+                            # Fall back to older API
+                            mne.viz.plot_topomap(
+                                avg_band_data,
+                                info,  # Pass complete info object
+                                axes=ax,
+                                show=False,
+                                cmap='viridis', 
+                                outlines='head'
+                            )
+                        
+                        ax.set_title(f"{class_name} - {band_name}\n(n={len(band_data)} subjects)", fontsize=10)
+                    else:
+                        ax.text(0.5, 0.5, "No data", ha='center', va='center')
+                        ax.set_title(f"{class_name} - {band_name}", fontsize=10)
+                except Exception as e:
+                    print(f"Error plotting group topo for {task_id} {class_name} {band_name}: {e}")
+                    ax.text(0.5, 0.5, "Error plotting", ha='center', va='center')
+                    ax.set_title(f"{class_name} - {band_name}", fontsize=10)
+            
+            # Add overall title
+            plt.suptitle(f"Group PSD Analysis - {task_id.capitalize()} Task\nFrequency Band: {band_name}", fontsize=14)
+            
+            # Adjust layout
+            plt.tight_layout(rect=[0, 0, 1, 0.95])  # Leave room for title
+            
+            # Save figure
+            filename = f"group_psd_band_{task_id}_{band_name.replace(' ', '_').replace('(', '').replace(')', '')}.png"
+            fig.savefig(str(PSD_BAND_DIR / filename), dpi=300, bbox_inches='tight')
+            
+            # Close the figure to free memory
+            plt.close(fig)
+    
+    print(f"\nAll PSD band visualizations saved to {PSD_BAND_DIR}")
 
+    
 def run_individual_analyses(all_subjects_data):
     """
     Run the same analyses on each individual subject and save results.
@@ -527,9 +703,9 @@ def create_subject_comparison_table(all_subjects_data):
     return df
 
 def main():
-    """Main function to run group analysis."""
+    """Main function to generate PSD band visualizations."""
     print("\n" + "="*60)
-    print("STARTING GROUP ANALYSIS")
+    print("STARTING PSD BAND ANALYSIS")
     print("="*60)
     
     # Import required modules if they're not already imported
@@ -552,20 +728,13 @@ def main():
         print("No preprocessed data found. Please run preprocessing first.")
         return
     
-    # Create summary table
-    print("\nCreating summary table...")
-    summary_df = create_subject_comparison_table(all_subjects_data)
-    
-    # Run individual analyses
-    run_individual_analyses(all_subjects_data)
-    
-    # Run cross-subject analyses
-    create_cross_subject_report(all_subjects_data)
+    # Generate PSD band visualizations
+    generate_all_psd_bands(all_subjects_data)
     
     print("\n" + "="*60)
-    print("GROUP ANALYSIS COMPLETE")
+    print("PSD BAND ANALYSIS COMPLETE")
     print("="*60)
-    print(f"All results saved to {GROUP_FIGURES_DIR}")
+    print(f"All results saved to {PSD_BAND_DIR}")
 
 if __name__ == "__main__":
     main()
