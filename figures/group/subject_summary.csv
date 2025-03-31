@@ -1,0 +1,9 @@
+subject_id,session_id,task_id,run_id,total_epochs,inner_epochs,performed_epochs,rest_epochs
+P002,S001,inner,001,720,480,60,180
+P003,S001,inner,001,432,258,60,114
+P004,S001,inner,001,720,480,60,180
+P005,S001,inner,001,720,480,60,180
+P006,S001,inner,001,720,480,60,180
+P007,S001,inner,001,720,480,60,180
+P008,S001,inner,001,720,480,60,180
+P009,S001,inner,001,720,480,60,180
