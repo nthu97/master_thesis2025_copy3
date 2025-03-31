@@ -147,3 +147,5 @@ def parse_speech_log(subj_id, sess_id, task_id, run_id):
         'performed': performed_speech_indices,
         'rest': rest_indices
     }
+
+

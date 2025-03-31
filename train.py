@@ -4,6 +4,9 @@ import torch.nn as nn
 import torch.optim as optim
 from torch.utils.data import Dataset, DataLoader
 from sklearn.model_selection import train_test_split
+import utils 
+
+
 
 class EEGDataset(Dataset):
     def __init__(self, X, y):
