@@ -17,9 +17,9 @@ from erp_plot import (plot_erp_comparison, plot_channel_erps,
 GROUP_FIGURES_DIR = Path("figures") / "group"
 GROUP_FIGURES_DIR.mkdir(parents=True, exist_ok=True)
 
-# Directory specifically for PSD band analyses
-PSD_BAND_DIR = GROUP_FIGURES_DIR / "psd_bands"
-PSD_BAND_DIR.mkdir(parents=True, exist_ok=True)
+# Directory specifically for time-frequency analyses
+TF_TOPOMAP_DIR = GROUP_FIGURES_DIR / "tf_topomaps"
+TF_TOPOMAP_DIR.mkdir(parents=True, exist_ok=True)
 
 def find_preprocessed_files():
     """Find all preprocessed epoch files in the preprocessed directory."""
@@ -372,28 +372,31 @@ def create_cross_subject_report(all_subjects_data):
                       dpi=300, bbox_inches='tight')
     
     print(f"\nAll group analysis figures saved to {GROUP_FIGURES_DIR}")
-def generate_all_psd_bands(all_subjects_data):
-    """Generate PSD band visualizations for all subjects."""
+def generate_tf_topomaps(all_subjects_data):
+    """Generate time-frequency topographic maps showing evolution of frequency bands over time."""
     print("\n" + "="*60)
-    print("GENERATING PSD BAND VISUALIZATIONS FOR ALL SUBJECTS")
+    print("GENERATING TIME-FREQUENCY TOPOGRAPHIC MAPS")
     print("="*60)
     
     # Define frequency bands
     bands = {
-        'Delta (0-4 Hz)': (0, 4), 
-        'Theta (4-8 Hz)': (4, 8),
-        'Alpha (8-12 Hz)': (8, 12), 
-        'Beta (12-30 Hz)': (12, 30),
-        'Gamma (30-45 Hz)': (30, 45)
+        'Delta': (1, 4),
+        'Theta': (4, 8),
+        'Alpha': (8, 12), 
+        'Beta': (12, 30),
+        'Gamma': (30, 45)
     }
     
-    # 1. Generate per-subject PSD band visualizations
+    # Define time points of interest (in seconds)
+    times = np.arange(0.0, 0.6, 0.1)  # 0 to 0.5 seconds in steps of 0.1s
+    
+    # Process each subject
     for subject_id, tasks in all_subjects_data.items():
         print(f"\nProcessing subject: {subject_id}")
         
         # Create subject-specific figures directory
-        subject_psd_dir = PSD_BAND_DIR / subject_id
-        subject_psd_dir.mkdir(exist_ok=True)
+        subject_tf_dir = TF_TOPOMAP_DIR / subject_id
+        subject_tf_dir.mkdir(exist_ok=True)
         
         for task_id, sessions in tasks.items():
             print(f"  Task: {task_id}")
@@ -407,28 +410,150 @@ def generate_all_psd_bands(all_subjects_data):
                     print("    No useful classes found, skipping...")
                     continue
                 
-                # Create individual PSD band visualizations
-                filename_prefix = f"psd_band_{subject_id}_{task_id}_{session_id}_{run_id}"
-                title = f"PSD Band Analysis - Subject {subject_id} - {task_id.capitalize()} Task"
-                
-                print("    Generating PSD band visualizations...")
-                plot_band_psd(
-                    class_epochs,
-                    bands=bands,
-                    normalize=True,
-                    title=title,
-                    output_dir=str(subject_psd_dir),
-                    filename_prefix=filename_prefix,
-                    show=False
-                )
+                # Process each class
+                for class_name, epochs in class_epochs.items():
+                    if class_name == 'bad' or len(epochs) == 0:
+                        continue
+                        
+                    print(f"      Processing {class_name} class...")
+                    
+                    # Calculate the epoch duration
+                    epoch_duration = epochs.times[-1] - epochs.times[0]
+                    print(f"        Epoch duration: {epoch_duration:.2f}s")
+                    
+                    # Calculate the minimum safe frequency based on epoch duration
+                    # For n_cycles cycles, wavelet duration ≈ n_cycles/freq
+                    # To ensure wavelet fits in epoch: n_cycles/min_freq <= epoch_duration
+                    # Therefore: min_freq >= n_cycles/epoch_duration
+                    n_cycles = 2  # Using 2 cycles for all frequencies
+                    min_safe_freq = n_cycles / epoch_duration
+                    
+                    # Add safety margin (80% of theoretical limit)
+                    min_safe_freq = min_safe_freq / 0.8
+                    
+                    # Round up to nearest integer for clarity
+                    min_safe_freq = np.ceil(min_safe_freq)
+                    
+                    print(f"        Minimum safe frequency: {min_safe_freq:.1f} Hz")
+                    
+                    # Set the frequency range based on the minimum safe frequency
+                    # If min_safe_freq is too high, we'll just use higher frequencies
+                    fmin = max(min_safe_freq, 8)  # At least 8 Hz to ensure reasonable TF resolution
+                    fmax = 40  # Upper limit
+                    
+                    # Create log-spaced frequencies in the safe range
+                    freqs = np.logspace(np.log10(fmin), np.log10(fmax), 10)
+                    
+                    print(f"        Using frequency range: {freqs[0]:.1f}-{freqs[-1]:.1f} Hz")
+                    print(f"        Number of frequencies: {len(freqs)}")
+                    
+                    try:
+                        # Compute time-frequency representation
+                        print(f"        Computing time-frequency decomposition...")
+                        power = epochs.compute_tfr(
+                            method='morlet',
+                            freqs=freqs, 
+                            n_cycles=n_cycles,
+                            use_fft=True,
+                            return_itc=False,
+                            decim=3,  # Decimate to save memory and computation
+                            average=True,
+                            picks='eeg'  # Only use EEG channels
+                        )
+                        
+                        # Create a figure for each frequency band showing topomaps over time
+                        for band_name, (fmin_band, fmax_band) in bands.items():
+                            # Skip bands that are below our minimum frequency
+                            if fmax_band < freqs[0]:
+                                print(f"        Skipping {band_name} band (below minimum frequency)")
+                                continue
+                                
+                            # Skip bands that are entirely above our maximum frequency
+                            if fmin_band > freqs[-1]:
+                                print(f"        Skipping {band_name} band (above maximum frequency)")
+                                continue
+                                
+                            # Adjust the band limits to our available frequency range if needed
+                            fmin_band = max(fmin_band, freqs[0])
+                            fmax_band = min(fmax_band, freqs[-1])
+                                
+                            print(f"        Creating topomaps for {band_name} band ({fmin_band:.1f}-{fmax_band:.1f} Hz)...")
+                            
+                            # Create a figure with subplots for each time point
+                            fig, axes = plt.subplots(1, len(times), figsize=(len(times) * 3, 4))
+                            if len(times) == 1:
+                                axes = [axes]  # Make sure axes is iterable
+                            
+                            # Plot topomaps at each time point for this frequency band
+                            for t_idx, t in enumerate(times):
+                                ax = axes[t_idx]
+                                
+                                # Find closest time point in the TFR data
+                                t_idx_tfr = np.abs(power.times - t).argmin()
+                                t_actual = power.times[t_idx_tfr]
+                                
+                                # Extract the data for this band at this time point
+                                # Average across frequencies in the band
+                                freq_mask = (power.freqs >= fmin_band) & (power.freqs <= fmax_band)
+                                if not np.any(freq_mask):
+                                    print(f"        Warning: No frequencies in range {fmin_band}-{fmax_band} Hz")
+                                    ax.text(0.5, 0.5, "No data", ha='center', va='center')
+                                    continue
+                                
+                                # Average power across frequencies in this band
+                                data = power.data[:, freq_mask, t_idx_tfr].mean(axis=1)
+                                
+                                # Plot the topomap
+                                try:
+                                    # Try modern API (MNE 1.7+)
+                                    mne.viz.plot_topomap(
+                                        data,
+                                        power.info,
+                                        axes=ax,
+                                        show=False,
+                                        cmap='RdBu_r',
+                                        vlim=(None, None),  # Auto-scale
+                                        outlines='head'
+                                    )
+                                except TypeError:
+                                    # Fall back to older API
+                                    mne.viz.plot_topomap(
+                                        data,
+                                        power.info,
+                                        axes=ax,
+                                        show=False,
+                                        cmap='RdBu_r',
+                                        outlines='head'
+                                    )
+                                
+                                # Set title for this time point
+                                ax.set_title(f"{t:.1f}s", fontsize=10)
+                            
+                            # Set overall title
+                            plt.suptitle(
+                                f"{band_name} Band ({fmin_band:.1f}-{fmax_band:.1f} Hz) - {class_name}\n"
+                                f"Subject {subject_id} - {task_id.capitalize()} Task",
+                                fontsize=14
+                            )
+                            
+                            # Adjust layout
+                            plt.tight_layout(rect=[0, 0, 1, 0.9])  # Leave room for suptitle
+                            
+                            # Save figure
+                            filename = f"tf_topomap_{subject_id}_{task_id}_{class_name}_{band_name.lower()}.png"
+                            fig.savefig(str(subject_tf_dir / filename), dpi=300, bbox_inches='tight')
+                            plt.close(fig)
+                            
+                    except Exception as e:
+                        print(f"        Error computing time-frequency for {subject_id} {task_id} {class_name}: {str(e)}")
+                        
+    # Generate group-level time-frequency topomaps
+    print("\nGenerating group-level time-frequency topomaps...")
     
-    # 2. Generate group-level PSD band visualizations by combining data across subjects
-    print("\nGenerating group-level PSD band visualizations...")
+    # Organize data by task and class
+    task_class_tf = defaultdict(lambda: defaultdict(list))
     
-    # Group PSDs by task and class
-    task_class_psds = defaultdict(lambda: defaultdict(list))
-    
-    # First, compute and collect all PSDs
+    # Collect TFR data for group averaging
     for subject_id, tasks in all_subjects_data.items():
         for task_id, sessions in tasks.items():
             for session_id, run_id, class_epochs in sessions:
@@ -437,113 +562,155 @@ def generate_all_psd_bands(all_subjects_data):
                 if not useful_classes:
                     continue
                 
-                # Compute PSD for each class and add to collection
+                # Process each class
                 for class_name, epochs in class_epochs.items():
-                    if class_name != 'bad' and len(epochs) > 0:
-                        try:
-                            # Compute the PSD using the Welch method
-                            epochs_spectrum = epochs.compute_psd(method='welch', fmin=0, fmax=50)
-                            # Get the average PSD for this class
-                            psd_avg = epochs_spectrum.average()
-                            # Add to the collection for this task and class
-                            task_class_psds[task_id][class_name].append(psd_avg)
-                        except Exception as e:
-                            print(f"Error computing PSD for {subject_id} {task_id} {class_name}: {e}")
+                    if class_name == 'bad' or len(epochs) == 0:
+                        continue
+                    
+                    try:
+                        # Calculate the epoch duration
+                        epoch_duration = epochs.times[-1] - epochs.times[0]
+                        
+                        # Calculate the minimum safe frequency
+                        n_cycles = 2
+                        min_safe_freq = n_cycles / (epoch_duration * 0.8)
+                        
+                        # Set minimum to at least 8 Hz
+                        fmin = max(min_safe_freq, 8)
+                        fmax = 40
+                        
+                        # Create log-spaced frequencies in the safe range
+                        freqs = np.logspace(np.log10(fmin), np.log10(fmax), 10)
+                        
+                        # Compute time-frequency using modern method
+                        power = epochs.compute_tfr(
+                            method='morlet',
+                            freqs=freqs, 
+                            n_cycles=n_cycles,
+                            use_fft=True,
+                            return_itc=False,
+                            decim=3,
+                            average=True,
+                            picks='eeg'
+                        )
+                        
+                        # Store for group averaging - save just the power object, not as a tuple
+                        task_class_tf[task_id][class_name].append(power)
+                        
+                    except Exception as e:
+                        print(f"Error computing group TFR for {subject_id} {task_id} {class_name}: {str(e)}")
     
-    # Now create group-level visualizations
-    for task_id, class_psds in task_class_psds.items():
-        print(f"  Creating group PSD visualizations for task: {task_id}")
+    # Now create group-level time-frequency topomaps
+    for task_id, class_tfrs in task_class_tf.items():
+        print(f"  Creating group time-frequency topomaps for task: {task_id}")
         
-        # For each frequency band, create a comparison visualization across classes
-        for band_name, (fmin, fmax) in bands.items():
-            # Create a figure for this band with subplots for each class
-            n_classes = len(class_psds)
-            if n_classes == 0:
+        for class_name, subject_tfrs in class_tfrs.items():
+            if not subject_tfrs:
                 continue
                 
-            fig, axes = plt.subplots(1, n_classes, figsize=(5 * n_classes, 5), squeeze=False)
+            print(f"    Processing {class_name} class with {len(subject_tfrs)} subjects...")
             
-            # Plot each class's topomap for this band
-            for i, (class_name, psd_list) in enumerate(class_psds.items()):
-                if not psd_list:
+            # Find the frequency range available across all subjects
+            min_freqs = [tfr.freqs.min() for tfr in subject_tfrs]
+            max_freqs = [tfr.freqs.max() for tfr in subject_tfrs]
+            
+            # Use the maximum of minimum frequencies and minimum of maximum frequencies
+            # to ensure we only include frequency bands available in all subjects
+            group_min_freq = max(min_freqs)
+            group_max_freq = min(max_freqs)
+            
+            print(f"    Common frequency range across subjects: {group_min_freq:.1f}-{group_max_freq:.1f} Hz")
+            
+            # For each frequency band and time point, create averaged topomaps
+            for band_name, (fmin_band, fmax_band) in bands.items():
+                # Skip bands that don't overlap with our common frequency range
+                if fmax_band < group_min_freq or fmin_band > group_max_freq:
+                    print(f"      Skipping {band_name} band (outside common frequency range)")
                     continue
                     
-                ax = axes[0, i]
-                
-                print(f"    Generating group PSD for {task_id} - {class_name} - {band_name} with {len(psd_list)} subjects")
-                # Create a grand average PSD
-                try:
-                    # Directly average the PSDs for each subject in the frequency band
-                    # This is more accurate than creating fake evoked objects
+                # Adjust the band limits to our available frequency range
+                fmin_band = max(fmin_band, group_min_freq)
+                fmax_band = min(fmax_band, group_max_freq)
                     
-                    # First, extract data for this frequency band from each PSD
-                    band_data = []
-                    for psd in psd_list:
-                        # Make sure all PSDs have the same channels in the same order
-                        if psd.ch_names != psd_list[0].ch_names:
-                            print(f"Warning: Channel mismatch for {class_name}, skipping this subject")
+                print(f"      Creating group topomaps for {band_name} band ({fmin_band:.1f}-{fmax_band:.1f} Hz)...")
+                
+                # Create a figure with subplots for each time point
+                fig, axes = plt.subplots(1, len(times), figsize=(len(times) * 3, 4))
+                if len(times) == 1:
+                    axes = [axes]  # Make sure axes is iterable
+                
+                # For each time point
+                for t_idx, t in enumerate(times):
+                    ax = axes[t_idx]
+                    
+                    # Collect data from all subjects for this time and frequency band
+                    all_subject_data = []
+                    
+                    for tfr in subject_tfrs:
+                        # Find closest time point in the TFR data
+                        t_idx_tfr = np.abs(tfr.times - t).argmin()
+                        
+                        # Extract the data for this band at this time point
+                        freq_mask = (tfr.freqs >= fmin_band) & (tfr.freqs <= fmax_band)
+                        if not np.any(freq_mask):
                             continue
                             
-                        # Extract the band data - average power within the frequency band
-                        freqs = psd.freqs
-                        freq_mask = (freqs >= fmin) & (freqs <= fmax)
-                        # Average across the selected frequencies
-                        data = psd.get_data()[:, freq_mask].mean(axis=1)
-                        band_data.append(data)
+                        # Average power across frequencies in this band
+                        data = tfr.data[:, freq_mask, t_idx_tfr].mean(axis=1)
+                        all_subject_data.append(data)
                     
-                    if band_data:
+                    # If we have data from at least one subject
+                    if all_subject_data:
                         # Average across subjects
-                        avg_band_data = np.mean(band_data, axis=0)
+                        group_data = np.mean(all_subject_data, axis=0)
                         
-                        # Get channel positions from the first PSD object
-                        info = psd_list[0].info
+                        # Get info from the first subject (assuming all have same channel layout)
+                        info = subject_tfrs[0].info
                         
-                        # Plot the topomap directly with the averaged data
+                        # Plot the group topomap
                         try:
                             # Try modern API (MNE 1.7+)
                             mne.viz.plot_topomap(
-                                avg_band_data,
-                                info,  # Pass complete info object
+                                group_data,
+                                info,
                                 axes=ax,
                                 show=False,
-                                cmap='viridis',
+                                cmap='RdBu_r',
                                 vlim=(None, None),  # Auto-scale
                                 outlines='head'
                             )
                         except TypeError:
                             # Fall back to older API
                             mne.viz.plot_topomap(
-                                avg_band_data,
-                                info,  # Pass complete info object
+                                group_data,
+                                info,
                                 axes=ax,
                                 show=False,
-                                cmap='viridis', 
+                                cmap='RdBu_r',
                                 outlines='head'
                             )
                         
-                        ax.set_title(f"{class_name} - {band_name}\n(n={len(band_data)} subjects)", fontsize=10)
+                        # Set title for this time point
+                        ax.set_title(f"{t:.1f}s", fontsize=10)
                     else:
                         ax.text(0.5, 0.5, "No data", ha='center', va='center')
-                        ax.set_title(f"{class_name} - {band_name}", fontsize=10)
-                except Exception as e:
-                    print(f"Error plotting group topo for {task_id} {class_name} {band_name}: {e}")
-                    ax.text(0.5, 0.5, "Error plotting", ha='center', va='center')
-                    ax.set_title(f"{class_name} - {band_name}", fontsize=10)
-            
-            # Add overall title
-            plt.suptitle(f"Group PSD Analysis - {task_id.capitalize()} Task\nFrequency Band: {band_name}", fontsize=14)
-            
-            # Adjust layout
-            plt.tight_layout(rect=[0, 0, 1, 0.95])  # Leave room for title
-            
-            # Save figure
-            filename = f"group_psd_band_{task_id}_{band_name.replace(' ', '_').replace('(', '').replace(')', '')}.png"
-            fig.savefig(str(PSD_BAND_DIR / filename), dpi=300, bbox_inches='tight')
-            
-            # Close the figure to free memory
-            plt.close(fig)
+                
+                # Set overall title
+                plt.suptitle(
+                    f"Group {band_name} Band ({fmin_band:.1f}-{fmax_band:.1f} Hz) - {class_name}\n"
+                    f"{task_id.capitalize()} Task (n={len(subject_tfrs)} subjects)",
+                    fontsize=14
+                )
+                
+                # Adjust layout
+                plt.tight_layout(rect=[0, 0, 1, 0.9])  # Leave room for suptitle
+                
+                # Save figure
+                filename = f"group_tf_topomap_{task_id}_{class_name}_{band_name.lower()}.png"
+                fig.savefig(str(TF_TOPOMAP_DIR / filename), dpi=300, bbox_inches='tight')
+                plt.close(fig)
     
-    print(f"\nAll PSD band visualizations saved to {PSD_BAND_DIR}")
+    print(f"\nAll time-frequency topographic maps saved to {TF_TOPOMAP_DIR}")
 
     
 def run_individual_analyses(all_subjects_data):
@@ -701,11 +868,10 @@ def create_subject_comparison_table(all_subjects_data):
     print(f"\nSummary table saved to {csv_path}")
     
     return df
-
 def main():
-    """Main function to generate PSD band visualizations."""
+    """Main function to generate time-frequency topographic maps."""
     print("\n" + "="*60)
-    print("STARTING PSD BAND ANALYSIS")
+    print("STARTING TIME-FREQUENCY ANALYSIS")
     print("="*60)
     
     # Import required modules if they're not already imported
@@ -728,13 +894,13 @@ def main():
         print("No preprocessed data found. Please run preprocessing first.")
         return
     
-    # Generate PSD band visualizations
-    generate_all_psd_bands(all_subjects_data)
+    # Generate time-frequency topographic maps
+    generate_tf_topomaps(all_subjects_data)
     
     print("\n" + "="*60)
-    print("PSD BAND ANALYSIS COMPLETE")
+    print("TIME-FREQUENCY ANALYSIS COMPLETE")
     print("="*60)
-    print(f"All results saved to {PSD_BAND_DIR}")
+    print(f"All results saved to {TF_TOPOMAP_DIR}")
 
 if __name__ == "__main__":
     main()

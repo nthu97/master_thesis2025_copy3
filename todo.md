@@ -1,9 +1,3 @@
-choosing other periods as a baseline
-ERPs might not be the best here?
-
-everything for all subject (average)
-
-
 2hz -> 0.5 Hz
 
 bad channel detection per epoch
@@ -16,10 +10,8 @@ Cut epochs properly
 Have joint plot of xy time series and for some interesting time points show topomap as well
 do it as well as amplitudes as power in a frequency band 
 first for some cherrypicked subject, then for all subject
-idea: plot the variability as well somehow
 
 
-plot the visual evoked potentials corresponding to the red light flashing
 
 
 
@@ -46,7 +38,11 @@ second separate analysis with choosing wrong targets as baseline
 
 
 
-idea: checking if there is ERP of noticing the correct trial
+ideas
+- plot the visual evoked potentials corresponding to the red light flashing
+- plot the variability (for amplitudes?)
+
+: checking if there is ERP of noticing the correct trial
 
 MAKE SURE THE EPOCHS ARE CORRECTLY CUT!
 
