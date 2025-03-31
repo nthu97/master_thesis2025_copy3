@@ -685,17 +685,17 @@ def plot_time_frequency(class_epochs: Dict[str, mne.Epochs],
     
     return fig
 def plot_ersp(class_epochs: Dict[str, mne.Epochs],
-                freqs: np.ndarray = None,
-                n_cycles: Union[int, List[int]] = None,
-                baseline: Tuple[Optional[float], Optional[float]] = (-0.5, 0),
-                rest_as_baseline: bool = False,
-                decibel: bool = True,
-                channels: List[str] = None,
-                time_window: Tuple[float, float] = None,
-                title: str = "Event-Related Spectral Perturbation",
-                output_dir: str = "figures",
-                filename: str = "ersp_analysis.png",
-                show: bool = True) -> plt.Figure:
+             freqs: np.ndarray = None,
+             n_cycles: Union[int, List[int]] = None,
+             baseline: Tuple[Optional[float], Optional[float]] = (-0.5, 0),
+             rest_as_baseline: bool = False,
+             decibel: bool = True,
+             channels: List[str] = None,
+             time_window: Tuple[float, float] = None,
+             title: str = "Event-Related Spectral Perturbation",
+             output_dir: str = "figures",
+             filename: str = "ersp_analysis.png",
+             show: bool = True) -> plt.Figure:
     """
     Plot Event-Related Spectral Perturbation (ERSP) for different speech conditions.
     
@@ -732,16 +732,30 @@ def plot_ersp(class_epochs: Dict[str, mne.Epochs],
     # Create output directory if it doesn't exist
     Path(output_dir).mkdir(parents=True, exist_ok=True)
     
-    # Get a sample epoch to determine time points
+    # Get a sample epoch to determine time points and length
     sample_epoch = next(iter(class_epochs.values()))
     
-    # Set default frequencies if not provided
-    if freqs is None:
-        freqs = np.logspace(np.log10(4), np.log10(40), 20)  # 4-40 Hz log-spaced
+    # Calculate the length of epochs in seconds
+    epoch_length = len(sample_epoch.times) / sample_epoch.info['sfreq']
     
-    # Set default n_cycles if not provided
+    # Set default frequencies if not provided - adjusted to ensure wavelets fit in epoch
+    if freqs is None:
+        # Start from a higher minimum frequency to avoid wavelets being too long
+        # Use fewer frequencies to reduce computation time
+        freqs = np.logspace(np.log10(6), np.log10(40), 15)  # 6-40 Hz log-spaced, fewer frequencies
+    
+    # Set default n_cycles if not provided - adjusted to ensure wavelets aren't too long
     if n_cycles is None:
-        n_cycles = freqs / 2.  # Higher frequencies get more cycles
+        # Calculate max cycle allowed based on epoch length and lowest frequency
+        min_freq = np.min(freqs)
+        # A wavelet with n cycles at frequency f needs approximately n/f seconds
+        # We want this to be less than the epoch length
+        max_allowed_cycles = min_freq * epoch_length * 0.7  # Using 70% of epoch length to be safe
+        
+        # Use frequency-dependent cycles but limit them to ensure they're not too long
+        n_cycles = np.minimum(freqs / 2, np.ones_like(freqs) * max_allowed_cycles)
+        # Ensure we have at least 3 cycles for all frequencies to maintain reasonable frequency specificity
+        n_cycles = np.maximum(n_cycles, 3)
     
     # Set default channels if not provided
     if channels is None:
@@ -786,18 +800,40 @@ def plot_ersp(class_epochs: Dict[str, mne.Epochs],
             if rest_as_baseline and class_name == 'rest' and len(class_epochs) > 1:
                 print(f"Computing rest condition as baseline reference...")
             
-            # Calculate power with Morlet wavelets
-            power = mne.time_frequency.tfr_morlet(
-                epochs, freqs=freqs, n_cycles=n_cycles, 
-                return_itc=False, average=True, decim=3
-            )
-            
-            # Apply time-based baseline correction if not using rest as baseline
-            if not rest_as_baseline:
-                power.apply_baseline(baseline=baseline, mode='percent' if not decibel else 'logratio')
-            
-            # Store the result
-            tfrs[class_name] = power
+            try:
+                # Calculate power with Morlet wavelets
+                # Use smaller decim to reduce memory usage and potentially avoid errors
+                # Added error handling to catch and report issues
+                power = mne.time_frequency.tfr_morlet(
+                    epochs, freqs=freqs, n_cycles=n_cycles, 
+                    return_itc=False, average=True, decim=4
+                )
+                
+                # Apply time-based baseline correction if not using rest as baseline
+                if not rest_as_baseline:
+                    power.apply_baseline(baseline=baseline, mode='percent' if not decibel else 'logratio')
+                
+                # Store the result
+                tfrs[class_name] = power
+                
+            except ValueError as e:
+                print(f"Error computing TFR for {class_name}: {str(e)}")
+                print(f"Epoch length: {epoch_length}s, Lowest frequency: {min(freqs)}Hz")
+                print(f"Cycles for lowest frequency: {n_cycles[0] if isinstance(n_cycles, np.ndarray) else n_cycles}")
+                print("Try using higher minimum frequency or fewer cycles.")
+                continue
+    
+    # If no TFRs were successfully computed, return empty figure
+    if not tfrs:
+        print("No time-frequency representations could be computed. Returning empty figure.")
+        fig = plt.figure()
+        plt.suptitle(f"Failed to compute ERSP - wavelets too long for epoch length")
+        plt.figtext(0.5, 0.5, "Try increasing minimum frequency or reducing n_cycles", 
+                    ha='center', va='center')
+        fig.savefig(f"{output_dir}/{filename}", dpi=300, bbox_inches='tight')
+        if show:
+            plt.show()
+        return fig
     
     # Create figure layout based on number of classes
     n_classes = len(tfrs)
@@ -806,7 +842,6 @@ def plot_ersp(class_epochs: Dict[str, mne.Epochs],
     
     fig = plt.figure(figsize=(7 * n_cols, 5 * n_rows))
     
-    # Determine global vmin and vmax for consistent color scaling
     # Apply rest baseline if needed
     if rest_as_baseline and 'rest' in tfrs:
         # Get the rest condition power
@@ -911,7 +946,10 @@ def plot_ersp(class_epochs: Dict[str, mne.Epochs],
                 fontsize=14)
     
     # Adjust layout
-    plt.tight_layout(rect=[0, 0, 1, 0.95])  # Leave room for title
+    try:
+        plt.tight_layout(rect=[0, 0, 1, 0.95])  # Leave room for title
+    except ValueError:
+        print("Warning: tight_layout failed, plot may look suboptimal")
     
     # Save figure
     fig.savefig(f"{output_dir}/{filename}", dpi=300, bbox_inches='tight')
