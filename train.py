@@ -357,17 +357,30 @@ class AugmentedEEGDataset(Dataset):
 def main():
 # Define paths for each class
     class_paths = {
-        0: [  # Class 0 (inner) paths
-            r'preprocessed\classes\P003-S001-inner-001-inner.npy',
-            r'preprocessed\classes\P003-S001-inner-001-rest.npy',
-            r'preprocessed\classes\P003-S002-inner-001-inner.npy',
-            r'preprocessed\classes\P003-S002-inner-001-rest.npy',
-            r'preprocessed\classes\P007-S001-inner-001-inner.npy',
+        0: [  # Class 0 (rest) paths
+
+            # nowe
+            r'preprocessed\classes\P002-S001-inner-001-rest.npy',
+            r'preprocessed\classes\P004-S001-inner-001-rest.npy',
+            r'preprocessed\classes\P005-S001-inner-001-rest.npy',
+            r'preprocessed\classes\P006-S001-inner-001-rest.npy',
+            r'preprocessed\classes\P007-S001-inner-001-rest.npy',
+            r'preprocessed\classes\P008-S001-inner-001-rest.npy',
+            r'preprocessed\classes\P009-S001-inner-001-rest.npy',
         ],
-        1: [  # Class 1 (performed) paths
-            r'preprocessed\classes\P003-S001-inner-001-performed.npy',
-            r'preprocessed\classes\P003-S002-inner-001-performed.npy',
-            r'preprocessed\classes\P007-S001-inner-001-performed.npy',
+        1: [  # Class 1 (inner) paths
+            r'preprocessed\classes\P003-S001-inner-001-rest.npy', # no rest in this one
+            r'preprocessed\classes\P003-S001-inner-001-inner.npy', 
+            r'preprocessed\classes\P003-S002-inner-001-rest.npy', # no rest in this one
+            r'preprocessed\classes\P003-S002-inner-001-inner.npy',
+            r'preprocessed\classes\P004-S001-inner-001-inner.npy', # no rest in this one
+            r'preprocessed\classes\P004-S001-inner-001-rest.npy',
+            r'preprocessed\classes\P005-S001-inner-001-inner.npy',
+            r'preprocessed\classes\P006-S001-inner-001-inner.npy',
+            r'preprocessed\classes\P007-S001-inner-001-inner.npy',
+            r'preprocessed\classes\P008-S001-inner-001-inner.npy',
+            r'preprocessed\classes\P009-S001-inner-001-inner.npy',
+            
         ]
     }
     
