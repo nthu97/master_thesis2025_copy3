@@ -3,7 +3,7 @@ import numpy as np
 import matplotlib.pyplot as plt
 from pathlib import Path
 from typing import Dict, List, Tuple, Optional, Union
-
+from load_data import CHANNEL_NAMES
 def plot_erp_comparison(class_epochs: Dict[str, mne.Epochs], 
                        channels: List[str] = None,
                        rest_as_baseline: bool = True,
@@ -1212,3 +1212,175 @@ def plot_psd_differences(class_epochs, output_dir):
         plt.close(fig)
         
     print(f"All PSD difference plots saved to {output_dir}")
+
+from mne.time_frequency import tfr_morlet
+# Version A: Time-specific baseline subtraction
+# Version A: Time-specific baseline subtraction
+
+
+# Version A: Time-specific baseline subtraction
+def plot_time_specific_spectrogram_differences(class_epochs, output_dir):
+    output_dir = Path(output_dir)
+    output_dir.mkdir(parents=True, exist_ok=True)
+    
+    # Define frequencies of interest - start from 8Hz to avoid wavelet length issues
+    freqs = np.logspace(np.log10(8), np.log10(100), 30)
+    
+    # Use fewer cycles for lower frequencies to have shorter wavelets
+    n_cycles = freqs / 4  
+    
+    # Compute time-frequency representations for each class using the new API
+    tfrs = {}
+    for class_name in ['inner', 'performed', 'rest']:
+        power = class_epochs[class_name].compute_tfr(
+            method="morlet",
+            freqs=freqs, 
+            n_cycles=n_cycles,
+            use_fft=True, 
+            return_itc=False, 
+            decim=2,
+            verbose=False
+        )
+        # Average over epochs immediately
+        power = power.average()
+        tfrs[class_name] = power
+    
+    # Get data for each class (already averaged over epochs)
+    power_rest = tfrs['rest'].data  # shape: (channels, freqs, times)
+    power_inner = tfrs['inner'].data
+    power_performed = tfrs['performed'].data
+    
+    # Convert to dB (10*log10) before subtraction
+    power_rest_db = 10 * np.log10(power_rest)
+    power_inner_db = 10 * np.log10(power_inner)
+    power_performed_db = 10 * np.log10(power_performed)
+    
+    # Calculate differences (time-specific subtraction)
+    diff_inner_rest = power_inner_db - power_rest_db
+    diff_performed_rest = power_performed_db - power_rest_db
+    
+    # Create a copy of the TFR object for visualization
+    diff_inner_tfr = tfrs['inner'].copy()
+    diff_performed_tfr = tfrs['performed'].copy()
+    
+    # Replace the data with the difference
+    diff_inner_tfr.data = diff_inner_rest
+    diff_performed_tfr.data = diff_performed_rest
+    
+    # Plot spectrograms for selected channels
+    channels = CHANNEL_NAMES[:-1]  
+    for ch in channels:
+        fig, axes = plt.subplots(1, 2, figsize=(14, 6))
+        
+        # Inner - Rest (time-specific)
+        diff_inner_tfr.plot([ch], baseline=None, mode='mean', title=f'INNER - REST: {ch}',
+                          vmin=-3, vmax=3, cmap='RdBu_r', axes=axes[0], show=False)
+        
+        # Performed - Rest (time-specific)
+        diff_performed_tfr.plot([ch], baseline=None, mode='mean', title=f'PERFORMED - REST: {ch}',
+                              vmin=-3, vmax=3, cmap='RdBu_r', axes=axes[1], show=False)
+        
+        # Add descriptive text under each spectrogram
+        axes[0].text(0.5, -0.1, "INNER - REST (time-specific)", 
+                    ha='center', va='center', transform=axes[0].transAxes, 
+                    fontsize=12, fontweight='bold')
+        
+        axes[1].text(0.5, -0.1, "PERFORMED - REST (time-specific)", 
+                    ha='center', va='center', transform=axes[1].transAxes, 
+                    fontsize=12, fontweight='bold')
+        
+        fig.suptitle(f'Time-Specific Spectrogram Differences: {ch}', fontsize=16)
+        fig.tight_layout()
+        fig.subplots_adjust(bottom=0.15)  # Add extra space at the bottom for the text
+        
+        # Save figure
+        fig.savefig(output_dir / f"time_specific_spectrogram_diff_{ch}.png", dpi=300)
+        plt.close(fig)
+    
+    print(f"Time-specific spectrogram difference plots saved to {output_dir}")
+
+
+# Version B: Time-averaged baseline subtraction
+def plot_time_averaged_spectrogram_differences(class_epochs, output_dir):
+    output_dir = Path(output_dir)
+    output_dir.mkdir(parents=True, exist_ok=True)
+    
+    # Define frequencies of interest - start from 8Hz to avoid wavelet length issues
+    freqs = np.logspace(np.log10(8), np.log10(100), 30)
+    
+    # Use fewer cycles for lower frequencies to have shorter wavelets
+    n_cycles = freqs / 4
+    
+    # Compute time-frequency representations for each class using the new API
+    tfrs = {}
+    for class_name in ['inner', 'performed', 'rest']:
+        power = class_epochs[class_name].compute_tfr(
+            method="morlet",
+            freqs=freqs, 
+            n_cycles=n_cycles,
+            use_fft=True, 
+            return_itc=False, 
+            decim=2,
+            verbose=False
+        )
+        # Average over epochs immediately
+        power = power.average()
+        tfrs[class_name] = power
+    
+    # Get data for each class (already averaged over epochs)
+    power_rest = tfrs['rest'].data  # shape: (channels, freqs, times)
+    power_inner = tfrs['inner'].data
+    power_performed = tfrs['performed'].data
+    
+    # Average across time for rest condition - this creates a constant baseline
+    # Shape: (channels, frequencies, 1)
+    power_rest_time_avg = np.mean(power_rest, axis=-1, keepdims=True)
+    
+    # Convert to dB (10*log10) before subtraction
+    power_rest_db = 10 * np.log10(power_rest_time_avg)
+    power_inner_db = 10 * np.log10(power_inner)
+    power_performed_db = 10 * np.log10(power_performed)
+    
+    # Calculate differences (time-averaged subtraction)
+    diff_inner_rest = power_inner_db - power_rest_db
+    diff_performed_rest = power_performed_db - power_rest_db
+    
+    # Create a copy of the TFR object for visualization
+    diff_inner_tfr = tfrs['inner'].copy()
+    diff_performed_tfr = tfrs['performed'].copy()
+    
+    # Replace the data with the difference
+    diff_inner_tfr.data = diff_inner_rest
+    diff_performed_tfr.data = diff_performed_rest
+    
+    # Plot spectrograms for selected channels
+    channels = CHANNEL_NAMES[:-1]  
+    for ch in channels:
+        fig, axes = plt.subplots(1, 2, figsize=(14, 6))
+        
+        # Inner - Rest (time-averaged)
+        diff_inner_tfr.plot([ch], baseline=None, mode='mean', title=f'INNER - REST (avg): {ch}',
+                          vmin=-3, vmax=3, cmap='RdBu_r', axes=axes[0], show=False)
+        
+        # Performed - Rest (time-averaged)
+        diff_performed_tfr.plot([ch], baseline=None, mode='mean', title=f'PERFORMED - REST (avg): {ch}',
+                              vmin=-3, vmax=3, cmap='RdBu_r', axes=axes[1], show=False)
+        
+        # Add descriptive text under each spectrogram
+        axes[0].text(0.5, -0.1, "INNER - REST (time-averaged)", 
+                    ha='center', va='center', transform=axes[0].transAxes, 
+                    fontsize=12, fontweight='bold')
+        
+        axes[1].text(0.5, -0.1, "PERFORMED - REST (time-averaged)", 
+                    ha='center', va='center', transform=axes[1].transAxes, 
+                    fontsize=12, fontweight='bold')
+        
+        fig.suptitle(f'Time-Averaged Spectrogram Differences: {ch}', fontsize=16)
+        fig.tight_layout()
+        fig.subplots_adjust(bottom=0.15)  # Add extra space at the bottom for the text
+        
+        # Save figure
+        fig.savefig(output_dir / f"time_averaged_spectrogram_diff_{ch}.png", dpi=300)
+        plt.close(fig)
+    
+    print(f"Time-averaged spectrogram difference plots saved to {output_dir}")

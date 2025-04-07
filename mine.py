@@ -6,13 +6,13 @@ import numpy as np
 # Import the new functions
 from split_epochs import split_epochs_into_classes, save_class_epochs, print_class_distribution
 from annotation import mark_bad_epochs
-from erp_plot import plot_erp_comparison, plot_channel_erps, plot_erp_topomaps, plot_erp_difference, plot_ersp, plot_topo_erps,plot_psd_differences
+from erp_plot import plot_erp_comparison, plot_channel_erps, plot_erp_topomaps, plot_erp_difference, plot_ersp, plot_topo_erps,plot_psd_differences, plot_time_specific_spectrogram_differences, plot_time_averaged_spectrogram_differences
 
 # mne.set_config('N_JOBS', '8')
 mne.cuda.init_cuda(verbose=False)  # idk why, but its the only way that works
 
 
-subject_id = "P006"
+subject_id = "P002"
 session_id = "S001"
 task_id = "inner"
 run_id = "001"
@@ -95,6 +95,17 @@ plot_topo_erps(class_epochs, figures_dir)
 plot_psd_differences(
     class_epochs=class_epochs,
     output_dir=str(figures_dir / "psd_diff")
+)
+print("\nGenerating time-specific spectrogram difference plots...")
+plot_time_specific_spectrogram_differences(
+    class_epochs=class_epochs,
+    output_dir=str(figures_dir / "spec_diff"),
+)
+
+print("\nGenerating time-averaged spectrogram difference plots...")
+plot_time_averaged_spectrogram_differences(
+    class_epochs=class_epochs,
+    output_dir=str(figures_dir / "spec_avg_diff"),
 )
 import sys
 sys.exit(0)
