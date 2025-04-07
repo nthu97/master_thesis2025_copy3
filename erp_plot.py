@@ -1102,3 +1102,113 @@ def plot_band_psd(class_epochs: Dict[str, mne.Epochs],
         plt.show()
     
     return figures
+def plot_topo_erps(class_epochs, out_dir):
+    """
+    Create topographical plots showing amplitude ERPs for each channel.
+    
+    Parameters
+    ----------
+    class_epochs : dict
+        Dictionary of epoch objects for different classes.
+    out_dir : str or Path
+        Base directory to save output figures.
+    """
+    import mne
+    from pathlib import Path
+    import matplotlib.pyplot as plt
+    
+    # Create output directory if it doesn't exist
+    out_dir = Path(out_dir)
+    out_dir.mkdir(parents=True, exist_ok=True)
+    
+    # Plot for each class separately (excluding 'bad' class)
+    for class_name, epochs in class_epochs.items():
+        if class_name == 'bad':
+            continue
+            
+        # Get evoked data (average across epochs)
+        evoked = epochs.average()
+        
+        # Use plot_evoked_topo to show amplitude at each channel
+        fig = mne.viz.plot_evoked_topo(
+            evoked,
+            title=class_name,
+            show=False
+        )
+        
+        # Save figure
+        filename = f"amplitude_topomap_{class_name}.png"
+        fig_path = out_dir / filename
+        fig.savefig(fig_path, dpi=300, bbox_inches='tight')
+        plt.close(fig)
+        print(f"Saved {class_name} amplitude topomap to {fig_path}")
+
+def plot_psd_differences(class_epochs, output_dir):
+    output_dir = Path(output_dir)
+    output_dir.mkdir(parents=True, exist_ok=True)
+    
+    # Compute PSDs for each class
+    psds = {}
+    for class_name in ['inner', 'performed', 'rest']:
+        psds[class_name] = class_epochs[class_name].compute_psd(method='multitaper', fmin=0, fmax=90, 
+                                                n_jobs=1, verbose=False)
+    
+    # Hardcoded frequency bands
+    bands = {
+        'Delta': (0, 4), 
+        'Theta': (4, 8),
+        'Alpha': (8, 12), 
+        'Beta': (12, 30),
+        'Gamma': (30, 45)
+    }
+    
+    # Get frequency axis for finding band indices
+    freqs = psds['inner'].freqs
+    
+    # Plot for each band
+    for band_name, (fmin, fmax) in bands.items():
+        print(f"Processing {band_name} ({fmin}-{fmax} Hz)...")
+        
+        # Create a figure with two subplots side by side
+        fig, axes = plt.subplots(1, 2, figsize=(12, 5))
+        
+        # Get the frequency band indices
+        freq_idx = np.logical_and(freqs >= fmin, freqs <= fmax)
+        
+        # Calculate the mean power in the band for each condition
+        power_rest = np.mean(psds['rest'].get_data()[:, :, freq_idx], axis=2)
+        power_inner = np.mean(psds['inner'].get_data()[:, :, freq_idx], axis=2)
+        power_performed = np.mean(psds['performed'].get_data()[:, :, freq_idx], axis=2)
+        
+        # Average across epochs
+        power_rest_avg = np.mean(power_rest, axis=0)
+        power_inner_avg = np.mean(power_inner, axis=0)
+        power_performed_avg = np.mean(power_performed, axis=0)
+        
+        # Calculate differences in dB
+        diff_inner_rest = 10 * np.log10(power_inner_avg) - 10 * np.log10(power_rest_avg)
+        diff_performed_rest = 10 * np.log10(power_performed_avg) - 10 * np.log10(power_rest_avg)
+        
+        # Create topomap for INNER - REST
+        im, _ = mne.viz.plot_topomap(diff_inner_rest, psds['inner'].info, axes=axes[0], 
+                                     vlim=(-3, 3), cmap='RdBu_r', show=False)
+        axes[0].set_title(f'INNER - REST: {band_name}')
+        cbar = plt.colorbar(im, ax=axes[0])
+        cbar.set_label('dB')
+        
+        # Create topomap for PERFORMED - REST
+        im, _ = mne.viz.plot_topomap(diff_performed_rest, psds['performed'].info, axes=axes[1],
+                                     vlim=(-3, 3), cmap='RdBu_r', show=False)
+        axes[1].set_title(f'PERFORMED - REST: {band_name}')
+        cbar = plt.colorbar(im, ax=axes[1])
+        cbar.set_label('dB')
+        
+        # Add overall title
+        fig.suptitle(f'PSD Differences: {band_name}', fontsize=16)
+        fig.tight_layout()
+        
+        # Save the figure with hardcoded filename
+        fig.savefig(output_dir / f"psd_diff_{band_name}.png", dpi=300)
+        plt.close(fig)
+        
+    print(f"All PSD difference plots saved to {output_dir}")

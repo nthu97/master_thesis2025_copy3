@@ -164,3 +164,4 @@ tutorials/
 *.npy
 *.fif
 events.csv
+*.pth

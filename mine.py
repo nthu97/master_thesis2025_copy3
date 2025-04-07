@@ -6,17 +6,17 @@ import numpy as np
 # Import the new functions
 from split_epochs import split_epochs_into_classes, save_class_epochs, print_class_distribution
 from annotation import mark_bad_epochs
-from erp_plot import plot_erp_comparison, plot_channel_erps, plot_erp_topomaps, plot_erp_difference, plot_ersp
+from erp_plot import plot_erp_comparison, plot_channel_erps, plot_erp_topomaps, plot_erp_difference, plot_ersp, plot_topo_erps,plot_psd_differences
 
 # mne.set_config('N_JOBS', '8')
 mne.cuda.init_cuda(verbose=False)  # idk why, but its the only way that works
 
 
-subject_id = "P007"
+subject_id = "P006"
 session_id = "S001"
 task_id = "inner"
 run_id = "001"
-redo_preprocessing = True
+redo_preprocessing = False
 preprocessing_path = Path("preprocessed") / f"{subject_id}-{session_id}-{task_id}-{run_id}-epochs.fif"  # Changed to epochs
 classes_dir = Path("preprocessed") / "classes"
 figures_dir = Path("figures") / subject_id
@@ -91,7 +91,11 @@ print(f"  - Number of channels: {n_channels}")
 print(f"  - Number of timepoints: {n_times}")
 print(f"  - Expected array shape: (n_epochs, {n_channels}, {n_times})")
 print(f"  - Actual array shape: {sample_epoch.get_data().shape}")
-
+plot_topo_erps(class_epochs, figures_dir)
+plot_psd_differences(
+    class_epochs=class_epochs,
+    output_dir=str(figures_dir / "psd_diff")
+)
 import sys
 sys.exit(0)
 # Plot events and epochs
@@ -274,50 +278,3 @@ print("="*50)
 #     filename_prefix=f"psd_band_{subject_id}_{task_id}",
 #     show=False  # Set to True if you want to display figures during execution
 # )
-
-
-# # ====================
-# # ML Classification Section
-# # ====================
-# print("\n" + "="*50)
-# print("Starting ML Classification for Inner Speech vs. Rest...")
-# print("="*50)
-
-# # Create directories for classification results
-# ml_results_dir = Path("results")
-# ml_results_dir.mkdir(parents=True, exist_ok=True)
-
-# # Import the ML classification module
-# # Make sure eeg_ml_classifier.py is in the same directory as your script
-# from eeg_ml_classifier import run_inner_speech_classification
-
-# # Run the classification pipeline
-# try:
-#     # Only use the inner and rest classes for classification
-#     if 'inner' in class_epochs and 'rest' in class_epochs:
-#         classification_results = run_inner_speech_classification(
-#             class_epochs=class_epochs, 
-#             output_base_dir=str(ml_results_dir)
-#         )
-        
-#         # Print summary of results
-#         best_model = classification_results['best_model_name']
-#         accuracy = classification_results[best_model]['accuracy']
-#         roc_auc = classification_results[best_model]['roc_auc']
-        
-#         print(f"\nClassification Results Summary:")
-#         print(f"Best Model: {best_model.upper()}")
-#         print(f"Accuracy: {accuracy:.3f}")
-#         print(f"ROC AUC: {roc_auc:.3f}")
-#         print(f"\nDetailed results saved to: {ml_results_dir}")
-#     else:
-#         print("Error: Both 'inner' and 'rest' classes are required for classification.")
-#         print("Missing classes:", [c for c in ['inner', 'rest'] if c not in class_epochs])
-# except Exception as e:
-#     print(f"Error in classification pipeline: {e}")
-#     import traceback
-#     traceback.print_exc()
-
-# print("="*50)
-# print("ML classification complete!")
-# print("="*50)
