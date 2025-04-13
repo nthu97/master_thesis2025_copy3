@@ -107,3 +107,24 @@ III. Spectrogram - same as above, two ways:
 
 
 
+=============
+07.04
+
+- Check if its possible to disable the interpretation of the values further than last electrode
+
+
+IN PSD topomaps per freq band (alpha, beta, gamma, high gamma)
+
+
+1. PSD bands in time
+2. Spectrograms averaged among subjects
+[0, 0.1, 0.2, 0.3, 0.4, 0.5]
+can be taken from spectrogram (avg over band, just take a sample, no need to average over time)
+3. Add variability over subjects (plot variability of PSD on a separate topomap)
+
+4.
+ https://www.fieldtriptoolbox.org/tutorial/stats/cluster_permutation_freq/
+Goal: find clusters of channels that are significantly different in power per frequency band between the conditions (inner vs rest) and (perf vs rest) and (inner vs perf) in some specific time frame.
+
+5. Given all the above, how do you interpret the results (conclusions, papers)
+6. Think about classification
