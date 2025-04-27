@@ -116,15 +116,64 @@ III. Spectrogram - same as above, two ways:
 IN PSD topomaps per freq band (alpha, beta, gamma, high gamma)
 
 
-1. PSD bands in time
+1. PSD bands in time - still todo
 2. Spectrograms averaged among subjects
 [0, 0.1, 0.2, 0.3, 0.4, 0.5]
 can be taken from spectrogram (avg over band, just take a sample, no need to average over time)
 3. Add variability over subjects (plot variability of PSD on a separate topomap)
-
 4.
  https://www.fieldtriptoolbox.org/tutorial/stats/cluster_permutation_freq/
 Goal: find clusters of channels that are significantly different in power per frequency band between the conditions (inner vs rest) and (perf vs rest) and (inner vs perf) in some specific time frame.
+PSDs channel - wise? - basically power in frequency band.
+
+Alternative:  
+(Visually inspect some channels)
+Paired test
 
 5. Given all the above, how do you interpret the results (conclusions, papers)
 6. Think about classification
+
+
+
+
+
+
+Notes:
+F2 12-25Hz just after onset
+ CP3/CP1/C1/C3 AREA (probably varies among subjects, but its rather prominent)
+P4 
+Fz - endings?
+Is there something wrong at 40Hz? It seems like every single spectrogram has a vertical line at 40Hz, even when taking classes randomly
+thesis plan?
+
+
+
+PSD Topoplot;
+try - power.get_data() - average after making it in dB scale. - should clean up the plot from outliers
+
+Rerun with (3s) epochs
+
+
+1. Abstr, intro
+2. Methods
+. Experimental paradigms
+. 
+2. Analysis
+3. Decoding 
+4. Conclusions
+5. 
+(make figures separately for thesis text)
+
+
+tips for deep learning / ML:
+1. preprocessing differences
+2. dont necessarily work with 1kHz
+3. EEGNet
+4. papers about augmenting EEG
+
+
+Classic ML:
+1. research what should be used
+2. CSP
+3. first split into bands and do CSP per band
+4. RF Classifier
