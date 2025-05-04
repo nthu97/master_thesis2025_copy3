@@ -367,6 +367,7 @@ def main():
             r'preprocessed\classes\P007-S001-inner-001-rest.npy',
             r'preprocessed\classes\P008-S001-inner-001-rest.npy',
             r'preprocessed\classes\P009-S001-inner-001-rest.npy',
+            r'preprocessed\classes\P010-S001-inner-001-rest.npy', 
         ],
         1: [  # Class 1 (inner) paths
             r'preprocessed\classes\P003-S001-inner-001-rest.npy', # no rest in this one
@@ -380,6 +381,7 @@ def main():
             r'preprocessed\classes\P007-S001-inner-001-inner.npy',
             r'preprocessed\classes\P008-S001-inner-001-inner.npy',
             r'preprocessed\classes\P009-S001-inner-001-inner.npy',
+            r'preprocessed\classes\P010-S001-inner-001-inner.npy',
             
         ]
     }

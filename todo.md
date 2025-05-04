@@ -177,3 +177,51 @@ Classic ML:
 2. CSP
 3. first split into bands and do CSP per band
 4. RF Classifier
+
+
+
+DACB Paper:
+https://www.mdpi.com/2076-3425/14/12/1289
+DACB epilepsy
+https://www.nature.com/articles/s41598-025-90315-6
+
+BiLSTM and SqueezeNet With Transfer Learning for EEG Motor Imagery Classification: Validation With Own Dataset
+https://ieeexplore.ieee.org/document/10299624
+
+
+(EEGNet https://arxiv.org/abs/1611.08024)
+
+
+
+Big EEG datasets:
+https://isip.piconepress.com/projects/nedc/html/tuh_eeg/
+
+
+
+
+
+
+TO CHECK:
+AUGMENTATION OF TRAIN SET ONLY
+
+Do the classification with the whole 3 seconds repetitions.
+
+Do from 0.5 s to 3s with 
+- averaging
+- concatenation
+
+1. Some model with my own features
+2. CSP
+
+
+
+Put models into methodology
+
+then have chapters with results
+Results 
+   - What is the goal of the chapter?
+   - what is my training/test set?
+   - 2 scenarios (0.5s / 3s)
+
+Chose crossval for test
+    - 
