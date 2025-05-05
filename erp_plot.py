@@ -1470,3 +1470,494 @@ def plot_average_spectrogram_differences(all_subject_tfrs, output_dir):
         'avg_inner_rest': avg_inner_rest, 
         'avg_performed_rest': avg_performed_rest
     }
+
+def compute_band_psd_at_timepoints(class_epochs, bands, time_points):
+    """
+    Compute power spectral density (PSD) in specified frequency bands at specific time points.
+    
+    Parameters
+    ----------
+    class_epochs : Dict[str, mne.Epochs]
+        Dictionary of epochs for different classes (performed, inner, rest, etc.)
+    bands : Dict[str, Tuple[float, float]]
+        Dictionary of frequency bands with (min, max) values in Hz
+    time_points : List[float]
+        List of time points (in seconds) to compute PSD at
+        
+    Returns
+    -------
+    Dict
+        Dictionary with band names as keys and arrays of power values at each time point as values
+    """
+    import numpy as np
+    import mne
+    from mne.time_frequency import tfr_morlet
+    
+    # Define frequencies for TFR
+    freqs = np.logspace(np.log10(4), np.log10(100), 50)  # Include alpha, beta, gamma
+    n_cycles = freqs / 4
+    
+    # Initialize results dictionary
+    results = {}
+    for class_name in ['inner', 'performed', 'rest']:
+        if class_name not in class_epochs or len(class_epochs[class_name]) == 0:
+            print(f"Skipping {class_name} - no epochs found")
+            continue
+            
+        # Compute time-frequency representation
+        power = class_epochs[class_name].compute_tfr(
+            method="morlet",
+            freqs=freqs, 
+            n_cycles=n_cycles,
+            use_fft=True, 
+            return_itc=False, 
+            decim=2,
+            verbose=False
+        )
+        
+        # Average over epochs
+        power = power.average()
+        
+        # Extract band power at specific time points
+        times = power.times
+        time_indices = [np.abs(times - t).argmin() for t in time_points]
+        
+        # Initialize class results
+        if class_name not in results:
+            results[class_name] = {}
+        
+        # For each frequency band
+        for band_name, (fmin, fmax) in bands.items():
+            # Get frequency indices for this band
+            freq_indices = np.where((freqs >= fmin) & (freqs <= fmax))[0]
+            
+            # Initialize band results for this class
+            if band_name not in results[class_name]:
+                results[class_name][band_name] = {}
+            
+            # For each time point
+            for t_idx, time_point in zip(time_indices, time_points):
+                # Average across frequencies in band for each channel
+                # This preserves the channel dimension for topographic plotting
+                band_power = np.mean(power.data[:, freq_indices, t_idx], axis=1)
+                
+                # Store channel-wise power data for this time point
+                time_key = f"{time_point:.2f}"
+                results[class_name][band_name][time_key] = band_power
+                
+            # Also store the channel names and info for later use
+            results[class_name]['ch_names'] = power.ch_names
+            results[class_name]['info'] = power.info
+    
+    return results
+
+def plot_band_power_topomaps(subject_band_psds, bands, time_points, output_dir, class_name):
+    """
+    Plot topographical maps of band power for a single subject at specific time points.
+    
+    Parameters
+    ----------
+    subject_band_psds : Dict
+        Dictionary containing band PSDs for a subject
+    bands : Dict[str, Tuple[float, float]]
+        Dictionary of frequency bands with (min, max) values in Hz
+    time_points : List[float]
+        List of time points (in seconds) at which PSDs were computed
+    output_dir : str or Path
+        Directory to save the output plots
+    class_name : str
+        The class name to plot (e.g., 'inner', 'performed', 'rest')
+    """
+    import numpy as np
+    import matplotlib.pyplot as plt
+    import mne
+    from pathlib import Path
+    
+    output_dir = Path(output_dir)
+    output_dir.mkdir(parents=True, exist_ok=True)
+    
+    if class_name not in subject_band_psds:
+        print(f"Class {class_name} not found in subject data.")
+        return
+    
+    # Get channel info for plotting
+    if 'info' not in subject_band_psds[class_name]:
+        print(f"Channel info not found for {class_name}.")
+        return
+    
+    info = subject_band_psds[class_name]['info']
+    
+    # For each frequency band
+    for band_name in bands.keys():
+        if band_name not in subject_band_psds[class_name]:
+            print(f"Band {band_name} not found for {class_name}.")
+            continue
+        
+        # Determine the number of time points to plot
+        n_times = len(time_points)
+        
+        # Calculate figure dimensions
+        fig, axes = plt.subplots(1, n_times, figsize=(4 * n_times, 4))
+        
+        # Ensure axes is always a list
+        if n_times == 1:
+            axes = [axes]
+        
+        # Find min/max values for consistent color scaling across time points
+        vmin = float('inf')
+        vmax = float('-inf')
+        
+        for t_str in [f"{t:.2f}" for t in time_points]:
+            if t_str in subject_band_psds[class_name][band_name]:
+                power_data = subject_band_psds[class_name][band_name][t_str]
+                vmin = min(vmin, np.percentile(power_data, 5))
+                vmax = max(vmax, np.percentile(power_data, 95))
+        
+        # Plot each time point
+        for ax_idx, time_point in enumerate(time_points):
+            t_str = f"{time_point:.2f}"
+            
+            if t_str not in subject_band_psds[class_name][band_name]:
+                axes[ax_idx].text(0.5, 0.5, "No data", ha='center', va='center')
+                axes[ax_idx].set_title(f"t = {time_point:.2f}s")
+                continue
+            
+            # Get power data for this time point
+            power_data = subject_band_psds[class_name][band_name][t_str]
+            
+            # Plot topomap
+            im, _ = mne.viz.plot_topomap(
+                power_data, info, axes=axes[ax_idx],
+                vlim=(vmin, vmax), cmap='viridis',
+                show=False
+            )
+            
+            # Set title for this time point
+            axes[ax_idx].set_title(f"t = {time_point:.2f}s")
+        
+        # Add a colorbar
+        cbar_ax = fig.add_axes([0.92, 0.15, 0.02, 0.7])
+        cbar = plt.colorbar(im, cax=cbar_ax)
+        cbar.set_label('Power')
+        
+        # Set overall title
+        plt.suptitle(f"{class_name.capitalize()} - {band_name} Band Power", fontsize=14)
+        
+        # Adjust layout
+        plt.tight_layout(rect=[0, 0, 0.9, 0.95])
+        
+        # Save figure
+        fig.savefig(output_dir / f"{class_name}_{band_name.lower()}_topomaps.png", dpi=300, bbox_inches='tight')
+        plt.close(fig)
+
+def compute_average_band_psd_across_subjects(all_subject_band_psds, bands, time_points):
+    """
+    Compute average band PSDs across multiple subjects.
+    
+    Parameters
+    ----------
+    all_subject_band_psds : List[Dict]
+        List of dictionaries containing band PSDs for each subject
+    bands : Dict[str, Tuple[float, float]]
+        Dictionary of frequency bands with (min, max) values in Hz
+    time_points : List[float]
+        List of time points (in seconds) at which PSDs were computed
+        
+    Returns
+    -------
+    Dict
+        Dictionary containing the averaged band PSDs
+    """
+    import numpy as np
+    
+    if not all_subject_band_psds:
+        print("No subjects to average.")
+        return {}
+    
+    # Initialize results
+    avg_results = {}
+    count = {}
+    
+    # Determine time point strings
+    time_strs = [f"{t:.2f}" for t in time_points]
+    
+    # First, collect data for all subjects
+    for subject_idx, subject_data in enumerate(all_subject_band_psds):
+        for class_name in ['inner', 'performed', 'rest']:
+            if class_name not in subject_data:
+                continue
+                
+            if class_name not in avg_results:
+                avg_results[class_name] = {}
+                count[class_name] = {}
+                
+                # Store channel info from first subject for plotting
+                if 'info' in subject_data[class_name]:
+                    avg_results[class_name]['info'] = subject_data[class_name]['info']
+                if 'ch_names' in subject_data[class_name]:
+                    avg_results[class_name]['ch_names'] = subject_data[class_name]['ch_names']
+            
+            for band_name in bands.keys():
+                if band_name not in subject_data[class_name]:
+                    continue
+                    
+                if band_name not in avg_results[class_name]:
+                    avg_results[class_name][band_name] = {}
+                    count[class_name][band_name] = {}
+                
+                # For each time point
+                for t_str in time_strs:
+                    if t_str not in subject_data[class_name][band_name]:
+                        continue
+                        
+                    if t_str not in avg_results[class_name][band_name]:
+                        # Initialize with zeros
+                        avg_results[class_name][band_name][t_str] = np.zeros_like(
+                            subject_data[class_name][band_name][t_str]
+                        )
+                        count[class_name][band_name][t_str] = 0
+                    
+                    # Add data
+                    avg_results[class_name][band_name][t_str] += subject_data[class_name][band_name][t_str]
+                    count[class_name][band_name][t_str] += 1
+    
+    # Divide by count to get averages
+    for class_name in avg_results.keys():
+        for band_name in bands.keys():
+            if band_name in avg_results[class_name]:
+                for t_str in time_strs:
+                    if t_str in avg_results[class_name][band_name]:
+                        if count[class_name][band_name][t_str] > 0:
+                            avg_results[class_name][band_name][t_str] /= count[class_name][band_name][t_str]
+    
+    return avg_results
+
+def plot_average_band_power_topomaps(avg_band_psds, bands, time_points, output_dir):
+    """
+    Plot topographical maps of average band power across subjects.
+    
+    Parameters
+    ----------
+    avg_band_psds : Dict
+        Dictionary containing averaged band PSDs across subjects
+    bands : Dict[str, Tuple[float, float]]
+        Dictionary of frequency bands with (min, max) values in Hz
+    time_points : List[float]
+        List of time points (in seconds) at which PSDs were computed
+    output_dir : str or Path
+        Directory to save the output plots
+    """
+    import numpy as np
+    import matplotlib.pyplot as plt
+    import mne
+    from pathlib import Path
+    
+    output_dir = Path(output_dir)
+    output_dir.mkdir(parents=True, exist_ok=True)
+    
+    # Time point strings for dictionary lookups
+    time_strs = [f"{t:.2f}" for t in time_points]
+    
+    # For each frequency band
+    for band_name in bands.keys():
+        # Plot each class separately
+        for class_name in ['inner', 'performed', 'rest']:
+            if class_name not in avg_band_psds or band_name not in avg_band_psds[class_name]:
+                print(f"No data for {class_name} - {band_name}")
+                continue
+                
+            # Get channel info for plotting
+            if 'info' not in avg_band_psds[class_name]:
+                print(f"Channel info not found for {class_name}.")
+                continue
+                
+            info = avg_band_psds[class_name]['info']
+            
+            # Calculate figure dimensions
+            n_times = len(time_points)
+            fig, axes = plt.subplots(1, n_times, figsize=(4 * n_times, 4))
+            
+            # Ensure axes is always a list
+            if n_times == 1:
+                axes = [axes]
+            
+            # Find min/max values for consistent color scaling across time points
+            vmin = float('inf')
+            vmax = float('-inf')
+            
+            for t_str in time_strs:
+                if t_str in avg_band_psds[class_name][band_name]:
+                    power_data = avg_band_psds[class_name][band_name][t_str]
+                    vmin = min(vmin, np.percentile(power_data, 5))
+                    vmax = max(vmax, np.percentile(power_data, 95))
+            
+            # Plot each time point
+            for ax_idx, (time_point, t_str) in enumerate(zip(time_points, time_strs)):
+                if t_str not in avg_band_psds[class_name][band_name]:
+                    axes[ax_idx].text(0.5, 0.5, "No data", ha='center', va='center')
+                    axes[ax_idx].set_title(f"t = {time_point:.2f}s")
+                    continue
+                
+                # Get power data for this time point
+                power_data = avg_band_psds[class_name][band_name][t_str]
+                
+                # Convert to dB for better visualization
+                power_data_db = 10 * np.log10(power_data)
+                
+                # Plot topomap
+                im, _ = mne.viz.plot_topomap(
+                    power_data_db, info, axes=axes[ax_idx],
+                    vlim=(None, None), cmap='viridis',  # Auto-scale
+                    show=False
+                )
+                
+                # Set title for this time point
+                axes[ax_idx].set_title(f"t = {time_point:.2f}s")
+            
+            # Add a colorbar
+            cbar_ax = fig.add_axes([0.92, 0.15, 0.02, 0.7])
+            cbar = plt.colorbar(im, cax=cbar_ax)
+            cbar.set_label('Power (dB)')
+            
+            # Set overall title
+            plt.suptitle(f"Average {class_name.capitalize()} - {band_name} Band Power", fontsize=14)
+            
+            # Adjust layout
+            plt.tight_layout(rect=[0, 0, 0.9, 0.95])
+            
+            # Save figure
+            fig.savefig(output_dir / f"avg_{class_name}_{band_name.lower()}_topomaps.png", dpi=300, bbox_inches='tight')
+            plt.close(fig)
+            
+    print(f"Average band power topomap plots saved to {output_dir}")
+
+def plot_band_power_difference_topomaps(avg_band_psds, bands, time_points, output_dir):
+    """
+    Plot topographical maps of differences between conditions (inner - rest, performed - rest) 
+    in band power averaged across subjects.
+    
+    Parameters
+    ----------
+    avg_band_psds : Dict
+        Dictionary containing averaged band PSDs across subjects
+    bands : Dict[str, Tuple[float, float]]
+        Dictionary of frequency bands with (min, max) values in Hz
+    time_points : List[float]
+        List of time points (in seconds) at which PSDs were computed
+    output_dir : str or Path
+        Directory to save the output plots
+    """
+    import numpy as np
+    import matplotlib.pyplot as plt
+    import mne
+    from pathlib import Path
+    
+    output_dir = Path(output_dir)
+    output_dir.mkdir(parents=True, exist_ok=True)
+    
+    # Time point strings for dictionary lookups
+    time_strs = [f"{t:.2f}" for t in time_points]
+    
+    # Check if we have the necessary data
+    if 'inner' not in avg_band_psds or 'rest' not in avg_band_psds or 'performed' not in avg_band_psds:
+        print("Missing one or more conditions (inner, performed, rest)")
+        return
+    
+    # Get channel info for plotting (use inner condition)
+    if 'info' not in avg_band_psds['inner']:
+        print("Channel info not found.")
+        return
+        
+    info = avg_band_psds['inner']['info']
+    
+    # For each frequency band
+    for band_name in bands.keys():
+        if (band_name not in avg_band_psds['inner'] or 
+            band_name not in avg_band_psds['performed'] or 
+            band_name not in avg_band_psds['rest']):
+            print(f"Band {band_name} not found in one or more conditions")
+            continue
+        
+        # Create a figure with two rows (inner - rest, performed - rest)
+        n_times = len(time_points)
+        fig, axes = plt.subplots(2, n_times, figsize=(4 * n_times, 8))
+        
+        # Find min/max values for consistent color scaling
+        vmin = float('inf')
+        vmax = float('-inf')
+        
+        # Calculate differences for each time point
+        diff_data = {
+            'inner_minus_rest': {},
+            'performed_minus_rest': {}
+        }
+        
+        for t_str in time_strs:
+            if (t_str in avg_band_psds['inner'][band_name] and 
+                t_str in avg_band_psds['rest'][band_name] and
+                t_str in avg_band_psds['performed'][band_name]):
+                
+                # Calculate differences in dB
+                inner_db = 10 * np.log10(avg_band_psds['inner'][band_name][t_str])
+                rest_db = 10 * np.log10(avg_band_psds['rest'][band_name][t_str])
+                performed_db = 10 * np.log10(avg_band_psds['performed'][band_name][t_str])
+                
+                diff_data['inner_minus_rest'][t_str] = inner_db - rest_db
+                diff_data['performed_minus_rest'][t_str] = performed_db - rest_db
+                
+                # Update global min/max
+                vmin = min(vmin, 
+                          np.percentile(diff_data['inner_minus_rest'][t_str], 5),
+                          np.percentile(diff_data['performed_minus_rest'][t_str], 5))
+                vmax = max(vmax, 
+                          np.percentile(diff_data['inner_minus_rest'][t_str], 95),
+                          np.percentile(diff_data['performed_minus_rest'][t_str], 95))
+        
+        # Make the colormap symmetric around zero
+        v_abs = max(abs(vmin), abs(vmax))
+        vmin, vmax = -v_abs, v_abs
+        
+        # Plot each time point
+        for col_idx, (time_point, t_str) in enumerate(zip(time_points, time_strs)):
+            if t_str not in diff_data['inner_minus_rest'] or t_str not in diff_data['performed_minus_rest']:
+                # No data for this time point
+                axes[0, col_idx].text(0.5, 0.5, "No data", ha='center', va='center')
+                axes[1, col_idx].text(0.5, 0.5, "No data", ha='center', va='center')
+                continue
+            
+            # Plot Inner - Rest
+            im1, _ = mne.viz.plot_topomap(
+                diff_data['inner_minus_rest'][t_str], info, axes=axes[0, col_idx],
+                vlim=(vmin, vmax), cmap='RdBu_r',
+                show=False
+            )
+            
+            # Plot Performed - Rest
+            im2, _ = mne.viz.plot_topomap(
+                diff_data['performed_minus_rest'][t_str], info, axes=axes[1, col_idx],
+                vlim=(vmin, vmax), cmap='RdBu_r',
+                show=False
+            )
+            
+            # Set titles
+            axes[0, col_idx].set_title(f"t = {time_point:.2f}s")
+            if col_idx == 0:
+                axes[0, 0].set_ylabel("Inner - Rest", fontsize=12)
+                axes[1, 0].set_ylabel("Performed - Rest", fontsize=12)
+        
+        # Add a colorbar
+        cbar_ax = fig.add_axes([0.92, 0.15, 0.02, 0.7])
+        cbar = plt.colorbar(im1, cax=cbar_ax)
+        cbar.set_label('Power Difference (dB)')
+        
+        # Set overall title
+        plt.suptitle(f"{band_name} Band Power Differences", fontsize=14)
+        
+        # Adjust layout
+        plt.tight_layout(rect=[0, 0, 0.9, 0.95])
+        
+        # Save figure
+        fig.savefig(output_dir / f"{band_name.lower()}_diff_topomaps.png", dpi=300, bbox_inches='tight')
+        plt.close(fig)
+        
+    print(f"Band power difference topomap plots saved to {output_dir}")
