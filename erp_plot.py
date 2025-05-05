@@ -1470,7 +1470,6 @@ def plot_average_spectrogram_differences(all_subject_tfrs, output_dir):
         'avg_inner_rest': avg_inner_rest, 
         'avg_performed_rest': avg_performed_rest
     }
-
 def compute_band_psd_at_timepoints(class_epochs, bands, time_points):
     """
     Compute power spectral density (PSD) in specified frequency bands at specific time points.
@@ -1653,6 +1652,7 @@ def plot_band_power_topomaps(subject_band_psds, bands, time_points, output_dir, 
 def compute_average_band_psd_across_subjects(all_subject_band_psds, bands, time_points):
     """
     Compute average band PSDs across multiple subjects.
+    First converts each subject's power data to dB, then averages dB values.
     
     Parameters
     ----------
@@ -1666,7 +1666,7 @@ def compute_average_band_psd_across_subjects(all_subject_band_psds, bands, time_
     Returns
     -------
     Dict
-        Dictionary containing the averaged band PSDs
+        Dictionary containing the averaged band PSDs (in dB)
     """
     import numpy as np
     
@@ -1681,7 +1681,7 @@ def compute_average_band_psd_across_subjects(all_subject_band_psds, bands, time_
     # Determine time point strings
     time_strs = [f"{t:.2f}" for t in time_points]
     
-    # First, collect data for all subjects
+    # First, collect data for all subjects (converting to dB first)
     for subject_idx, subject_data in enumerate(all_subject_band_psds):
         for class_name in ['inner', 'performed', 'rest']:
             if class_name not in subject_data:
@@ -1717,11 +1717,14 @@ def compute_average_band_psd_across_subjects(all_subject_band_psds, bands, time_
                         )
                         count[class_name][band_name][t_str] = 0
                     
-                    # Add data
-                    avg_results[class_name][band_name][t_str] += subject_data[class_name][band_name][t_str]
+                    # Convert to dB before adding
+                    power_db = 10 * np.log10(subject_data[class_name][band_name][t_str])
+                    
+                    # Add data in dB
+                    avg_results[class_name][band_name][t_str] += power_db
                     count[class_name][band_name][t_str] += 1
     
-    # Divide by count to get averages
+    # Divide by count to get averages (already in dB)
     for class_name in avg_results.keys():
         for band_name in bands.keys():
             if band_name in avg_results[class_name]:
@@ -1739,7 +1742,7 @@ def plot_average_band_power_topomaps(avg_band_psds, bands, time_points, output_d
     Parameters
     ----------
     avg_band_psds : Dict
-        Dictionary containing averaged band PSDs across subjects
+        Dictionary containing averaged band PSDs across subjects (already in dB)
     bands : Dict[str, Tuple[float, float]]
         Dictionary of frequency bands with (min, max) values in Hz
     time_points : List[float]
@@ -1787,7 +1790,7 @@ def plot_average_band_power_topomaps(avg_band_psds, bands, time_points, output_d
             
             for t_str in time_strs:
                 if t_str in avg_band_psds[class_name][band_name]:
-                    power_data = avg_band_psds[class_name][band_name][t_str]
+                    power_data = avg_band_psds[class_name][band_name][t_str]  # Already in dB
                     vmin = min(vmin, np.percentile(power_data, 5))
                     vmax = max(vmax, np.percentile(power_data, 95))
             
@@ -1798,16 +1801,13 @@ def plot_average_band_power_topomaps(avg_band_psds, bands, time_points, output_d
                     axes[ax_idx].set_title(f"t = {time_point:.2f}s")
                     continue
                 
-                # Get power data for this time point
+                # Get power data for this time point (already in dB)
                 power_data = avg_band_psds[class_name][band_name][t_str]
-                
-                # Convert to dB for better visualization
-                power_data_db = 10 * np.log10(power_data)
                 
                 # Plot topomap
                 im, _ = mne.viz.plot_topomap(
-                    power_data_db, info, axes=axes[ax_idx],
-                    vlim=(None, None), cmap='viridis',  # Auto-scale
+                    power_data, info, axes=axes[ax_idx],
+                    vlim=(vmin, vmax), cmap='viridis',  # Use consistent scaling
                     show=False
                 )
                 
