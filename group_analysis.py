@@ -808,7 +808,7 @@ def run_individual_analyses(all_subjects_data):
                     class_epochs=class_epochs,
                     channels=motor_areas,
                     rest_as_baseline=False,
-                    freqs=np.logspace(np.log10(4), np.log10(40), 20),
+                    freqs=None,
                     decibel=True,
                     title=f"ERSP Analysis - Subject {subject_id} - {task_id.capitalize()} Task",
                     output_dir=str(subject_fig_dir),

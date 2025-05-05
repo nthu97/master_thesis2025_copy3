@@ -686,7 +686,7 @@ def plot_time_frequency(class_epochs: Dict[str, mne.Epochs],
     return fig
 def plot_ersp(class_epochs: Dict[str, mne.Epochs],
              freqs: np.ndarray = None,
-             n_cycles: Union[int, List[int]] = None,
+             n_cycles: Union[int, List[int], np.ndarray] = None,
              baseline: Tuple[Optional[float], Optional[float]] = (-0.5, 0),
              rest_as_baseline: bool = False,
              decibel: bool = True,
@@ -704,11 +704,13 @@ def plot_ersp(class_epochs: Dict[str, mne.Epochs],
     class_epochs : Dict[str, mne.Epochs]
         Dictionary of epochs for different classes
     freqs : np.ndarray, optional
-        Frequencies of interest, if None uses default range (4-40 Hz)
-    n_cycles : Union[int, List[int]], optional
+        Frequencies of interest, if None uses default range (8-100 Hz)
+    n_cycles : Union[int, List[int], np.ndarray], optional
         Number of cycles for Morlet wavelet transform
     baseline : Tuple[Optional[float], Optional[float]], optional
         Baseline period to use for normalization (start, end) in seconds
+    rest_as_baseline : bool, optional
+        Whether to use rest condition as baseline instead of time-based baseline
     decibel : bool, optional
         Whether to convert power to decibels
     channels : List[str], optional
@@ -738,24 +740,23 @@ def plot_ersp(class_epochs: Dict[str, mne.Epochs],
     # Calculate the length of epochs in seconds
     epoch_length = len(sample_epoch.times) / sample_epoch.info['sfreq']
     
-    # Set default frequencies if not provided - adjusted to ensure wavelets fit in epoch
+    # Set default frequencies if not provided - adjusted for better TF resolution
     if freqs is None:
-        # Start from a higher minimum frequency to avoid wavelets being too long
-        # Use fewer frequencies to reduce computation time
-        freqs = np.logspace(np.log10(6), np.log10(40), 15)  # 6-40 Hz log-spaced, fewer frequencies
+        # Use logarithmically spaced frequencies from 8 to 100 Hz
+        # Starting from 8Hz to avoid wavelet length issues with low frequencies
+        freqs = np.logspace(np.log10(8), np.log10(100), 30)
     
-    # Set default n_cycles if not provided - adjusted to ensure wavelets aren't too long
+    # Set default n_cycles if not provided - using frequency-dependent approach
     if n_cycles is None:
-        # Calculate max cycle allowed based on epoch length and lowest frequency
-        min_freq = np.min(freqs)
-        # A wavelet with n cycles at frequency f needs approximately n/f seconds
-        # We want this to be less than the epoch length
-        max_allowed_cycles = min_freq * epoch_length * 0.7  # Using 70% of epoch length to be safe
+        # Use fewer cycles for lower frequencies (freqs/4) for better time-frequency tradeoff
+        n_cycles = freqs / 4
         
-        # Use frequency-dependent cycles but limit them to ensure they're not too long
-        n_cycles = np.minimum(freqs / 2, np.ones_like(freqs) * max_allowed_cycles)
-        # Ensure we have at least 3 cycles for all frequencies to maintain reasonable frequency specificity
-        n_cycles = np.maximum(n_cycles, 3)
+        # Make sure we don't exceed what can fit in our epoch
+        max_allowed_cycles = freqs * epoch_length * 0.5  # Using 50% of epoch length to be safe
+        n_cycles = np.minimum(n_cycles, max_allowed_cycles)
+        
+        # Ensure we have at least 2 cycles for all frequencies
+        n_cycles = np.maximum(n_cycles, 2)
     
     # Set default channels if not provided
     if channels is None:
@@ -775,14 +776,6 @@ def plot_ersp(class_epochs: Dict[str, mne.Epochs],
         print("Warning: rest_as_baseline=True but 'rest' condition not found. Using time-based baseline instead.")
         rest_as_baseline = False
     
-    # Colors for different classes
-    colors = {
-        'performed': 'blue',
-        'inner': 'red',
-        'rest': 'green',
-        'bad': 'gray'
-    }
-    
     # Compute time-frequency representations
     tfrs = {}
     for class_name, epochs in class_epochs.items():
@@ -795,19 +788,28 @@ def plot_ersp(class_epochs: Dict[str, mne.Epochs],
             if not ch_indices:
                 print(f"Warning: None of the specified channels found in {class_name}.")
                 continue
-                
-            # Skip rest class calculation if it will only be used as baseline
-            if rest_as_baseline and class_name == 'rest' and len(class_epochs) > 1:
-                print(f"Computing rest condition as baseline reference...")
             
             try:
-                # Calculate power with Morlet wavelets
-                # Use smaller decim to reduce memory usage and potentially avoid errors
-                # Added error handling to catch and report issues
-                power = mne.time_frequency.tfr_morlet(
-                    epochs, freqs=freqs, n_cycles=n_cycles, 
-                    return_itc=False, average=True, decim=4
-                )
+                # Use newer compute_tfr API when available
+                try:
+                    # Try the newer API first (MNE 1.0+)
+                    power = epochs.compute_tfr(
+                        method="morlet",
+                        freqs=freqs, 
+                        n_cycles=n_cycles,
+                        use_fft=True, 
+                        return_itc=False, 
+                        decim=3,
+                        average=True,
+                        picks=[epochs.ch_names.index(ch) for ch in channels if ch in epochs.ch_names]
+                    )
+                except AttributeError:
+                    # Fall back to older API
+                    power = mne.time_frequency.tfr_morlet(
+                        epochs, freqs=freqs, n_cycles=n_cycles, 
+                        return_itc=False, average=True, decim=3,
+                        picks=[epochs.ch_names.index(ch) for ch in channels if ch in epochs.ch_names]
+                    )
                 
                 # Apply time-based baseline correction if not using rest as baseline
                 if not rest_as_baseline:
@@ -1298,6 +1300,13 @@ def plot_time_specific_spectrogram_differences(class_epochs, output_dir):
         plt.close(fig)
     
     print(f"Time-specific spectrogram difference plots saved to {output_dir}")
+    
+    # Return the difference TFRs
+    return {
+        'inner_rest': diff_inner_tfr,
+        'performed_rest': diff_performed_tfr,
+        'original': tfrs  # Also return the original TFRs in case they're needed
+    }
 
 
 # Version B: Time-averaged baseline subtraction
@@ -1384,3 +1393,80 @@ def plot_time_averaged_spectrogram_differences(class_epochs, output_dir):
         plt.close(fig)
     
     print(f"Time-averaged spectrogram difference plots saved to {output_dir}")
+
+
+
+def plot_average_spectrogram_differences(all_subject_tfrs, output_dir):
+    """
+    Plot the average of time-specific spectrogram differences across subjects.
+    
+    Parameters
+    ----------
+    all_subject_tfrs : list
+        List of dictionaries containing TFR objects for each subject.
+    output_dir : str or Path
+        Directory to save the output plots.
+    """
+    output_dir = Path(output_dir)
+    output_dir.mkdir(parents=True, exist_ok=True)
+    
+    if not all_subject_tfrs:
+        print("No subjects to average.")
+        return
+    
+    # Initialize with the first subject's data
+    avg_inner_rest = all_subject_tfrs[0]['inner_rest'].copy()
+    avg_performed_rest = all_subject_tfrs[0]['performed_rest'].copy()
+    
+    # Set data to zero for accumulation
+    avg_inner_rest.data = np.zeros_like(avg_inner_rest.data)
+    avg_performed_rest.data = np.zeros_like(avg_performed_rest.data)
+    
+    # Accumulate data from all subjects
+    for subject_tfrs in all_subject_tfrs:
+        avg_inner_rest.data += subject_tfrs['inner_rest'].data
+        avg_performed_rest.data += subject_tfrs['performed_rest'].data
+    
+    # Divide by number of subjects to get average
+    n_subjects = len(all_subject_tfrs)
+    avg_inner_rest.data /= n_subjects
+    avg_performed_rest.data /= n_subjects
+    
+    # Plot average spectrograms for selected channels
+    channels = avg_inner_rest.ch_names[:-1]  # Using same channel selection
+    for ch in channels:
+        fig, axes = plt.subplots(1, 2, figsize=(14, 6))
+        
+        # Average Inner - Rest
+        avg_inner_rest.plot([ch], baseline=None, mode='mean', 
+                           title=f'AVG INNER - REST: {ch}',
+                           vmin=-3, vmax=3, cmap='RdBu_r', axes=axes[0], show=False)
+        
+        # Average Performed - Rest
+        avg_performed_rest.plot([ch], baseline=None, mode='mean', 
+                               title=f'AVG PERFORMED - REST: {ch}',
+                               vmin=-3, vmax=3, cmap='RdBu_r', axes=axes[1], show=False)
+        
+        # Add descriptive text
+        axes[0].text(0.5, -0.1, f"INNER - REST (avg across {n_subjects} subjects)", 
+                    ha='center', va='center', transform=axes[0].transAxes, 
+                    fontsize=12, fontweight='bold')
+        
+        axes[1].text(0.5, -0.1, f"PERFORMED - REST (avg across {n_subjects} subjects)", 
+                    ha='center', va='center', transform=axes[1].transAxes, 
+                    fontsize=12, fontweight='bold')
+        
+        fig.suptitle(f'Average Spectrogram Differences: {ch}', fontsize=16)
+        fig.tight_layout()
+        fig.subplots_adjust(bottom=0.15)
+        
+        # Save figure
+        fig.savefig(output_dir / f"average_spectrogram_diff_{ch}.png", dpi=300)
+        plt.close(fig)
+    
+    print(f"Average spectrogram difference plots saved to {output_dir}")
+    
+    return {
+        'avg_inner_rest': avg_inner_rest, 
+        'avg_performed_rest': avg_performed_rest
+    }

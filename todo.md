@@ -224,4 +224,11 @@ Results
    - 2 scenarios (0.5s / 3s)
 
 Chose crossval for test
-    - 
+ - 
+
+
+
+
+Decoding Covert Speech from EEG Using a Functional Areas Spatio-Temporal Transformer
+
+https://arxiv.org/html/2504.03762v1

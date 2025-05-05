@@ -6,107 +6,136 @@ import numpy as np
 # Import the new functions
 from split_epochs import split_epochs_into_classes, save_class_epochs, print_class_distribution
 from annotation import mark_bad_epochs
-from erp_plot import plot_erp_comparison, plot_channel_erps, plot_erp_topomaps, plot_erp_difference, plot_ersp, plot_topo_erps,plot_psd_differences, plot_time_specific_spectrogram_differences, plot_time_averaged_spectrogram_differences
+from erp_plot import plot_erp_comparison, plot_channel_erps, plot_erp_topomaps, plot_erp_difference, plot_ersp, plot_topo_erps, plot_psd_differences, plot_time_specific_spectrogram_differences, plot_time_averaged_spectrogram_differences, plot_average_spectrogram_differences
 
 # mne.set_config('N_JOBS', '8')
 mne.cuda.init_cuda(verbose=False)  # idk why, but its the only way that works
 
-
-subject_id = "P010"
+# Define a list of subjects to process
+subjects = ["P002", "P005", "P006", "P007", "P008", "P009"]
 session_id = "S001"
 task_id = "inner"
 run_id = "001"
 redo_preprocessing = False
-preprocessing_path = Path("preprocessed") / f"{subject_id}-{session_id}-{task_id}-{run_id}-epochs.fif"  # Changed to epochs
-classes_dir = Path("preprocessed") / "classes"
-figures_dir = Path("figures") / subject_id
-figures_dir.mkdir(parents=True, exist_ok=True)
 
+# Global variable to store TFRs for each subject
+all_subject_tfrs = []
 
-if redo_preprocessing or not preprocessing_path.exists():
-    eeg_stream, event_stream, eye_stream = read_streams(subject_id, session_id, task_id, run_id)
+# Main group figures directory
+group_figures_dir = Path("figures") / "group_analysis"
+group_figures_dir.mkdir(parents=True, exist_ok=True)
 
-    raw_eeg = create_raw_eeg(eeg_stream)
-    events = create_events(eeg_stream, event_stream)
-    events_filtered = filter_events(events)
+# Process each subject
+for subject_id in subjects:
+    print(f"\n{'='*50}")
+    print(f"Processing subject: {subject_id}")
+    print(f"{'='*50}")
     
-    # Save events as csv
-    np.savetxt("events.csv", events, delimiter=",", fmt='%d')
+    preprocessing_path = Path("preprocessed") / f"{subject_id}-{session_id}-{task_id}-{run_id}-epochs.fif"
+    classes_dir = Path("preprocessed") / "classes"
+    figures_dir = Path("figures") / subject_id
+    figures_dir.mkdir(parents=True, exist_ok=True)
     
-    # Preprocessing now returns both the raw and epoched data
-    raw_eeg, epochs = preprocess_data(raw_eeg, events_filtered)
+    if redo_preprocessing or not preprocessing_path.exists():
+        eeg_stream, event_stream, eye_stream = read_streams(subject_id, session_id, task_id, run_id)
+
+        raw_eeg = create_raw_eeg(eeg_stream)
+        events = create_events(eeg_stream, event_stream)
+        events_filtered = filter_events(events)
+        
+        # Save events as csv
+        np.savetxt(f"events_{subject_id}.csv", events, delimiter=",", fmt='%d')
+        
+        # Preprocessing now returns both the raw and epoched data
+        raw_eeg, epochs = preprocess_data(raw_eeg, events_filtered)
+        
+        # Save the preprocessed epoched data instead of raw
+        epochs.save(preprocessing_path, overwrite=True)
+    else:
+        eeg_stream, event_stream, _ = read_streams(subject_id, session_id, task_id, run_id)
+        events = create_events(eeg_stream, event_stream)
+        events_filtered = filter_events(events)
+        
+        # Load the preprocessed epoched data
+        epochs = mne.read_epochs(preprocessing_path, preload=True)
     
-    # Save the preprocessed epoched data instead of raw
-    epochs.save(preprocessing_path, overwrite=True)
-else:
-    eeg_stream, event_stream, _ = read_streams(subject_id, session_id, task_id, run_id)
-    events = create_events(eeg_stream, event_stream)
-    events_filtered = filter_events(events)
+    # Drop bad epochs
+    epochs.drop_bad()
+    print(f"Total number of epochs: {len(epochs)}")
     
-    # Load the preprocessed epoched data
-    epochs = mne.read_epochs(preprocessing_path, preload=True)
+    bad_epoch_indices = mark_bad_epochs(epochs, subject_id, session_id, task_id, run_id)
+    
+    classes_indices = parse_speech_log(subject_id, session_id, task_id, run_id)
+    class_selections = dict()
+    for class_name, indices in classes_indices.items():
+        bad_indices = []
+        selection = []
+        for idx in indices:
+            if idx in bad_epoch_indices:
+                bad_indices.append(idx)
+            else:
+                selection.append(idx)
+        class_selections[class_name] = selection
+    else:
+        class_selections["bad"] = bad_epoch_indices
+    
+    # Split epochs into classes
+    class_epochs, epoch_labels = split_epochs_into_classes(epochs, class_selections)
+    
+    # Print summary of the classes
+    for class_name, class_epoch in class_epochs.items():
+        print(f"Class '{class_name}': {len(class_epoch)} epochs")
+    
+    # Print the class distribution
+    print_class_distribution(epoch_labels, class_selections)
+    
+    # Save class epochs to separate files
+    file_paths = save_class_epochs(class_epochs, classes_dir, subject_id, session_id, task_id, run_id)
+    
+    # Print information about channel and time dimensions
+    sample_epoch = next(iter(class_epochs.values()))
+    n_channels = len(sample_epoch.ch_names)
+    n_times = sample_epoch.get_data().shape[2]
+    print(f"\nEEG data information:")
+    print(f"  - Number of channels: {n_channels}")
+    print(f"  - Number of timepoints: {n_times}")
+    print(f"  - Expected array shape: (n_epochs, {n_channels}, {n_times})")
+    print(f"  - Actual array shape: {sample_epoch.get_data().shape}")
+    
+    # plot_topo_erps(class_epochs, figures_dir)
+    # plot_psd_differences(
+    #     class_epochs=class_epochs,
+    #     output_dir=str(figures_dir / "psd_diff")
+    # )
+    
+    print("\nGenerating time-specific spectrogram difference plots...")
+    # Store the TFRs for this subject
+    subject_tfrs = plot_time_specific_spectrogram_differences(
+        class_epochs=class_epochs,
+        output_dir=str(figures_dir / "spec_diff"),
+    )
+    
+    # Add to our global list
+    all_subject_tfrs.append(subject_tfrs)
+    
+    print("\nGenerating time-averaged spectrogram difference plots...")
+    plot_time_averaged_spectrogram_differences(
+        class_epochs=class_epochs,
+        output_dir=str(figures_dir / "spec_avg_diff"),
+    )
 
-# No need to create epochs again since we already have them from preprocess_data
-# epochs = mne.Epochs(raw_eeg, events_filtered, event_id=99, tmin=-3.5, tmax=0, baseline=(None, None))
+# After processing all subjects, generate average plots
+if all_subject_tfrs:
+    print(f"\n{'='*50}")
+    print(f"Generating average spectrograms across {len(all_subject_tfrs)} subjects")
+    print(f"{'='*50}")
+    
+    avg_tfrs = plot_average_spectrogram_differences(
+        all_subject_tfrs,
+        output_dir=str(group_figures_dir / "avg_spec_diff")
+    )
 
-# Drop bad epochs - this might be redundant now that we're handling bad channels per epoch
-epochs.drop_bad()
-print(f"Total number of epochs: {len(epochs)}")
-
-bad_epoch_indices = mark_bad_epochs(epochs, subject_id, session_id, task_id, run_id)
-
-classes_indices = parse_speech_log(subject_id, session_id, task_id, run_id)
-class_selections = dict()
-for class_name, indices in classes_indices.items():
-    bad_indices = []
-    selection = []
-    for idx in indices:
-        if idx in bad_epoch_indices:
-            bad_indices.append(idx)
-        else:
-            selection.append(idx)
-    class_selections[class_name] = selection
-else:
-    class_selections["bad"] = bad_epoch_indices
-
-# Split epochs into classes
-class_epochs, epoch_labels = split_epochs_into_classes(epochs, class_selections)
-
-# Print summary of the classes
-for class_name, class_epoch in class_epochs.items():
-    print(f"Class '{class_name}': {len(class_epoch)} epochs")
-
-# Print the class distribution
-print_class_distribution(epoch_labels, class_selections)
-
-# Save class epochs to separate files
-file_paths = save_class_epochs(class_epochs, classes_dir, subject_id, session_id, task_id, run_id)
-
-# Print information about channel and time dimensions
-sample_epoch = next(iter(class_epochs.values()))
-n_channels = len(sample_epoch.ch_names)
-n_times = sample_epoch.get_data().shape[2]
-print(f"\nEEG data information:")
-print(f"  - Number of channels: {n_channels}")
-print(f"  - Number of timepoints: {n_times}")
-print(f"  - Expected array shape: (n_epochs, {n_channels}, {n_times})")
-print(f"  - Actual array shape: {sample_epoch.get_data().shape}")
-plot_topo_erps(class_epochs, figures_dir)
-plot_psd_differences(
-    class_epochs=class_epochs,
-    output_dir=str(figures_dir / "psd_diff")
-)
-print("\nGenerating time-specific spectrogram difference plots...")
-plot_time_specific_spectrogram_differences(
-    class_epochs=class_epochs,
-    output_dir=str(figures_dir / "spec_diff"),
-)
-
-print("\nGenerating time-averaged spectrogram difference plots...")
-plot_time_averaged_spectrogram_differences(
-    class_epochs=class_epochs,
-    output_dir=str(figures_dir / "spec_avg_diff"),
-)
+print("\nAnalysis complete for all subjects!")
 import sys
 sys.exit(0)
 # Plot events and epochs
@@ -250,42 +279,3 @@ plot_ersp(
 
 print(f"\nAll ERP and ERSP plots have been saved to {figures_dir}")
 print("="*50)
-print("EEG analysis complete!")
-print("="*50)
-
-# # Add this to your imports section at the top of your main script
-# from erp_plot import plot_band_psd  # Import the new function
-
-# # Add this section after your existing ERP analysis code
-# # ====================
-# # PSD Band Analysis Section
-# # ====================
-# print("\n" + "="*50)
-# print("Starting PSD band analysis...")
-# print("="*50)
-
-# # Create a directory for PSD figures
-# psd_figures_dir = Path("figures") / "psd"
-# psd_figures_dir.mkdir(parents=True, exist_ok=True)
-
-# # Define frequency bands of interest
-# frequency_bands = {
-#     'Delta (0-4 Hz)': (0, 4), 
-#     'Theta (4-8 Hz)': (4, 8),
-#     'Alpha (8-12 Hz)': (8, 12), 
-#     'Beta (12-30 Hz)': (12, 30),
-#     'Gamma (30-45 Hz)': (30, 45),
-#     'High Gamma (45-90 Hz)': (45, 90)
-# }
-
-# # Plot PSD analysis for different bands and classes
-# print("\nGenerating PSD band analysis plots...")
-# psd_figures = plot_band_psd(
-#     class_epochs=class_epochs,
-#     bands=frequency_bands,
-#     normalize=True,
-#     title=f"PSD Band Analysis - Subject {subject_id} - {task_id.capitalize()} Task",
-#     output_dir=str(psd_figures_dir),
-#     filename_prefix=f"psd_band_{subject_id}_{task_id}",
-#     show=False  # Set to True if you want to display figures during execution
-# )

@@ -175,8 +175,8 @@ def predict_eeg(model_path, data_path, device='cuda'):
 
 if __name__ == "__main__":
     # Example usage
-    MODEL_PATH = "best_model.pth"  # Path to your saved model
-    DATA_PATH = r"C:\Users\bartek\GitHub\master_thesis\preprocessed\classes\P007-S001-inner-001-rest.npy"  # Path to your new EEG data
+    MODEL_PATH = "best_model(81.89%).pth"  # Path to your saved model
+    DATA_PATH = r"C:\Users\bartek\GitHub\master_thesis\preprocessed\classes\P008-S001-inner-001-inner.npy"  # Path to your new EEG data
     
     predictions, probabilities = predict_eeg(MODEL_PATH, DATA_PATH)
     
