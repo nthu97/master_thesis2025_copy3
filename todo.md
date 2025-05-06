@@ -232,3 +232,28 @@ Chose crossval for test
 Decoding Covert Speech from EEG Using a Functional Areas Spatio-Temporal Transformer
 
 https://arxiv.org/html/2504.03762v1
+
+
+
+
+===============================================
+1. Why are differences between perf v. inner speech but not too many in inner v. rest
+
+2. Perm test guess: CP region 
+
+
+3. Add more rest periods
+
+4. Describe differences (they are there, but there is no theoretical framework to explain it) but its related to task
+
+do:
+
+a. perm test per freq band - easier to interpret + visually find differences between subjects
+b. perm test on a spectrogram.
+
+
+
+1. 3s trials instead of 0.5s
+2. add the additional rest period when looking 
+3. perm test
+
