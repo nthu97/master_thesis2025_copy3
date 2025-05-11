@@ -51,7 +51,9 @@ def mark_bad_epochs(epochs, subject_id=None, session_id=None, task_id=None, run_
     
     # Get indices of epochs marked as bad
     bad_indices = [i for i, e in enumerate(epochs.drop_log) if e]
-    
+    if not bad_indices:
+        print("No epochs marked as bad.")
+        return []
     # Ensure output directory exists
     output_file.parent.mkdir(exist_ok=True, parents=True)
     

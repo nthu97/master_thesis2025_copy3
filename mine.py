@@ -43,10 +43,11 @@ for subject_id in subjects:
     print(f"Processing subject: {subject_id}")
     print(f"{'='*50}")
     
-    preprocessing_path = Path("preprocessed") / f"{subject_id}-{session_id}-{task_id}-{run_id}-epochs.fif"
-    classes_dir = Path("preprocessed") / "classes"
+    preprocessing_path = Path("preprocessed_3s") / f"{subject_id}-{session_id}-{task_id}-{run_id}-epochs.fif"
+    classes_dir = Path("preprocessed_3s") / "classes"
     figures_dir = Path("figures") / subject_id
     figures_dir.mkdir(parents=True, exist_ok=True)
+    classes_dir.mkdir(parents=True, exist_ok=True)
     
     if redo_preprocessing or not preprocessing_path.exists():
         eeg_stream, event_stream, eye_stream = read_streams(subject_id, session_id, task_id, run_id)
@@ -54,10 +55,7 @@ for subject_id in subjects:
         raw_eeg = create_raw_eeg(eeg_stream)
         events = create_events(eeg_stream, event_stream)
         events_filtered = filter_events(events)
-        
-        # Save events as csv
         np.savetxt(f"events_{subject_id}.csv", events, delimiter=",", fmt='%d')
-        
         # Preprocessing now returns both the raw and epoched data
         raw_eeg, epochs = preprocess_data(raw_eeg, events_filtered)
         
@@ -114,27 +112,27 @@ for subject_id in subjects:
     print(f"  - Expected array shape: (n_epochs, {n_channels}, {n_times})")
     print(f"  - Actual array shape: {sample_epoch.get_data().shape}")
     
-    # plot_topo_erps(class_epochs, figures_dir)
-    # plot_psd_differences(
-    #     class_epochs=class_epochs,
-    #     output_dir=str(figures_dir / "psd_diff")
-    # )
+    plot_topo_erps(class_epochs, figures_dir)
+    plot_psd_differences(
+        class_epochs=class_epochs,
+        output_dir=str(figures_dir / "psd_diff")
+    )
     
-    # print("\nGenerating time-specific spectrogram difference plots...")
-    # # Store the TFRs for this subject
-    # subject_tfrs = plot_time_specific_spectrogram_differences(
-    #     class_epochs=class_epochs,
-    #     output_dir=str(figures_dir / "spec_diff"),
-    # )
+    print("\nGenerating time-specific spectrogram difference plots...")
+    # Store the TFRs for this subject
+    subject_tfrs = plot_time_specific_spectrogram_differences(
+        class_epochs=class_epochs,
+        output_dir=str(figures_dir / "spec_diff"),
+    )
     
-    # # Add to our global list
-    # all_subject_tfrs.append(subject_tfrs)
+    # Add to our global list
+    all_subject_tfrs.append(subject_tfrs)
     
-    # print("\nGenerating time-averaged spectrogram difference plots...")
-    # plot_time_averaged_spectrogram_differences(
-    #     class_epochs=class_epochs,
-    #     output_dir=str(figures_dir / "spec_avg_diff"),
-    # )
+    print("\nGenerating time-averaged spectrogram difference plots...")
+    plot_time_averaged_spectrogram_differences(
+        class_epochs=class_epochs,
+        output_dir=str(figures_dir / "spec_avg_diff"),
+    )
     
     # NEW: Compute frequency band PSDs at specific time points
     print("\nComputing frequency band PSDs at specific time points...")

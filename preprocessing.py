@@ -165,6 +165,8 @@ def filter_events(events_array):
     Returns:
         numpy.ndarray: Filtered events array with modified event types
     """
+    return events_array[events_array[:, 2] == 99]
+
     # Make a copy to avoid modifying the original array
     events_copy = events_array.copy()
     
@@ -174,7 +176,6 @@ def filter_events(events_array):
     
     # Find indices of termination events (type 99)
     termination_indices = np.where(events_copy[:, 2] == 99)[0]
-    
     # Initialize array to store indices of events to keep
     keep_indices = []
     
@@ -217,7 +218,7 @@ def preprocess_data(raw_eeg, events_filtered):
     raw_eeg = ica_removal(raw_eeg)
 
     
-    epochs = mne.Epochs(raw_eeg, events_filtered, event_id=200, tmin=0, tmax=0.5, 
+    epochs = mne.Epochs(raw_eeg, events_filtered, event_id=99, tmin=-3.5, tmax=0.0, 
                         baseline=None, preload=True)
     
     # Detect bad channels per epoch

@@ -134,11 +134,11 @@ def parse_speech_log(subj_id, sess_id, task_id, run_id):
             
         # Determine the type of speech and append the block of indices
         if 'inner_speech_session' in line:
-            inner_speech_indices.extend(indices_block)
+            inner_speech_indices.append(current_index)
         elif 'performed_speech_session' in line:
-            performed_speech_indices.extend(indices_block)
+            performed_speech_indices.append(current_index)
         elif 'rest_session' in line:
-            rest_indices.extend(indices_block)
+            rest_indices.append(current_index)
             
         current_index += 1
     

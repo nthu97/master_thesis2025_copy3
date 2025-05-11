@@ -29,7 +29,8 @@ def split_epochs_into_classes(epochs, class_selections):
     for class_idx, (class_name, indices) in enumerate(class_selections.items()):
         if not indices:  # Skip empty classes
             continue
-            
+        print(f"Setting class '{class_name}' with {len(indices)} epochs")
+        print(f"  - Indices: {indices}")        
         # Create a new Epochs object for this class
         class_epochs[class_name] = epochs[indices]
         
