@@ -8,7 +8,7 @@ from split_epochs import split_epochs_into_classes, save_class_epochs, print_cla
 from annotation import mark_bad_epochs
 from erp_plot import plot_erp_comparison, plot_channel_erps, plot_erp_topomaps, plot_erp_difference, plot_ersp, plot_topo_erps, plot_psd_differences, plot_time_specific_spectrogram_differences, plot_time_averaged_spectrogram_differences, plot_average_spectrogram_differences
 # Import the new band PSD functions
-from erp_plot import compute_band_psd_at_timepoints, compute_average_band_psd_across_subjects, plot_average_band_power_topomaps, plot_band_power_difference_topomaps
+from erp_plot import compute_band_psd_at_timepoints, compute_average_band_psd_across_subjects, plot_average_band_power_topomaps, plot_band_power_difference_topomaps, permutation_cluster_test_psd, permutation_cluster_test_psd_time
 # mne.set_config('N_JOBS', '8')
 mne.cuda.init_cuda(verbose=False)  # idk why, but its the only way that works
 
@@ -112,38 +112,45 @@ for subject_id in subjects:
     print(f"  - Expected array shape: (n_epochs, {n_channels}, {n_times})")
     print(f"  - Actual array shape: {sample_epoch.get_data().shape}")
     
-    plot_topo_erps(class_epochs, figures_dir)
-    plot_psd_differences(
-        class_epochs=class_epochs,
-        output_dir=str(figures_dir / "psd_diff")
-    )
+    # permutation cluster test for band power differences
+    # permutation_cluster_test_psd(
+    #     class_epochs=class_epochs,
+    #     output_dir=str(figures_dir / "permutation_cluster_test")
+    # )
+    time_results = permutation_cluster_test_psd_time(class_epochs, str(figures_dir / "permutation_cluster_test"))
+
+    # plot_topo_erps(class_epochs, figures_dir)
+    # plot_psd_differences(
+    #     class_epochs=class_epochs,
+    #     output_dir=str(figures_dir / "psd_diff")
+    # )
     
-    print("\nGenerating time-specific spectrogram difference plots...")
-    # Store the TFRs for this subject
-    subject_tfrs = plot_time_specific_spectrogram_differences(
-        class_epochs=class_epochs,
-        output_dir=str(figures_dir / "spec_diff"),
-    )
+    # print("\nGenerating time-specific spectrogram difference plots...")
+    # # Store the TFRs for this subject
+    # subject_tfrs = plot_time_specific_spectrogram_differences(
+    #     class_epochs=class_epochs,
+    #     output_dir=str(figures_dir / "spec_diff"),
+    # )
     
-    # Add to our global list
-    all_subject_tfrs.append(subject_tfrs)
+    # # Add to our global list
+    # all_subject_tfrs.append(subject_tfrs)
     
-    print("\nGenerating time-averaged spectrogram difference plots...")
-    plot_time_averaged_spectrogram_differences(
-        class_epochs=class_epochs,
-        output_dir=str(figures_dir / "spec_avg_diff"),
-    )
+    # print("\nGenerating time-averaged spectrogram difference plots...")
+    # plot_time_averaged_spectrogram_differences(
+    #     class_epochs=class_epochs,
+    #     output_dir=str(figures_dir / "spec_avg_diff"),
+    # )
     
-    # NEW: Compute frequency band PSDs at specific time points
-    print("\nComputing frequency band PSDs at specific time points...")
-    subject_band_psds = compute_band_psd_at_timepoints(
-        class_epochs=class_epochs,
-        bands=bands,
-        time_points=time_points
-    )
+    # # NEW: Compute frequency band PSDs at specific time points
+    # print("\nComputing frequency band PSDs at specific time points...")
+    # subject_band_psds = compute_band_psd_at_timepoints(
+    #     class_epochs=class_epochs,
+    #     bands=bands,
+    #     time_points=time_points
+    # )
     
-    # Add to our global list
-    all_subject_band_psds.append(subject_band_psds)
+    # # Add to our global list
+    # all_subject_band_psds.append(subject_band_psds)
     
     # Plot the subject's individual band PSDs (optional)
     # You could add an individual subject plotting function here if desired
