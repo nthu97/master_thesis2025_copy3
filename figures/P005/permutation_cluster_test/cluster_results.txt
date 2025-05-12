@@ -1,0 +1,33 @@
+Cluster-based Permutation Test Results: 'inner' vs 'rest'
+Time window: -3.5 to 0 seconds
+Number of permutations: 1000
+
+=== Frequency Band: Alpha ===
+
+Found 2 significant clusters:
+
+  Cluster 28:
+    p-value: 0.0490
+    Number of involved channel-time points: 1
+    Number of involved channels: 1
+    Channels:
+      - P8 (890 time points, 25.4% of time window)
+
+  Cluster 69:
+    p-value: 0.0420
+    Number of involved channel-time points: 1
+    Number of involved channels: 1
+    Channels:
+      - T8 (945 time points, 27.0% of time window)
+
+--------------------------------------------------
+=== Frequency Band: Beta ===
+
+No significant clusters found.
+
+--------------------------------------------------
+=== Frequency Band: Gamma ===
+
+No significant clusters found.
+
+--------------------------------------------------

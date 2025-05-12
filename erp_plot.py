@@ -2142,17 +2142,30 @@ def permutation_cluster_test_psd(class_epochs, output_dir, n_permutations=1000, 
     print(f"All cluster permutation test results saved to {output_dir}")
     return results
 
-def permutation_cluster_test_psd_time(class_epochs, output_dir, n_permutations=1000, threshold=None):
+def permutation_cluster_test_psd_time(class_epochs, output_dir, 
+    freq=[('Alpha', 8, 13), ('Beta', 13, 30), ('Gamma', 30, 45)],
+    tmin=-3.5, tmax=0, n_permutations=1000, threshold=None):
     """
     Perform cluster-based permutation tests to identify significant differences 
-    in time-frequency power between REST and INNER conditions across frequency bands.
+    between 'inner' and 'rest' conditions in time-frequency data.
+    
+    This function implements a between-trials design for cluster-based permutation testing
+    on time-frequency representations, similar to the approach described in the FieldTrip tutorial.
     
     Parameters
     ----------
     class_epochs : dict
-        Dictionary containing the epochs for each class ('inner', 'performed', 'rest').
+        Dictionary containing the epochs for each class. Must contain 'inner' and 'rest' keys.
     output_dir : str or Path
         Directory to save the results.
+    freq : float or tuple or list, optional
+        Frequency or frequency range of interest in Hz. If float, a single frequency.
+        If tuple, (fmin, fmax) for a frequency band. If list, analyze multiple frequency bands.
+        Default is 20 Hz.
+    tmin : float or None, optional
+        Start time for analysis window in seconds. If None, uses the entire epoch. Default is None.
+    tmax : float or None, optional
+        End time for analysis window in seconds. If None, uses the entire epoch. Default is None.
     n_permutations : int, optional
         Number of permutations for the test. Default is 1000.
     threshold : float or None, optional
@@ -2162,196 +2175,178 @@ def permutation_cluster_test_psd_time(class_epochs, output_dir, n_permutations=1
     Returns
     -------
     results : dict
-        Dictionary containing results for each frequency band.
+        Dictionary containing test results.
     """
     import mne
     from mne.stats import permutation_cluster_test
     import numpy as np
-    import matplotlib.pyplot as plt
     from pathlib import Path
     
     output_dir = Path(output_dir)
     output_dir.mkdir(parents=True, exist_ok=True)
     
-    # Hardcoded frequency bands
-    bands = {
-        'Delta': (0, 4),
-        'Theta': (4, 8),
-        'Alpha': (8, 12),
-        'Beta': (12, 30),
-        'Gamma': (30, 45)
-    }
+    # Check if required conditions exist in the epochs dictionary
+    if 'inner' not in class_epochs or 'rest' not in class_epochs:
+        raise ValueError("The class_epochs dictionary must contain 'inner' and 'rest' keys.")
     
-    # Set up time-frequency parameters
-    freqs = np.arange(1, 46, 1)  # Frequencies from 1 to 45 Hz
-    n_cycles = freqs / 2.  # Different number of cycles per frequency
+    # Define frequency bands if a list is provided, otherwise use a single frequency/band
+    if isinstance(freq, list) and all(isinstance(item, tuple) for item in freq):
+        # List of (name, fmin, fmax) tuples or (fmin, fmax) tuples - multiple frequency bands
+        bands = {}
+        for band_tuple in freq:
+            if len(band_tuple) == 3:  # (name, fmin, fmax)
+                band_name, fmin, fmax = band_tuple
+            else:  # (fmin, fmax)
+                fmin, fmax = band_tuple
+                band_name = f"{fmin}-{fmax}Hz"
+            bands[band_name] = (fmin, fmax)
+    elif isinstance(freq, (tuple, list)) and len(freq) == 2 and all(isinstance(item, (int, float)) for item in freq):
+        # Single (fmin, fmax) tuple
+        fmin, fmax = freq
+        bands = {f"{fmin}-{fmax}Hz": (fmin, fmax)}
+    else:
+        # Single frequency
+        bands = {f"{freq}Hz": (freq, freq)}
     
-    # Compute time-frequency power for each class
-    tfr = {}
-    for class_name in ['inner', 'rest']:
-        # Use multitaper method
-        tfr[class_name] = mne.time_frequency.tfr_multitaper(
-            class_epochs[class_name], 
-            freqs=freqs, 
-            n_cycles=n_cycles,
-            use_fft=True, 
-            return_itc=False, 
-            average=False,  # Don't average over epochs
-            verbose=False
-        )
+    # Create a txt file for the results
+    result_file = output_dir / "cluster_results.txt"
     
-    # Get channel names for later use
-    ch_names = tfr['inner'].ch_names
-    times = tfr['inner'].times
-    print(f"Analysis time window: {times[0]:.3f} to {times[-1]:.3f} seconds")
+    # Store all results
+    all_results = {}
     
-    # Store results
-    results = {}
-    
-    # Analyze each band
-    for band_name, (fmin, fmax) in bands.items():
-        print(f"Performing permutation test for {band_name} ({fmin}-{fmax} Hz)...")
+    with open(result_file, 'w') as f:
+        f.write("Cluster-based Permutation Test Results: 'inner' vs 'rest'\n")
+        f.write(f"Time window: {tmin if tmin is not None else 'start'} to {tmax if tmax is not None else 'end'} seconds\n")
+        f.write(f"Number of permutations: {n_permutations}\n\n")
         
-        # Get the frequency band indices
-        freq_idx = np.logical_and(freqs >= fmin, freqs <= fmax)
-        
-        # For each channel, perform a permutation test across time
-        n_channels = len(ch_names)
-        
-        for ch_idx in range(n_channels):
-            ch_name = ch_names[ch_idx]
-            print(f"  Processing channel {ch_name}...")
+        for band_name, (fmin, fmax) in bands.items():
+            f.write(f"=== Frequency Band: {band_name} ===\n")
             
-            # Extract power data for this channel and frequency band
-            # Average across the selected frequencies
-            power_rest = np.mean(tfr['rest'].data[:, ch_idx, freq_idx, :], axis=2)  # (n_epochs, n_times)
-            power_inner = np.mean(tfr['inner'].data[:, ch_idx, freq_idx, :], axis=2)  # (n_epochs, n_times)
+            # Define frequencies for analysis
+            if fmin == fmax:
+                freqs = [fmin]  # Single frequency
+            else:
+                # Create a frequency range with reasonable number of points
+                num_freqs = min(10, max(2, int((fmax - fmin) * 2)))  # At least 2 points but max 10 points
+                freqs = np.linspace(fmin, fmax, num_freqs)
             
-            # Convert to dB scale (10*log10)
-            power_rest_db = 10 * np.log10(power_rest)
-            power_inner_db = 10 * np.log10(power_inner)
+            # Number of cycles (7 cycles as used in the tutorial)
+            n_cycles = 7 * np.ones(len(freqs))
             
-            # Perform the cluster-based permutation test
-            X = [power_inner_db, power_rest_db]
-            
-            try:
-                t_obs, clusters, cluster_pv, H0 = permutation_cluster_test(
-                    X,
-                    n_permutations=n_permutations,
-                    threshold=threshold,
-                    tail=0,  # two-sided test
+            # Compute TFR using morlet wavelets for each condition
+            tfrs = {}
+            for condition_name in ['inner', 'rest']:
+                epochs = class_epochs[condition_name]
+                
+                # Apply time window if specified
+                if tmin is not None or tmax is not None:
+                    epochs = epochs.copy().crop(tmin=tmin, tmax=tmax)
+                
+                # Compute TFR using morlet wavelets
+                power = mne.time_frequency.tfr_morlet(
+                    epochs, 
+                    freqs=freqs, 
+                    n_cycles=n_cycles,
+                    use_fft=True,
+                    return_itc=False, 
+                    average=False,  # Keep individual trials
+                    decim=1,        # No decimation
                     n_jobs=1,
                     verbose=False
                 )
                 
-                # Debug information
-                print(f"    t_obs shape: {t_obs.shape}, times shape: {times.shape}")
-                
-                # Store results for this channel
-                if band_name not in results:
-                    results[band_name] = {}
-                
-                results[band_name][ch_name] = {
-                    't_obs': t_obs,
-                    'clusters': clusters,
-                    'cluster_pv': cluster_pv,
-                    'H0': H0
-                }
-                
-                # Find significant clusters
-                significant_clusters = [i for i, p in enumerate(cluster_pv) if p < 0.05]
-                
-                if significant_clusters:
-                    print(f"    Found {len(significant_clusters)} significant clusters:")
-                    
-                    # IMPORTANT: Make sure dimensions match before plotting
-                    if t_obs.shape[0] != times.shape[0]:
-                        print(f"    WARNING: Dimension mismatch! t_obs: {t_obs.shape}, times: {times.shape}")
-                        print("    Skipping plot for this channel.")
-                        continue
-                    
-                    # Plot time-resolved T-values and mark significant clusters
-                    plt.figure(figsize=(10, 5))
-                    plt.plot(times, t_obs, 'k')
-                    plt.axhline(0, color='k', linestyle='--', alpha=0.5)
-                    
-                    # Shade significant clusters
-                    for i in significant_clusters:
-                        # Extract indices from the tuple format
-                        if isinstance(clusters[i], tuple) and len(clusters[i]) > 0:
-                            time_indices = clusters[i][0]  # Get the array from the tuple
-                        else:
-                            time_indices = clusters[i]
-                        
-                        # Ensure time_indices is within bounds
-                        valid_indices = time_indices[time_indices < len(times)]
-                        if len(valid_indices) == 0:
-                            print(f"      WARNING: Cluster {i+1} has no valid time indices.")
-                            continue
-                        
-                        # Shade the significant time window
-                        cluster_times = times[valid_indices]
-                        plt.axvspan(cluster_times.min(), cluster_times.max(), 
-                                    color='r', alpha=0.3)
-                        
-                        # Add annotation
-                        cluster_t_values = t_obs[valid_indices]
-                        plt.text(cluster_times.mean(), cluster_t_values.max(), 
-                                f'p={cluster_pv[i]:.3f}',
-                                horizontalalignment='center')
-                        
-                        print(f"      Cluster {i+1}: p-value = {cluster_pv[i]:.4f}, "
-                              f"time = {cluster_times.min():.3f}s to {cluster_times.max():.3f}s")
-                    
-                    plt.xlabel('Time (s)')
-                    plt.ylabel('T-statistic')
-                    plt.title(f'{band_name} band: {ch_name} (INNER vs REST)')
-                    plt.tight_layout()
-                    
-                    # Save the figure
-                    ch_name_safe = ch_name.replace('/', '_')  # Ensure filename is safe
-                    plt.savefig(output_dir / f"time_cluster_{band_name}_{ch_name_safe}.png", dpi=300)
-                    plt.close()
-            except Exception as e:
-                print(f"    Error during permutation test for {ch_name}: {str(e)}")
-                continue
-        
-        # Create summary plot for this frequency band
-        # Count significant clusters per channel
-        sig_counts = {}
-        for ch_name in ch_names:
-            if ch_name in results.get(band_name, {}):
-                cluster_pvals = results[band_name][ch_name]['cluster_pv']
-                sig_counts[ch_name] = sum(p < 0.05 for p in cluster_pvals)
-        
-        if sig_counts:
-            # Create a topomap of the count of significant clusters
-            sig_count_array = np.zeros(len(ch_names))
-            for i, ch_name in enumerate(ch_names):
-                sig_count_array[i] = sig_counts.get(ch_name, 0)
+                tfrs[condition_name] = power
             
-            # Only create the plot if there's at least one significant cluster
-            if np.max(sig_count_array) > 0:
-                try:
-                    plt.figure(figsize=(8, 6))
-                    im = mne.viz.plot_topomap(
-                        sig_count_array,
-                        class_epochs['inner'].info,
-                        sensors=True,
-                        cmap='YlOrRd',
-                        vmin=0,
-                        show=False
-                    )[0]
-                    plt.colorbar(im, label='Number of significant time clusters')
-                    plt.title(f'{band_name} band: Number of significant time clusters (INNER vs REST)')
-                    plt.tight_layout()
-                    plt.savefig(output_dir / f"time_cluster_summary_{band_name}.png", dpi=300)
-                    plt.close()
-                except Exception as e:
-                    print(f"Error creating summary plot for {band_name}: {str(e)}")
-        
-        print(f"Finished {band_name} band analysis.")
-        print("--------------------------------------")
+            # Get channel names for later use
+            ch_names = tfrs['inner'].ch_names
+            
+            # Extract power values for permutation test
+            # If we're analyzing a single frequency, take that; otherwise average over the band
+            if len(freqs) == 1:
+                # Single frequency - we have (n_epochs, n_channels, 1, n_times)
+                # We'll squeeze out the singleton frequency dimension
+                power_inner = np.squeeze(tfrs['inner'].data, axis=2)
+                power_rest = np.squeeze(tfrs['rest'].data, axis=2)
+            else:
+                # Frequency band - average over frequencies
+                power_inner = np.mean(tfrs['inner'].data, axis=2)
+                power_rest = np.mean(tfrs['rest'].data, axis=2)
+            
+            # Get time values
+            times = tfrs['inner'].times
+            
+            # Reshape for permutation test
+            # Each row should be an observation (epoch), each column a channel-time point
+            X1 = power_inner.reshape(power_inner.shape[0], -1)
+            X2 = power_rest.reshape(power_rest.shape[0], -1)
+            
+            # Prepare data for permutation test
+            X = [X1, X2]
+            
+            # Perform the cluster-based permutation test
+            t_obs, clusters, cluster_pv, H0 = permutation_cluster_test(
+                X,
+                n_permutations=n_permutations,
+                threshold=threshold,
+                tail=0,  # two-sided test
+                n_jobs=1,
+                verbose=False
+            )
+            
+            # Reshape t-values back to channel x time
+            t_obs_reshaped = t_obs.reshape(len(ch_names), len(times))
+            
+            # Store results
+            results = {
+                't_obs': t_obs_reshaped,
+                'clusters': clusters,
+                'cluster_pv': cluster_pv,
+                'H0': H0,
+                'times': times,
+                'ch_names': ch_names
+            }
+            
+            all_results[band_name] = results
+            
+            # Find significant clusters
+            significant_clusters = [i for i, p in enumerate(cluster_pv) if p < 0.05]
+            
+            # Write results to file
+            if significant_clusters:
+                f.write(f"\nFound {len(significant_clusters)} significant clusters:\n")
+                
+                for i in significant_clusters:
+                    f.write(f"\n  Cluster {i+1}:\n")
+                    f.write(f"    p-value: {cluster_pv[i]:.4f}\n")
+                    
+                    # Get the cluster indices
+                    cluster_indices = clusters[i]
+                    
+                    # Convert linear indices to channel-time pairs
+                    ch_time_pairs = np.unravel_index(cluster_indices, (len(ch_names), len(times)))
+                    
+                    # Get unique channels involved in this cluster
+                    unique_channels = np.unique(ch_time_pairs[0])
+                    
+                    # Get time range for this cluster
+                    time_indices = ch_time_pairs[1]
+                    time_min, time_max = times[min(time_indices)], times[max(time_indices)]
+                    
+                    # f.write(f"    Time range: {time_min:.3f}s to {time_max:.3f}s\n")
+                    f.write(f"    Number of involved channel-time points: {len(cluster_indices)}\n")
+                    f.write(f"    Number of involved channels: {len(unique_channels)}\n")
+                    
+                    # List channels involved
+                    f.write("    Channels:\n")
+                    for ch_idx in unique_channels:
+                        # Count time points where this channel is part of the cluster
+                        n_timepoints = np.sum(ch_time_pairs[0] == ch_idx)
+                        ch_time_percent = (n_timepoints / len(times)) * 100
+                        
+                        f.write(f"      - {ch_names[ch_idx]} ({n_timepoints} time points, {ch_time_percent:.1f}% of time window)\n")
+            else:
+                f.write("\nNo significant clusters found.\n")
+            
+            f.write("\n" + "-" * 50 + "\n")
     
-    print(f"All time-frequency cluster test results saved to {output_dir}")
-    return results
+    return all_results

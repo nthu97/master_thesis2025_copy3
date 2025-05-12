@@ -1,0 +1,19 @@
+Cluster-based Permutation Test Results: 'inner' vs 'rest'
+Time window: -3.5 to 0 seconds
+Number of permutations: 1000
+
+=== Frequency Band: Alpha ===
+
+No significant clusters found.
+
+--------------------------------------------------
+=== Frequency Band: Beta ===
+
+No significant clusters found.
+
+--------------------------------------------------
+=== Frequency Band: Gamma ===
+
+No significant clusters found.
+
+--------------------------------------------------
