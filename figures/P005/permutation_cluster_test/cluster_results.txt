@@ -4,30 +4,114 @@ Number of permutations: 1000
 
 === Frequency Band: Alpha ===
 
-Found 2 significant clusters:
-
-  Cluster 28:
-    p-value: 0.0490
-    Number of involved channel-time points: 1
-    Number of involved channels: 1
-    Channels:
-      - P8 (890 time points, 25.4% of time window)
-
-  Cluster 69:
-    p-value: 0.0420
-    Number of involved channel-time points: 1
-    Number of involved channels: 1
-    Channels:
-      - T8 (945 time points, 27.0% of time window)
+No significant clusters found.
 
 --------------------------------------------------
 === Frequency Band: Beta ===
 
-No significant clusters found.
+Found 7 significant clusters:
+
+  Cluster 213:
+    p-value: 0.0410
+    Number of involved channel-time points: 1
+    Number of involved channels: 1
+    Channels:
+      - AF3 (591 time points, 16.9% of time window)
+
+  Cluster 228:
+    p-value: 0.0040
+    Number of involved channel-time points: 1
+    Number of involved channels: 1
+    Channels:
+      - AF8 (1037 time points, 29.6% of time window)
+
+  Cluster 229:
+    p-value: 0.0290
+    Number of involved channel-time points: 1
+    Number of involved channels: 1
+    Channels:
+      - AF8 (542 time points, 15.5% of time window)
+
+  Cluster 231:
+    p-value: 0.0260
+    Number of involved channel-time points: 1
+    Number of involved channels: 1
+    Channels:
+      - AF8 (556 time points, 15.9% of time window)
+
+  Cluster 241:
+    p-value: 0.0020
+    Number of involved channel-time points: 1
+    Number of involved channels: 1
+    Channels:
+      - Fpz (1091 time points, 31.2% of time window)
+
+  Cluster 242:
+    p-value: 0.0010
+    Number of involved channel-time points: 1
+    Number of involved channels: 1
+    Channels:
+      - Fpz (1421 time points, 40.6% of time window)
+
+  Cluster 244:
+    p-value: 0.0440
+    Number of involved channel-time points: 1
+    Number of involved channels: 1
+    Channels:
+      - Fp2 (645 time points, 18.4% of time window)
 
 --------------------------------------------------
 === Frequency Band: Gamma ===
 
-No significant clusters found.
+Found 7 significant clusters:
+
+  Cluster 224:
+    p-value: 0.0400
+    Number of involved channel-time points: 1
+    Number of involved channels: 1
+    Channels:
+      - F3 (479 time points, 13.7% of time window)
+
+  Cluster 305:
+    p-value: 0.0400
+    Number of involved channel-time points: 1
+    Number of involved channels: 1
+    Channels:
+      - AF3 (574 time points, 16.4% of time window)
+
+  Cluster 328:
+    p-value: 0.0390
+    Number of involved channel-time points: 1
+    Number of involved channels: 1
+    Channels:
+      - AF4 (569 time points, 16.3% of time window)
+
+  Cluster 333:
+    p-value: 0.0020
+    Number of involved channel-time points: 1
+    Number of involved channels: 1
+    Channels:
+      - AF8 (2618 time points, 74.8% of time window)
+
+  Cluster 351:
+    p-value: 0.0190
+    Number of involved channel-time points: 1
+    Number of involved channels: 1
+    Channels:
+      - Fpz (755 time points, 21.6% of time window)
+
+  Cluster 352:
+    p-value: 0.0160
+    Number of involved channel-time points: 1
+    Number of involved channels: 1
+    Channels:
+      - Fpz (829 time points, 23.7% of time window)
+
+  Cluster 353:
+    p-value: 0.0020
+    Number of involved channel-time points: 1
+    Number of involved channels: 1
+    Channels:
+      - Fpz (1885 time points, 53.8% of time window)
 
 --------------------------------------------------

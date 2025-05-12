@@ -4,23 +4,100 @@ Number of permutations: 1000
 
 === Frequency Band: Alpha ===
 
-No significant clusters found.
+Found 2 significant clusters:
+
+  Cluster 95:
+    p-value: 0.0470
+    Number of involved channel-time points: 1
+    Number of involved channels: 1
+    Channels:
+      - FC5 (1090 time points, 31.1% of time window)
+
+  Cluster 141:
+    p-value: 0.0400
+    Number of involved channel-time points: 1
+    Number of involved channels: 1
+    Channels:
+      - F8 (363 time points, 10.4% of time window)
 
 --------------------------------------------------
 === Frequency Band: Beta ===
 
-No significant clusters found.
+Found 3 significant clusters:
+
+  Cluster 64:
+    p-value: 0.0490
+    Number of involved channel-time points: 1
+    Number of involved channels: 1
+    Channels:
+      - P8 (392 time points, 11.2% of time window)
+
+  Cluster 162:
+    p-value: 0.0130
+    Number of involved channel-time points: 1
+    Number of involved channels: 1
+    Channels:
+      - FC6 (766 time points, 21.9% of time window)
+
+  Cluster 165:
+    p-value: 0.0280
+    Number of involved channel-time points: 1
+    Number of involved channels: 1
+    Channels:
+      - FC6 (963 time points, 27.5% of time window)
 
 --------------------------------------------------
 === Frequency Band: Gamma ===
 
-Found 1 significant clusters:
+Found 7 significant clusters:
 
-  Cluster 159:
-    p-value: 0.0180
+  Cluster 123:
+    p-value: 0.0220
     Number of involved channel-time points: 1
     Number of involved channels: 1
     Channels:
-      - TP8 (328 time points, 9.4% of time window)
+      - P8 (324 time points, 9.3% of time window)
+
+  Cluster 126:
+    p-value: 0.0090
+    Number of involved channel-time points: 1
+    Number of involved channels: 1
+    Channels:
+      - P8 (360 time points, 10.3% of time window)
+
+  Cluster 210:
+    p-value: 0.0130
+    Number of involved channel-time points: 1
+    Number of involved channels: 1
+    Channels:
+      - TP8 (488 time points, 13.9% of time window)
+
+  Cluster 211:
+    p-value: 0.0080
+    Number of involved channel-time points: 1
+    Number of involved channels: 1
+    Channels:
+      - TP8 (442 time points, 12.6% of time window)
+
+  Cluster 212:
+    p-value: 0.0030
+    Number of involved channel-time points: 1
+    Number of involved channels: 1
+    Channels:
+      - TP8 (406 time points, 11.6% of time window)
+
+  Cluster 294:
+    p-value: 0.0210
+    Number of involved channel-time points: 1
+    Number of involved channels: 1
+    Channels:
+      - T8 (408 time points, 11.7% of time window)
+
+  Cluster 372:
+    p-value: 0.0410
+    Number of involved channel-time points: 1
+    Number of involved channels: 1
+    Channels:
+      - FT10 (208 time points, 5.9% of time window)
 
 --------------------------------------------------

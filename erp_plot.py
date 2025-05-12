@@ -2235,7 +2235,7 @@ def permutation_cluster_test_psd_time(class_epochs, output_dir,
             
             # Compute TFR using morlet wavelets for each condition
             tfrs = {}
-            for condition_name in ['inner', 'rest']:
+            for condition_name in ['inner', 'performed']:
                 epochs = class_epochs[condition_name]
                 
                 # Apply time window if specified
@@ -2266,11 +2266,11 @@ def permutation_cluster_test_psd_time(class_epochs, output_dir,
                 # Single frequency - we have (n_epochs, n_channels, 1, n_times)
                 # We'll squeeze out the singleton frequency dimension
                 power_inner = np.squeeze(tfrs['inner'].data, axis=2)
-                power_rest = np.squeeze(tfrs['rest'].data, axis=2)
+                power_rest = np.squeeze(tfrs['performed'].data, axis=2)
             else:
                 # Frequency band - average over frequencies
                 power_inner = np.mean(tfrs['inner'].data, axis=2)
-                power_rest = np.mean(tfrs['rest'].data, axis=2)
+                power_rest = np.mean(tfrs['performed'].data, axis=2)
             
             # Get time values
             times = tfrs['inner'].times
