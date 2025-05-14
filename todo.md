@@ -254,6 +254,21 @@ b. perm test on a spectrogram.
 
 
 1. 3s trials instead of 0.5s
-2. add the additional rest period when looking 
+2. add the additional rest period when looking - maybe 0.5s ones
 3. perm test
+
+
+
+=====================================
+1. Add adjacency!
+https://mne.tools/stable/generated/mne.stats.permutation_cluster_test.html
+
+- Change the matrix 
+
+Add freq dimension instead of bands
+
+
+2. Check the spectrogram averaging
+    - use average in log space instead of averaging before log ()
+    - lines ~1400 average after the log
 
