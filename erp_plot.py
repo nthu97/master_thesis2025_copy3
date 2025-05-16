@@ -1332,17 +1332,29 @@ def plot_time_averaged_spectrogram_differences(class_epochs, output_dir):
             decim=2,
             verbose=False
         )
-        # Average over epochs immediately
-        # for epoch_idx in range(len(power)):
-        #     # Convert power to dB (10*log10)
-        #     power.data[epoch_idx] = power.data[epoch_idx] * 2
-        #     print(f"Processing {class_name} epoch {epoch_idx + 1}/{len(power)}")
-        #     print(f"Type of power data: {type(power.data[epoch_idx])}, shape: {power.data[epoch_idx].shape}")
-
+        
+        # Convert each epoch to dB before averaging
+        for epoch_idx in range(len(power)):
+            # Print raw value stats (min/mean/max)
+            min_val = np.min(power.data[epoch_idx])
+            mean_val = np.mean(power.data[epoch_idx])
+            max_val = np.max(power.data[epoch_idx])
+            print(f"Raw values for {class_name} epoch {epoch_idx}: min={min_val:.2e}, mean={mean_val:.2e}, max={max_val:.2e}")
+            
+            # Convert to dB scale
+            power.data[epoch_idx] = 10 * np.log10(np.abs(power.data[epoch_idx]) + 1e-10)
+            
+            # Print dB value stats
+            min_db = np.min(power.data[epoch_idx])
+            mean_db = np.mean(power.data[epoch_idx])
+            max_db = np.max(power.data[epoch_idx])
+            print(f"dB values for {class_name} epoch {epoch_idx}: min={min_db:.2f}, mean={mean_db:.2f}, max={max_db:.2f}")
+        
+        # Average epochs AFTER dB conversion
         power = power.average()
         tfrs[class_name] = power
     
-    # Get data for each class (already averaged over epochs)
+    # Get data for each class (already in dB and averaged over epochs)
     power_rest = tfrs['rest'].data  # shape: (channels, freqs, times)
     power_inner = tfrs['inner'].data
     power_performed = tfrs['performed'].data
@@ -1351,14 +1363,9 @@ def plot_time_averaged_spectrogram_differences(class_epochs, output_dir):
     # Shape: (channels, frequencies, 1)
     power_rest_time_avg = np.mean(power_rest, axis=-1, keepdims=True)
     
-    # Convert to dB (10*log10) before subtraction
-    power_rest_db = 10 * np.log10(power_rest_time_avg)
-    power_inner_db = 10 * np.log10(power_inner)
-    power_performed_db = 10 * np.log10(power_performed)
-    
-    # Calculate differences (time-averaged subtraction)
-    diff_inner_rest = power_inner_db - power_rest_db
-    diff_performed_rest = power_performed_db - power_rest_db
+    # Calculate differences (time-averaged subtraction) - data is already in dB
+    diff_inner_rest = power_inner - power_rest_time_avg
+    diff_performed_rest = power_performed - power_rest_time_avg
     
     # Create a copy of the TFR object for visualization
     diff_inner_tfr = tfrs['inner'].copy()
@@ -1368,18 +1375,26 @@ def plot_time_averaged_spectrogram_differences(class_epochs, output_dir):
     diff_inner_tfr.data = diff_inner_rest
     diff_performed_tfr.data = diff_performed_rest
     
+    # Print the range of the difference values to help with visualization settings
+    print(f"Inner-Rest difference range: {np.min(diff_inner_rest):.2f} to {np.max(diff_inner_rest):.2f} dB")
+    print(f"Performed-Rest difference range: {np.min(diff_performed_rest):.2f} to {np.max(diff_performed_rest):.2f} dB")
+    
     # Plot spectrograms for selected channels
-    channels = CHANNEL_NAMES[:-1]  
+    channels = CHANNEL_NAMES[:-1]
     for ch in channels:
         fig, axes = plt.subplots(1, 2, figsize=(14, 6))
         
+        # Adjust vmin/vmax based on the actual data range
+        # Start with conservative values, but you may need to adjust these
+        vmin, vmax = -3, 3
+        
         # Inner - Rest (time-averaged)
         diff_inner_tfr.plot([ch], baseline=None, mode='mean', title=f'INNER - REST (avg): {ch}',
-                          vmin=-3, vmax=3, cmap='RdBu_r', axes=axes[0], show=False)
+                          vmin=vmin, vmax=vmax, cmap='RdBu_r', axes=axes[0], show=False)
         
         # Performed - Rest (time-averaged)
         diff_performed_tfr.plot([ch], baseline=None, mode='mean', title=f'PERFORMED - REST (avg): {ch}',
-                              vmin=-3, vmax=3, cmap='RdBu_r', axes=axes[1], show=False)
+                              vmin=vmin, vmax=vmax, cmap='RdBu_r', axes=axes[1], show=False)
         
         # Add descriptive text under each spectrogram
         axes[0].text(0.5, -0.1, "INNER - REST (time-averaged)", 
