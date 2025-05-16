@@ -17,7 +17,7 @@ subjects = ["P007", "P002", "P005", "P006",  "P008", "P009"]
 session_id = "S001"
 task_id = "inner"
 run_id = "001"
-redo_preprocessing = False
+redo_preprocessing = True
 
 # Global variables to store data for each subject
 all_subject_tfrs = []

@@ -218,7 +218,7 @@ def preprocess_data(raw_eeg, events_filtered):
     raw_eeg = ica_removal(raw_eeg)
 
     
-    epochs = mne.Epochs(raw_eeg, events_filtered, event_id=99, tmin=-3.5, tmax=0.0, 
+    epochs = mne.Epochs(raw_eeg, events_filtered, event_id=99, tmin=-5.5, tmax=2.0, 
                         baseline=None, preload=True)
     
     # Detect bad channels per epoch
