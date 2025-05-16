@@ -1338,7 +1338,7 @@ def plot_time_averaged_spectrogram_differences(class_epochs, output_dir):
         power_copy = power.copy()
         
         # Max filter parameters
-        window_size = 5  # Time window size for max filter (in samples)
+        window_size = 50  # Time window size for max filter (in samples)
         
         # Process each epoch with more careful handling
         for epoch_idx in range(len(power_copy)):
