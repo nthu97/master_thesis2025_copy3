@@ -13,7 +13,7 @@ from erp_plot import compute_band_psd_at_timepoints, compute_average_band_psd_ac
 mne.cuda.init_cuda(verbose=False)  # idk why, but its the only way that works
 
 # Define a list of subjects to process
-subjects = ["P002", "P005", "P006",  "P008", "P009"]
+subjects = ["P007", "P002", "P005", "P006",  "P008", "P009"]
 session_id = "S001"
 task_id = "inner"
 run_id = "001"
@@ -73,8 +73,8 @@ for subject_id in subjects:
     epochs.drop_bad()
     print(f"Total number of epochs: {len(epochs)}")
     
-    bad_epoch_indices = mark_bad_epochs(epochs, subject_id, session_id, task_id, run_id)
-    
+    # bad_epoch_indices = mark_bad_epochs(epochs, subject_id, session_id, task_id, run_id)
+    bad_epoch_indices = []
     classes_indices = parse_speech_log(subject_id, session_id, task_id, run_id)
     class_selections = dict()
     for class_name, indices in classes_indices.items():
