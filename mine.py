@@ -8,7 +8,7 @@ from split_epochs import split_epochs_into_classes, save_class_epochs, print_cla
 from annotation import mark_bad_epochs
 from erp_plot import plot_erp_comparison, plot_channel_erps, plot_erp_topomaps, plot_erp_difference, plot_ersp, plot_topo_erps, plot_psd_differences, plot_time_specific_spectrogram_differences, plot_time_averaged_spectrogram_differences, plot_average_spectrogram_differences
 # Import the new band PSD functions
-from erp_plot import compute_band_psd_at_timepoints, compute_average_band_psd_across_subjects, plot_average_band_power_topomaps, plot_band_power_difference_topomaps, permutation_cluster_test_psd, permutation_cluster_test_psd_time
+from erp_plot import compute_band_psd_at_timepoints, compute_average_band_psd_across_subjects, plot_average_band_power_topomaps, plot_band_power_difference_topomaps, permutation_cluster_test_psd, permutation_cluster_test_psd_time, plot_individual_spectrograms
 # mne.set_config('N_JOBS', '8')
 mne.cuda.init_cuda(verbose=False)  # idk why, but its the only way that works
 
@@ -17,7 +17,7 @@ subjects = ["P007", "P002", "P005", "P006",  "P008", "P009"]
 session_id = "S001"
 task_id = "inner"
 run_id = "001"
-redo_preprocessing = True
+redo_preprocessing = False
 
 # Global variables to store data for each subject
 all_subject_tfrs = []

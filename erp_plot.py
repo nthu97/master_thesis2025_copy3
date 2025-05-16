@@ -1461,6 +1461,77 @@ def plot_time_averaged_spectrogram_differences(class_epochs, output_dir):
         plt.close(fig)
     
     print(f"Time-averaged spectrogram difference plots saved to {output_dir}")
+
+
+# Version C: Individual class spectrograms (raw power)
+def plot_individual_spectrograms(class_epochs, output_dir):
+    output_dir = Path(output_dir)
+    output_dir.mkdir(parents=True, exist_ok=True)
+    
+    # Define frequencies of interest - start from 8Hz to avoid wavelet length issues
+    freqs = np.logspace(np.log10(8), np.log10(100), 30)
+    
+    # Use fewer cycles for lower frequencies to have shorter wavelets
+    n_cycles = freqs / 4
+    
+    # Compute time-frequency representations for each class
+    tfrs = {}
+    for class_name in ['inner', 'performed', 'rest']:
+        # Compute the TFR
+        power = class_epochs[class_name].compute_tfr(
+            method="morlet",
+            freqs=freqs, 
+            n_cycles=n_cycles,
+            use_fft=True, 
+            return_itc=False, 
+            decim=2,
+            verbose=False
+        )
+        
+        # Average epochs
+        power_avg = power.average()
+        
+        # Store the TFR without any additional processing
+        tfrs[class_name] = power_avg
+        
+        # Print stats for the averaged data
+        final_min = np.min(power_avg.data)
+        final_max = np.max(power_avg.data)
+        final_mean = np.mean(power_avg.data)
+        print(f"{class_name.capitalize()} spectrogram: min={final_min:.2e}, mean={final_mean:.2e}, max={final_max:.2e}")
+    
+    # Plot spectrograms for selected channels
+    channels = CHANNEL_NAMES[:-1]
+    for ch in channels:
+        fig, axes = plt.subplots(1, 3, figsize=(18, 6))
+        
+        # Plot each class
+        for i, class_name in enumerate(['rest', 'inner', 'performed']):
+            # Find a good vmin/vmax for this individual plot
+            data = tfrs[class_name].data
+            vmax = np.percentile(data, 95)  # Use 95th percentile to avoid outliers
+            
+            # Plot the spectrogram
+            tfrs[class_name].plot([ch], baseline=None, mode='mean', 
+                                title=f'{class_name.upper()}: {ch}',
+                                vmin=0, vmax=vmax, cmap='viridis', 
+                                axes=axes[i], show=False)
+            
+            # Add descriptive text under each spectrogram
+            axes[i].text(0.5, -0.1, f"{class_name.upper()}", 
+                        ha='center', va='center', transform=axes[i].transAxes, 
+                        fontsize=12, fontweight='bold')
+        
+        fig.suptitle(f'Individual Spectrograms: {ch}', fontsize=16)
+        fig.tight_layout()
+        fig.subplots_adjust(bottom=0.15)  # Add extra space at the bottom for the text
+        
+        # Save figure
+        fig.savefig(output_dir / f"individual_spectrograms_{ch}.png", dpi=300)
+        plt.close(fig)
+    
+    print(f"Individual spectrogram plots saved to {output_dir}")
+
 def plot_average_spectrogram_differences(all_subject_tfrs, output_dir):
     """
     Plot the average of time-specific spectrogram differences across subjects.
