@@ -117,7 +117,7 @@ for subject_id in subjects:
     #     class_epochs=class_epochs,
     #     output_dir=str(figures_dir / "permutation_cluster_test")
     # )
-    time_results = permutation_cluster_test_psd_time(class_epochs, str(figures_dir / "permutation_cluster_test"))
+    # time_results = permutation_cluster_test_psd_time(class_epochs, str(figures_dir / "permutation_cluster_test"))
 
     # plot_topo_erps(class_epochs, figures_dir)
     # plot_psd_differences(
@@ -135,11 +135,11 @@ for subject_id in subjects:
     # # Add to our global list
     # all_subject_tfrs.append(subject_tfrs)
     
-    # print("\nGenerating time-averaged spectrogram difference plots...")
-    # plot_time_averaged_spectrogram_differences(
-    #     class_epochs=class_epochs,
-    #     output_dir=str(figures_dir / "spec_avg_diff"),
-    # )
+    print("\nGenerating time-averaged spectrogram difference plots...")
+    plot_time_averaged_spectrogram_differences(
+        class_epochs=class_epochs,
+        output_dir=str(figures_dir / "spec_avg_diff"),
+    )
     
     # # NEW: Compute frequency band PSDs at specific time points
     # print("\nComputing frequency band PSDs at specific time points...")

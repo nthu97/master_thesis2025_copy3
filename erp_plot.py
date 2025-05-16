@@ -1311,6 +1311,10 @@ def plot_time_specific_spectrogram_differences(class_epochs, output_dir):
 
 # Version B: Time-averaged baseline subtraction
 def plot_time_averaged_spectrogram_differences(class_epochs, output_dir):
+    from pathlib import Path
+    import numpy as np
+    import matplotlib.pyplot as plt
+    
     output_dir = Path(output_dir)
     output_dir.mkdir(parents=True, exist_ok=True)
     
@@ -1320,23 +1324,39 @@ def plot_time_averaged_spectrogram_differences(class_epochs, output_dir):
     # Use fewer cycles for lower frequencies to have shorter wavelets
     n_cycles = freqs / 4
     
-    # Compute time-frequency representations for each class using the new API
+    # Compute time-frequency representations for each class
     tfrs = {}
     for class_name in ['inner', 'performed', 'rest']:
-        power = class_epochs[class_name].compute_tfr(
+        # Get epochs for this class
+        epochs = class_epochs[class_name]
+        
+        # Compute TFR for each epoch individually, don't average yet
+        power = epochs.compute_tfr(
             method="morlet",
             freqs=freqs, 
             n_cycles=n_cycles,
             use_fft=True, 
             return_itc=False, 
             decim=2,
+            average=False,  # Don't average over epochs immediately
             verbose=False
         )
-        # Average over epochs immediately
-        power = power.average()
-        tfrs[class_name] = power
+        
+        # Convert to dB before averaging (implementation of geometric mean)
+        # Shape: (epochs, channels, freqs, times)
+        power_data = power.data
+        power_db = 10 * np.log10(power_data)
+        
+        # Average in dB space (which is geometric mean in linear space)
+        # Shape: (channels, freqs, times)
+        avg_power_db = np.mean(power_db, axis=0)
+        
+        # Store an averaged TFR object for plotting
+        avg_power = power.average()  # Create structure with correct metadata
+        avg_power.data = 10 ** (avg_power_db / 10)  # Convert back to power for storage
+        tfrs[class_name] = avg_power
     
-    # Get data for each class (already averaged over epochs)
+    # Get data for each class (already geometrically averaged over epochs)
     power_rest = tfrs['rest'].data  # shape: (channels, freqs, times)
     power_inner = tfrs['inner'].data
     power_performed = tfrs['performed'].data
@@ -1376,15 +1396,15 @@ def plot_time_averaged_spectrogram_differences(class_epochs, output_dir):
                               vmin=-3, vmax=3, cmap='RdBu_r', axes=axes[1], show=False)
         
         # Add descriptive text under each spectrogram
-        axes[0].text(0.5, -0.1, "INNER - REST (time-averaged)", 
+        axes[0].text(0.5, -0.1, "INNER - REST (time-averaged, geometric mean)", 
                     ha='center', va='center', transform=axes[0].transAxes, 
                     fontsize=12, fontweight='bold')
         
-        axes[1].text(0.5, -0.1, "PERFORMED - REST (time-averaged)", 
+        axes[1].text(0.5, -0.1, "PERFORMED - REST (time-averaged, geometric mean)", 
                     ha='center', va='center', transform=axes[1].transAxes, 
                     fontsize=12, fontweight='bold')
         
-        fig.suptitle(f'Time-Averaged Spectrogram Differences: {ch}', fontsize=16)
+        fig.suptitle(f'Time-Averaged Spectrogram Differences (Geometric Mean): {ch}', fontsize=16)
         fig.tight_layout()
         fig.subplots_adjust(bottom=0.15)  # Add extra space at the bottom for the text
         
@@ -1392,9 +1412,7 @@ def plot_time_averaged_spectrogram_differences(class_epochs, output_dir):
         fig.savefig(output_dir / f"time_averaged_spectrogram_diff_{ch}.png", dpi=300)
         plt.close(fig)
     
-    print(f"Time-averaged spectrogram difference plots saved to {output_dir}")
-
-
+    print(f"Time-averaged spectrogram difference plots (using geometric mean) saved to {output_dir}")
 
 def plot_average_spectrogram_differences(all_subject_tfrs, output_dir):
     """
