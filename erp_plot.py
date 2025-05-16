@@ -1309,6 +1309,7 @@ def plot_time_specific_spectrogram_differences(class_epochs, output_dir):
     }
 
 
+
 # Version B: Time-averaged baseline subtraction
 def plot_time_averaged_spectrogram_differences(class_epochs, output_dir):
     output_dir = Path(output_dir)
@@ -1323,7 +1324,6 @@ def plot_time_averaged_spectrogram_differences(class_epochs, output_dir):
     # Compute time-frequency representations for each class using the new API
     tfrs = {}
     for class_name in ['inner', 'performed', 'rest']:
-        # Get the original TFR data
         power = class_epochs[class_name].compute_tfr(
             method="morlet",
             freqs=freqs, 
@@ -1333,64 +1333,11 @@ def plot_time_averaged_spectrogram_differences(class_epochs, output_dir):
             decim=2,
             verbose=False
         )
-        
-        # Create a copy to work with
-        power_copy = power.copy()
-        
-        # Max filter parameters
-        window_size = 50  # Time window size for max filter (in samples)
-        
-        # Process each epoch with more careful handling
-        for epoch_idx in range(len(power_copy)):
-            # Get original stats for debugging
-            orig_min = np.min(power_copy.data[epoch_idx])
-            orig_max = np.max(power_copy.data[epoch_idx])
-            orig_mean = np.mean(power_copy.data[epoch_idx])
-            print(f"Original {class_name} epoch {epoch_idx}: min={orig_min:.2e}, mean={orig_mean:.2e}, max={orig_max:.2e}")
-            
-            # Create a temporary array to hold the filtered data
-            temp_data = np.zeros_like(power_copy.data[epoch_idx])
-            
-            # Apply max filter carefully with explicit loops to avoid any issues
-            from scipy.ndimage import maximum_filter1d
-            for ch_idx in range(power_copy.data[epoch_idx].shape[0]):
-                for freq_idx in range(power_copy.data[epoch_idx].shape[1]):
-                    # Extract the time series for this channel and frequency
-                    time_series = power_copy.data[epoch_idx][ch_idx, freq_idx, :]
-                    # Apply max filter
-                    filtered_series = maximum_filter1d(time_series, size=window_size, mode='reflect')
-                    # Store the result
-                    temp_data[ch_idx, freq_idx, :] = filtered_series
-            
-            # Update the data with the filtered version
-            power_copy.data[epoch_idx] = temp_data
-            
-            # Get stats after filtering for debugging
-            filt_min = np.min(power_copy.data[epoch_idx])
-            filt_max = np.max(power_copy.data[epoch_idx])
-            filt_mean = np.mean(power_copy.data[epoch_idx])
-            print(f"After max filter {class_name} epoch {epoch_idx}: min={filt_min:.2e}, mean={filt_mean:.2e}, max={filt_max:.2e}")
-            
-            # Convert to dB scale (10*log10)
-            power_copy.data[epoch_idx] = 10 * np.log10(np.abs(power_copy.data[epoch_idx]) + 1e-10)
-            
-            # Get stats after dB conversion
-            db_min = np.min(power_copy.data[epoch_idx])
-            db_max = np.max(power_copy.data[epoch_idx])
-            db_mean = np.mean(power_copy.data[epoch_idx])
-            print(f"After dB conversion {class_name} epoch {epoch_idx}: min={db_min:.2f}, mean={db_mean:.2f}, max={db_max:.2f}")
-        
-        # Average epochs after processing
-        power_avg = power_copy.average()
-        tfrs[class_name] = power_avg
-        
-        # Print final stats
-        final_min = np.min(power_avg.data)
-        final_max = np.max(power_avg.data)
-        final_mean = np.mean(power_avg.data)
-        print(f"Final averaged {class_name}: min={final_min:.2f}, mean={final_mean:.2f}, max={final_max:.2f}")
+        # Average over epochs immediately
+        power = power.average()
+        tfrs[class_name] = power
     
-    # Get data for each class (already in dB and averaged over epochs)
+    # Get data for each class (already averaged over epochs)
     power_rest = tfrs['rest'].data  # shape: (channels, freqs, times)
     power_inner = tfrs['inner'].data
     power_performed = tfrs['performed'].data
@@ -1399,9 +1346,14 @@ def plot_time_averaged_spectrogram_differences(class_epochs, output_dir):
     # Shape: (channels, frequencies, 1)
     power_rest_time_avg = np.mean(power_rest, axis=-1, keepdims=True)
     
+    # Convert to dB (10*log10) before subtraction
+    power_rest_db = 10 * np.log10(power_rest_time_avg)
+    power_inner_db = 10 * np.log10(power_inner)
+    power_performed_db = 10 * np.log10(power_performed)
+    
     # Calculate differences (time-averaged subtraction)
-    diff_inner_rest = power_inner - power_rest_time_avg
-    diff_performed_rest = power_performed - power_rest_time_avg
+    diff_inner_rest = power_inner_db - power_rest_db
+    diff_performed_rest = power_performed_db - power_rest_db
     
     # Create a copy of the TFR object for visualization
     diff_inner_tfr = tfrs['inner'].copy()
@@ -1411,37 +1363,18 @@ def plot_time_averaged_spectrogram_differences(class_epochs, output_dir):
     diff_inner_tfr.data = diff_inner_rest
     diff_performed_tfr.data = diff_performed_rest
     
-    # Print the range of the difference values to help with visualization settings
-    print(f"Inner-Rest difference range: {np.min(diff_inner_rest):.2f} to {np.max(diff_inner_rest):.2f} dB")
-    print(f"Performed-Rest difference range: {np.min(diff_performed_rest):.2f} to {np.max(diff_performed_rest):.2f} dB")
-    
     # Plot spectrograms for selected channels
-    channels = CHANNEL_NAMES[:-1]
+    channels = CHANNEL_NAMES[:-1]  
     for ch in channels:
         fig, axes = plt.subplots(1, 2, figsize=(14, 6))
         
-        # Dynamic vmin/vmax based on data
-        # Get the min and max values across both differences
-        combined_min = min(np.min(diff_inner_rest), np.min(diff_performed_rest))
-        combined_max = max(np.max(diff_inner_rest), np.max(diff_performed_rest))
-        
-        # Make a symmetric range around zero, but not too large
-        abs_max = max(abs(combined_min), abs(combined_max))
-        vmin, vmax = -abs_max, abs_max
-        
-        # Clip to reasonable values
-        vmin = max(vmin, -10)
-        vmax = min(vmax, 10)
-        
-        print(f"Visualization range: vmin={vmin:.2f}, vmax={vmax:.2f}")
-        
         # Inner - Rest (time-averaged)
         diff_inner_tfr.plot([ch], baseline=None, mode='mean', title=f'INNER - REST (avg): {ch}',
-                          vmin=vmin, vmax=vmax, cmap='RdBu_r', axes=axes[0], show=False)
+                          vmin=-3, vmax=3, cmap='RdBu_r', axes=axes[0], show=False)
         
         # Performed - Rest (time-averaged)
         diff_performed_tfr.plot([ch], baseline=None, mode='mean', title=f'PERFORMED - REST (avg): {ch}',
-                              vmin=vmin, vmax=vmax, cmap='RdBu_r', axes=axes[1], show=False)
+                              vmin=-3, vmax=3, cmap='RdBu_r', axes=axes[1], show=False)
         
         # Add descriptive text under each spectrogram
         axes[0].text(0.5, -0.1, "INNER - REST (time-averaged)", 
