@@ -17,7 +17,7 @@ subjects = ["P007", "P002", "P005", "P006",  "P008", "P009"]
 session_id = "S001"
 task_id = "inner"
 run_id = "001"
-redo_preprocessing = True
+redo_preprocessing = False
 
 # Global variables to store data for each subject
 all_subject_tfrs = []
@@ -127,10 +127,10 @@ for subject_id in subjects:
     
     # print("\nGenerating time-specific spectrogram difference plots...")
     # # Store the TFRs for this subject
-    # subject_tfrs = plot_time_specific_spectrogram_differences(
-    #     class_epochs=class_epochs,
-    #     output_dir=str(figures_dir / "spec_diff"),
-    # )
+    subject_tfrs = plot_time_specific_spectrogram_differences(
+        class_epochs=class_epochs,
+        output_dir=str(figures_dir / "spec_diff"),
+    )
     
     # # Add to our global list
     # all_subject_tfrs.append(subject_tfrs)
