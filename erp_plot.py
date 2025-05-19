@@ -1350,23 +1350,27 @@ def plot_time_averaged_spectrogram_differences(class_epochs, output_dir):
     power_rest_db = 10 * np.log10(power_rest_time_avg)
     power_inner_db = 10 * np.log10(power_inner)
     power_performed_db = 10 * np.log10(power_performed)
+    power_rest_time_db = 10 * np.log10(power_rest)  # Added for rest-rest subtraction
     
     # Calculate differences (time-averaged subtraction)
     diff_inner_rest = power_inner_db - power_rest_db
     diff_performed_rest = power_performed_db - power_rest_db
+    diff_rest_rest = power_rest_time_db - power_rest_db  # Rest minus average rest
     
     # Create a copy of the TFR object for visualization
     diff_inner_tfr = tfrs['inner'].copy()
     diff_performed_tfr = tfrs['performed'].copy()
+    diff_rest_tfr = tfrs['rest'].copy()  # Added for rest-rest subtraction
     
     # Replace the data with the difference
     diff_inner_tfr.data = diff_inner_rest
     diff_performed_tfr.data = diff_performed_rest
+    diff_rest_tfr.data = diff_rest_rest  # Added for rest-rest subtraction
     
     # Plot spectrograms for selected channels
     channels = CHANNEL_NAMES[:-1]  
     for ch in channels:
-        fig, axes = plt.subplots(1, 2, figsize=(14, 6))
+        fig, axes = plt.subplots(1, 3, figsize=(21, 6))  # Changed to 3 columns
         
         # Inner - Rest (time-averaged)
         diff_inner_tfr.plot([ch], baseline=None, mode='mean', title=f'INNER - REST (avg): {ch}',
@@ -1376,6 +1380,10 @@ def plot_time_averaged_spectrogram_differences(class_epochs, output_dir):
         diff_performed_tfr.plot([ch], baseline=None, mode='mean', title=f'PERFORMED - REST (avg): {ch}',
                               vmin=-3, vmax=3, cmap='RdBu_r', axes=axes[1], show=False)
         
+        # Rest - Rest (time-averaged) - Added new plot
+        diff_rest_tfr.plot([ch], baseline=None, mode='mean', title=f'REST - REST (avg): {ch}',
+                         vmin=-3, vmax=3, cmap='RdBu_r', axes=axes[2], show=False)
+        
         # Add descriptive text under each spectrogram
         axes[0].text(0.5, -0.1, "INNER - REST (time-averaged)", 
                     ha='center', va='center', transform=axes[0].transAxes, 
@@ -1383,6 +1391,10 @@ def plot_time_averaged_spectrogram_differences(class_epochs, output_dir):
         
         axes[1].text(0.5, -0.1, "PERFORMED - REST (time-averaged)", 
                     ha='center', va='center', transform=axes[1].transAxes, 
+                    fontsize=12, fontweight='bold')
+        
+        axes[2].text(0.5, -0.1, "REST - REST (time-averaged)", 
+                    ha='center', va='center', transform=axes[2].transAxes, 
                     fontsize=12, fontweight='bold')
         
         fig.suptitle(f'Time-Averaged Spectrogram Differences: {ch}', fontsize=16)
@@ -1394,7 +1406,6 @@ def plot_time_averaged_spectrogram_differences(class_epochs, output_dir):
         plt.close(fig)
     
     print(f"Time-averaged spectrogram difference plots saved to {output_dir}")
-
 
 # Version C: Individual class spectrograms (raw power)
 def plot_individual_spectrograms(class_epochs, output_dir):
@@ -1468,6 +1479,7 @@ def plot_individual_spectrograms(class_epochs, output_dir):
 def plot_average_spectrogram_differences(all_subject_tfrs, output_dir):
     """
     Plot the average of time-specific spectrogram differences across subjects.
+    All classes (inner, performed, and rest) have the average of rest subtracted from them.
     
     Parameters
     ----------
@@ -1484,27 +1496,41 @@ def plot_average_spectrogram_differences(all_subject_tfrs, output_dir):
         return
     
     # Initialize with the first subject's data
-    avg_inner_rest = all_subject_tfrs[0]['inner_rest'].copy()
-    avg_performed_rest = all_subject_tfrs[0]['performed_rest'].copy()
+    avg_inner = all_subject_tfrs[0]['inner'].copy()
+    avg_performed = all_subject_tfrs[0]['performed'].copy()
+    avg_rest = all_subject_tfrs[0]['rest'].copy()
     
     # Set data to zero for accumulation
-    avg_inner_rest.data = np.zeros_like(avg_inner_rest.data)
-    avg_performed_rest.data = np.zeros_like(avg_performed_rest.data)
+    avg_inner.data = np.zeros_like(avg_inner.data)
+    avg_performed.data = np.zeros_like(avg_performed.data)
+    avg_rest.data = np.zeros_like(avg_rest.data)
     
     # Accumulate data from all subjects
     for subject_tfrs in all_subject_tfrs:
-        avg_inner_rest.data += subject_tfrs['inner_rest'].data
-        avg_performed_rest.data += subject_tfrs['performed_rest'].data
+        avg_inner.data += subject_tfrs['inner'].data
+        avg_performed.data += subject_tfrs['performed'].data
+        avg_rest.data += subject_tfrs['rest'].data
     
     # Divide by number of subjects to get average
     n_subjects = len(all_subject_tfrs)
-    avg_inner_rest.data /= n_subjects
-    avg_performed_rest.data /= n_subjects
+    avg_inner.data /= n_subjects
+    avg_performed.data /= n_subjects
+    avg_rest.data /= n_subjects
+    
+    # Create difference TFRs by subtracting rest from all conditions
+    avg_inner_rest = avg_inner.copy()
+    avg_performed_rest = avg_performed.copy()
+    avg_rest_rest = avg_rest.copy()  # Rest minus rest (should be zero theoretically)
+    
+    # Subtract rest from all conditions
+    avg_inner_rest.data = avg_inner.data - avg_rest.data
+    avg_performed_rest.data = avg_performed.data - avg_rest.data
+    avg_rest_rest.data = avg_rest.data - avg_rest.data  # This will be zero
     
     # Plot average spectrograms for selected channels
     channels = avg_inner_rest.ch_names[:-1]  # Using same channel selection
     for ch in channels:
-        fig, axes = plt.subplots(1, 2, figsize=(14, 6))
+        fig, axes = plt.subplots(1, 3, figsize=(21, 6))
         
         # Average Inner - Rest
         avg_inner_rest.plot([ch], baseline=None, mode='mean', 
@@ -1516,6 +1542,11 @@ def plot_average_spectrogram_differences(all_subject_tfrs, output_dir):
                                title=f'AVG PERFORMED - REST: {ch}',
                                vmin=-3, vmax=3, cmap='RdBu_r', axes=axes[1], show=False)
         
+        # Average Rest - Rest (should be zero)
+        avg_rest_rest.plot([ch], baseline=None, mode='mean', 
+                          title=f'AVG REST - REST: {ch}',
+                          vmin=-3, vmax=3, cmap='RdBu_r', axes=axes[2], show=False)
+        
         # Add descriptive text
         axes[0].text(0.5, -0.1, f"INNER - REST (avg across {n_subjects} subjects)", 
                     ha='center', va='center', transform=axes[0].transAxes, 
@@ -1523,6 +1554,10 @@ def plot_average_spectrogram_differences(all_subject_tfrs, output_dir):
         
         axes[1].text(0.5, -0.1, f"PERFORMED - REST (avg across {n_subjects} subjects)", 
                     ha='center', va='center', transform=axes[1].transAxes, 
+                    fontsize=12, fontweight='bold')
+        
+        axes[2].text(0.5, -0.1, f"REST - REST (avg across {n_subjects} subjects)", 
+                    ha='center', va='center', transform=axes[2].transAxes, 
                     fontsize=12, fontweight='bold')
         
         fig.suptitle(f'Average Spectrogram Differences: {ch}', fontsize=16)
@@ -1537,7 +1572,8 @@ def plot_average_spectrogram_differences(all_subject_tfrs, output_dir):
     
     return {
         'avg_inner_rest': avg_inner_rest, 
-        'avg_performed_rest': avg_performed_rest
+        'avg_performed_rest': avg_performed_rest,
+        'avg_rest_rest': avg_rest_rest
     }
 def compute_band_psd_at_timepoints(class_epochs, bands, time_points):
     """
