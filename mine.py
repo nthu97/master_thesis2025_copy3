@@ -127,10 +127,10 @@ for subject_id in subjects:
     
     # print("\nGenerating time-specific spectrogram difference plots...")
     # # Store the TFRs for this subject
-    subject_tfrs = plot_time_specific_spectrogram_differences(
-        class_epochs=class_epochs,
-        output_dir=str(figures_dir / "spec_diff"),
-    )
+    # subject_tfrs = plot_time_specific_spectrogram_differences(
+    #     class_epochs=class_epochs,
+    #     output_dir=str(figures_dir / "spec_diff"),
+    # )
     
     # # Add to our global list
     # all_subject_tfrs.append(subject_tfrs)

@@ -1324,17 +1324,22 @@ def plot_time_averaged_spectrogram_differences(class_epochs, output_dir):
     # Compute time-frequency representations for each class using the new API
     tfrs = {}
     for class_name in ['inner', 'performed', 'rest']:
+        # power = class_epochs[class_name].compute_tfr(
+        #     method="morlet",
+        #     freqs=freqs, 
+        #     n_cycles=n_cycles,
+        #     use_fft=True, 
+        #     return_itc=False, 
+        #     decim=2,
+        #     verbose=False
+        # )
+        class_epochs[class_name].resample(200, npad="auto")
         power = class_epochs[class_name].compute_tfr(
-            method="morlet",
-            freqs=freqs, 
-            n_cycles=n_cycles,
-            use_fft=True, 
-            return_itc=False, 
+            method="stockwell",
+            freqs="auto",
             decim=2,
-            verbose=False
         )
         # Average over epochs immediately
-        power = power.average()
         tfrs[class_name] = power
     
     # Get data for each class (already averaged over epochs)
@@ -1374,15 +1379,15 @@ def plot_time_averaged_spectrogram_differences(class_epochs, output_dir):
         
         # Inner - Rest (time-averaged)
         diff_inner_tfr.plot([ch], baseline=None, mode='mean', title=f'INNER - REST (avg): {ch}',
-                          vmin=-3, vmax=3, cmap='RdBu_r', axes=axes[0], show=False)
+                          vlim=(-3, 3), cmap='RdBu_r', axes=axes[0], show=False)
         
         # Performed - Rest (time-averaged)
         diff_performed_tfr.plot([ch], baseline=None, mode='mean', title=f'PERFORMED - REST (avg): {ch}',
-                              vmin=-3, vmax=3, cmap='RdBu_r', axes=axes[1], show=False)
+                              vlim=(-3, 3), cmap='RdBu_r', axes=axes[1], show=False)
         
         # Rest - Rest (time-averaged) - Added new plot
         diff_rest_tfr.plot([ch], baseline=None, mode='mean', title=f'REST - REST (avg): {ch}',
-                         vmin=-3, vmax=3, cmap='RdBu_r', axes=axes[2], show=False)
+                         vlim=(-3, 3), cmap='RdBu_r', axes=axes[2], show=False)
         
         # Add descriptive text under each spectrogram
         axes[0].text(0.5, -0.1, "INNER - REST (time-averaged)", 

@@ -272,3 +272,9 @@ Add freq dimension instead of bands
     - use average in log space instead of averaging before log ()
     - lines ~1400 average after the log
 
+
+======================================
+- Change into stockwell (it will give epochs spectrum average)
+
+
+
