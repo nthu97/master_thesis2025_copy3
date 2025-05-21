@@ -1336,7 +1336,7 @@ def plot_time_averaged_spectrogram_differences(class_epochs, output_dir):
         class_epochs[class_name].resample(200, npad="auto")
         power = class_epochs[class_name].compute_tfr(
             method="stockwell",
-            freqs="auto",
+            freqs=[4,40],
             decim=2,
         )
         # Average over epochs immediately
