@@ -1,0 +1,60 @@
+P007
+
+AF3, AF4, AF7, AF8
+- alpha around -3 to -2
+- gamma -3.5 to 0.5
+
+AF3, AF4
+alpha -2 to 0 
+
+
+FC2, FC4
+- alpha -3 to -2 (no activity in INNER, activity in rest)
+
+O1
+- gamma increase in -1 to 0
+
+PO7
+- gamma -2 to 0
+- gamma negative outside the trial
+
+
+T7/T8
+- gamma low in inner, high in rest
+
+
+PERFORMED
+AF3, AF4, AF7, AF8
+High activity out, low inside
+
+C1, C2, C3
+gamma - no change 
+
+C4, C5
+gamme - lower activity in inner, high activity in performed
+
+C5, C6
+- after trial, alpha is negative, before trial its positive
+
+C6
+gamma - low changes in inner(negative values), changes in rest, low changes in performed (high values)
+
+CP1, CP2, CP3, 
+gamma - no changes in performed (high), changes in inner and performed (high outside, low inside)
+
+CP4, CP3, CP6, CP5
+alpha - high before, low after in inner and rest, constantly low in performed
+
+CP6
+(!) GAMMA - VERY HIGH IN INNER SPEECH, AVERAGE IN INNER
+
+
+
+CPz, CP2, 
+- gamma high outside, low inside 
+
+Cz
+- low alpha inside the trial
+
+
+
