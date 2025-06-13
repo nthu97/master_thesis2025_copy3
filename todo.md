@@ -273,8 +273,55 @@ Add freq dimension instead of bands
     - lines ~1400 average after the log
 
 
-======================================
-- Change into stockwell (it will give epochs spectrum average)
+==============================================
+13.06
+3. Do permutation tests subject-wise make sense 
+4. Can I add longer spectrograms? for whole ~30s
+5. Can I record more experiments for specific subject to see if they are repeatable
 
 
+
+
+
+
+
+If you want to perform perm test you will 
+
+
+cluster perm analysis per subject
+on subject level we use grand average of the responses 
+
+
+we could either put each trial individually or grand avg over trials
+if we do across subjects we use average response per subject, 
+within subjects it can be per trial
+
+dont waste too much time on this, we are interested in decoding performances
+
+subject-wise models:
+deep learning simple models
+
+if results not good, train on all and finetune on one
+
+
+Information entropy or band power ratio differences 
+
+simple method: extract feature per channel and concatenate to SVM
+
+spatial filtering technique - dim. reduction from 64 channels to 2-3 channels
+
+
+P006
+look at grand average 
+
+P007
+
+
+
+NEXT TIME:
+- prepare introduction powerpoint that reiterates what I am doing (preprocessing) - do quick code review of what function am I using 
+- why isn't it smoother in averaged 
+- lower dimensions of spectrogram
+- progress on the thesis chapters etc.
+we asked you 
 
