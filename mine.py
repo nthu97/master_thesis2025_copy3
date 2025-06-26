@@ -1,6 +1,6 @@
 import mne
 from load_data import read_streams, create_raw_eeg, create_events, parse_speech_log
-from preprocessing import preprocess_data, filter_events
+from preprocessing import preprocess_data, filter_events, find_clean_windows_and_add_markers
 from pathlib import Path
 import numpy as np
 # Import the new functions
@@ -54,10 +54,11 @@ for subject_id in subjects:
 
         raw_eeg = create_raw_eeg(eeg_stream)
         events = create_events(eeg_stream, event_stream)
-        events_filtered = filter_events(events)
-        np.savetxt(f"events_{subject_id}.csv", events, delimiter=",", fmt='%d')
+        events_new = find_clean_windows_and_add_markers(events, window_duration_ms=3000, min_gap_ms=3000)
+        np.savetxt(f"events_{subject_id}_n.csv", events_new, delimiter=",", fmt='%d')
+        # events_filtered = filter_events(events)
         # Preprocessing now returns both the raw and epoched data
-        raw_eeg, epochs = preprocess_data(raw_eeg, events_filtered)
+        raw_eeg, epochs = preprocess_data(raw_eeg, events_new)
         
         # Save the preprocessed epoched data instead of raw
         epochs.save(preprocessing_path, overwrite=True)
@@ -155,6 +156,7 @@ for subject_id in subjects:
     # Plot the subject's individual band PSDs (optional)
     # You could add an individual subject plotting function here if desired
 
+    break
 # After processing all subjects, generate average plots
 if all_subject_tfrs:
     print(f"\n{'='*50}")

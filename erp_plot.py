@@ -1309,7 +1309,6 @@ def plot_time_specific_spectrogram_differences(class_epochs, output_dir):
     }
 
 
-
 # Version B: Time-averaged baseline subtraction
 def plot_time_averaged_spectrogram_differences(class_epochs, output_dir):
     output_dir = Path(output_dir)
@@ -1323,29 +1322,31 @@ def plot_time_averaged_spectrogram_differences(class_epochs, output_dir):
     
     # Compute time-frequency representations for each class using the new API
     tfrs = {}
-    for class_name in ['inner', 'performed', 'rest']:
-        # power = class_epochs[class_name].compute_tfr(
-        #     method="morlet",
-        #     freqs=freqs, 
-        #     n_cycles=n_cycles,
-        #     use_fft=True, 
-        #     return_itc=False, 
-        #     decim=2,
-        #     verbose=False
-        # )
+    for class_name in ['inner', 'performed', 'rest', 'random']:
         class_epochs[class_name].resample(200, npad="auto")
         power = class_epochs[class_name].compute_tfr(
-            method="stockwell",
-            freqs=[4,40],
+            method="morlet",
+            freqs=freqs, 
+            n_cycles=n_cycles,
+            use_fft=True, 
+            return_itc=False, 
             decim=2,
+            verbose=False
         )
+        power = power.average() 
+        # power = class_epochs[class_name].compute_tfr(
+        #     method="stockwell",
+        #     freqs=[4,40],
+        #     decim=2,
+        # )
         # Average over epochs immediately
         tfrs[class_name] = power
     
     # Get data for each class (already averaged over epochs)
-    power_rest = tfrs['rest'].data  # shape: (channels, freqs, times)
+    power_rest = tfrs['rest'].data  # shape: (epochs, channels, freqs, times)
     power_inner = tfrs['inner'].data
     power_performed = tfrs['performed'].data
+    power_random = tfrs['random'].data
     
     # Average across time for rest condition - this creates a constant baseline
     # Shape: (channels, frequencies, 1)
@@ -1356,26 +1357,30 @@ def plot_time_averaged_spectrogram_differences(class_epochs, output_dir):
     power_inner_db = 10 * np.log10(power_inner)
     power_performed_db = 10 * np.log10(power_performed)
     power_rest_time_db = 10 * np.log10(power_rest)  # Added for rest-rest subtraction
-    
+    power_random_db = 10 * np.log10(power_random)
+
     # Calculate differences (time-averaged subtraction)
     diff_inner_rest = power_inner_db - power_rest_db
     diff_performed_rest = power_performed_db - power_rest_db
+    diff_random_rest = power_random_db - power_rest_db
     diff_rest_rest = power_rest_time_db - power_rest_db  # Rest minus average rest
     
     # Create a copy of the TFR object for visualization
     diff_inner_tfr = tfrs['inner'].copy()
     diff_performed_tfr = tfrs['performed'].copy()
-    diff_rest_tfr = tfrs['rest'].copy()  # Added for rest-rest subtraction
+    diff_random_tfr = tfrs['random'].copy()
+    diff_rest_tfr = tfrs['rest'].copy()
     
     # Replace the data with the difference
     diff_inner_tfr.data = diff_inner_rest
     diff_performed_tfr.data = diff_performed_rest
+    diff_random_tfr.data = diff_random_rest
     diff_rest_tfr.data = diff_rest_rest  # Added for rest-rest subtraction
     
     # Plot spectrograms for selected channels
     channels = CHANNEL_NAMES[:-1]  
     for ch in channels:
-        fig, axes = plt.subplots(1, 3, figsize=(21, 6))  # Changed to 3 columns
+        fig, axes = plt.subplots(1, 4, figsize=(28, 6))  # 4 columns
         
         # Inner - Rest (time-averaged)
         diff_inner_tfr.plot([ch], baseline=None, mode='mean', title=f'INNER - REST (avg): {ch}',
@@ -1385,9 +1390,13 @@ def plot_time_averaged_spectrogram_differences(class_epochs, output_dir):
         diff_performed_tfr.plot([ch], baseline=None, mode='mean', title=f'PERFORMED - REST (avg): {ch}',
                               vlim=(-3, 3), cmap='RdBu_r', axes=axes[1], show=False)
         
-        # Rest - Rest (time-averaged) - Added new plot
+        # Random - Rest (time-averaged)
+        diff_random_tfr.plot([ch], baseline=None, mode='mean', title=f'RANDOM - REST (avg): {ch}',
+                           vlim=(-3, 3), cmap='RdBu_r', axes=axes[2], show=False)
+        
+        # Rest - Rest (time-averaged)
         diff_rest_tfr.plot([ch], baseline=None, mode='mean', title=f'REST - REST (avg): {ch}',
-                         vlim=(-3, 3), cmap='RdBu_r', axes=axes[2], show=False)
+                         vlim=(-3, 3), cmap='RdBu_r', axes=axes[3], show=False)
         
         # Add descriptive text under each spectrogram
         axes[0].text(0.5, -0.1, "INNER - REST (time-averaged)", 
@@ -1398,8 +1407,12 @@ def plot_time_averaged_spectrogram_differences(class_epochs, output_dir):
                     ha='center', va='center', transform=axes[1].transAxes, 
                     fontsize=12, fontweight='bold')
         
-        axes[2].text(0.5, -0.1, "REST - REST (time-averaged)", 
+        axes[2].text(0.5, -0.1, "RANDOM - REST (time-averaged)", 
                     ha='center', va='center', transform=axes[2].transAxes, 
+                    fontsize=12, fontweight='bold')
+        
+        axes[3].text(0.5, -0.1, "REST - REST (time-averaged)", 
+                    ha='center', va='center', transform=axes[3].transAxes, 
                     fontsize=12, fontweight='bold')
         
         fig.suptitle(f'Time-Averaged Spectrogram Differences: {ch}', fontsize=16)
@@ -1411,6 +1424,7 @@ def plot_time_averaged_spectrogram_differences(class_epochs, output_dir):
         plt.close(fig)
     
     print(f"Time-averaged spectrogram difference plots saved to {output_dir}")
+
 
 # Version C: Individual class spectrograms (raw power)
 def plot_individual_spectrograms(class_epochs, output_dir):

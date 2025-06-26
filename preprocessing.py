@@ -151,6 +151,88 @@ def interpolate_bad_channels_per_epoch(epochs, epoch_bad_channels):
 
 
 
+def find_clean_windows_and_add_markers(events, window_duration_ms=3000, min_gap_ms=3000):
+    """
+    Find clean windows and add markers (code 800) at the end of each window.
+    Returns the combined array with original events and new markers, sorted by timestamp.
+    
+    Parameters:
+    -----------
+    events : numpy.ndarray
+        Array with shape (n_events, 3) where first column is timestamps in milliseconds
+    window_duration_ms : int, default 3000
+        Duration of the window to search for (in milliseconds)
+    min_gap_ms : int, default 100
+        Minimum gap between returned windows to avoid overlap (in milliseconds)
+    
+    Returns:
+    --------
+    numpy.ndarray
+        Combined array with original events and new markers (code 800), sorted by timestamp
+    """
+    
+    # Extract timestamps from the first column and sort events by timestamp
+    sorted_indices = np.argsort(events[:, 0])
+    sorted_events = events[sorted_indices]
+    timestamps = sorted_events[:, 0]
+    
+    clean_windows = []
+    
+    # Check for window before first event
+    if len(timestamps) > 0:
+        first_event_time = timestamps[0]
+        if first_event_time >= window_duration_ms:
+            # We can fit a window before the first event
+            window_start = first_event_time - window_duration_ms
+            window_end = first_event_time
+            clean_windows.append((window_start, window_end))
+    
+    # Find gaps between consecutive events
+    for i in range(len(timestamps) - 1):
+        gap_start = timestamps[i]
+        gap_end = timestamps[i + 1]
+        gap_duration = gap_end - gap_start
+        
+        # If gap is long enough to contain our window
+        if gap_duration >= window_duration_ms:
+            # Place window at the beginning of the gap
+            window_start = gap_start
+            window_end = gap_start + window_duration_ms
+            clean_windows.append((window_start, window_end))
+    
+    # Remove overlapping windows (keep windows that are at least min_gap_ms apart)
+    if len(clean_windows) > 1:
+        clean_windows.sort(key=lambda x: x[0])
+        filtered_windows = [clean_windows[0]]
+        
+        for current_window in clean_windows[1:]:
+            last_added = filtered_windows[-1]
+            
+            # Check if current window starts at least min_gap_ms after the last added window ends
+            if current_window[0] >= last_added[1] + min_gap_ms:
+                filtered_windows.append(current_window)
+        
+        clean_windows = filtered_windows
+    
+    # Create new event markers for the end of each clean window
+    new_markers = []
+    for window_start, window_end in clean_windows:
+        # Add marker with code 800 at the end of the window
+        new_markers.append([window_end, 0, 800])
+    
+    # Combine original events with new markers
+    if new_markers:
+        new_markers_array = np.array(new_markers)
+        combined_events = np.vstack([events, new_markers_array])
+    else:
+        combined_events = events.copy()
+    print(F"Added {len(new_markers)} clean window markers (code 800) to the events.")
+    # Sort the combined array by timestamp
+    sorted_indices = np.argsort(combined_events[:, 0])
+    final_events = combined_events[sorted_indices]
+    
+    return final_events
+
 
 def filter_events(events_array):
     """Filter the events array to only keep the 6 events before each termination event (99)
@@ -165,6 +247,7 @@ def filter_events(events_array):
     Returns:
         numpy.ndarray: Filtered events array with modified event types
     """
+    return events_array
     return events_array[events_array[:, 2] == 99]
 
     # Make a copy to avoid modifying the original array
@@ -206,6 +289,7 @@ def preprocess_data(raw_eeg, events_filtered):
     
     Args:
         raw_eeg (mne.io.Raw): Raw EEG data
+        events_filtered: Events array (can include both 99 and 800 event codes)
         
     Returns:
         tuple: (preprocessed raw data, epoched data with interpolated bad channels)
@@ -217,8 +301,9 @@ def preprocess_data(raw_eeg, events_filtered):
     # Apply ICA before epoching (moved from after bad channel detection)
     raw_eeg = ica_removal(raw_eeg)
 
-    
-    epochs = mne.Epochs(raw_eeg, events_filtered, event_id=99, tmin=-5.5, tmax=2.0, 
+    # Create epochs for both event types (99 and 800)
+    event_id = {"task": 99, "random": 800}  # Support both original and clean window events
+    epochs = mne.Epochs(raw_eeg, events_filtered, event_id=event_id, tmin=-5.5, tmax=2.0, 
                         baseline=None, preload=True)
     
     # Detect bad channels per epoch

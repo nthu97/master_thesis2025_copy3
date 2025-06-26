@@ -1,17 +1,19 @@
 """
 Module for splitting MNE Epochs objects into different classes for EEG analysis.
 """
+import numpy as np
 
 def split_epochs_into_classes(epochs, class_selections):
     """
     Split epochs into different classes based on provided selections.
+    Now handles both event types (99 and 800) and creates a 'clean' class.
     
     Parameters:
     -----------
     epochs : mne.Epochs
-        The epochs object to split
+        The epochs object to split (contains both 99 and 800 events)
     class_selections : dict
-        Dictionary mapping class names to lists of epoch indices
+        Dictionary mapping class names to lists of epoch indices (for 99 events only)
     
     Returns:
     --------
@@ -26,18 +28,45 @@ def split_epochs_into_classes(epochs, class_selections):
     class_epochs = {}
     epoch_labels = [-1] * len(epochs)  # Initialize with -1 (unlabeled)
     
-    for class_idx, (class_name, indices) in enumerate(class_selections.items()):
-        if not indices:  # Skip empty classes
-            continue
-        print(f"Setting class '{class_name}' with {len(indices)} epochs")
-        print(f"  - Indices: {indices}")        
-        # Create a new Epochs object for this class
-        class_epochs[class_name] = epochs[indices]
+    # First, handle random windows (from 800 events)
+    random_mask = epochs.events[:, 2] == 800
+    if np.any(random_mask):
+        random_indices = np.where(random_mask)[0]
+        class_epochs['random'] = epochs[random_indices]
+        print(f"Setting class 'random' with {len(random_indices)} epochs")
+        print(f"  - Indices: {random_indices.tolist()}")
         
-        # Update epoch labels
-        for idx in indices:
-            if idx < len(epoch_labels):
-                epoch_labels[idx] = class_idx
+        # Update epoch labels for random class
+        for idx in random_indices:
+            epoch_labels[idx] = len(class_selections)  # Use next available class index
+    
+    # Then handle task events (from 99 events) using class_selections
+    task_mask = epochs.events[:, 2] == 99
+    if np.any(task_mask):
+        task_indices = np.where(task_mask)[0]
+        
+        for class_idx, (class_name, selection_indices) in enumerate(class_selections.items()):
+            if not selection_indices:  # Skip empty classes
+                continue
+            
+            # Map selection indices to actual epoch indices (only for task events)
+            actual_indices = []
+            for sel_idx in selection_indices:
+                if sel_idx < len(task_indices):
+                    actual_indices.append(task_indices[sel_idx])
+            
+            if actual_indices:
+                print(f"Setting class '{class_name}' with {len(actual_indices)} epochs")
+                print(f"  - Selection indices: {selection_indices}")
+                print(f"  - Actual epoch indices: {actual_indices}")
+                
+                # Create a new Epochs object for this class
+                class_epochs[class_name] = epochs[actual_indices]
+                
+                # Update epoch labels
+                for idx in actual_indices:
+                    if idx < len(epoch_labels):
+                        epoch_labels[idx] = class_idx
     
     return class_epochs, epoch_labels
 
