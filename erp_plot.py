@@ -1315,7 +1315,7 @@ def plot_time_averaged_spectrogram_differences(class_epochs, output_dir):
     output_dir.mkdir(parents=True, exist_ok=True)
     
     # Define frequencies of interest - start from 8Hz to avoid wavelet length issues
-    freqs = np.logspace(np.log10(8), np.log10(100), 30)
+    freqs = np.logspace(np.log10(8), np.log10(100), 8)
     
     # Use fewer cycles for lower frequencies to have shorter wavelets
     n_cycles = freqs / 4
@@ -1350,7 +1350,7 @@ def plot_time_averaged_spectrogram_differences(class_epochs, output_dir):
     
     # Average across time for rest condition - this creates a constant baseline
     # Shape: (channels, frequencies, 1)
-    power_rest_time_avg = np.mean(power_rest, axis=-1, keepdims=True)
+    power_rest_time_avg = np.mean(power_random, axis=-1, keepdims=True)
     
     # Convert to dB (10*log10) before subtraction
     power_rest_db = 10 * np.log10(power_rest_time_avg)
