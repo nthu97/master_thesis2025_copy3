@@ -513,455 +513,6 @@ def plot_erp_difference(class_epochs: Dict[str, mne.Epochs],
     
     return fig
 
-def plot_time_frequency(class_epochs: Dict[str, mne.Epochs],
-                       freqs: np.ndarray = None,
-                       n_cycles: Union[int, List[int]] = None,
-                       decibel: bool = True,
-                       rest_as_baseline: bool = True,
-                       channels: List[str] = None,
-                       title: str = "Time-Frequency Analysis",
-                       output_dir: str = "figures",
-                       filename: str = "time_frequency_analysis.png",
-                       show: bool = True) -> plt.Figure:
-    """
-    Plot time-frequency analysis for different speech conditions.
-    
-    Parameters
-    ----------
-    class_epochs : Dict[str, mne.Epochs]
-        Dictionary of epochs for different classes
-    freqs : np.ndarray, optional
-        Frequencies of interest, if None uses default range
-    n_cycles : Union[int, List[int]], optional
-        Number of cycles for Morlet wavelet transform
-    decibel : bool, optional
-        Whether to convert power to decibels
-    rest_as_baseline : bool, optional
-        If True, divides by the power in the 'rest' condition
-    channels : List[str], optional
-        List of channels to average, if None uses all channels
-    title : str, optional
-        Title for the plot
-    output_dir : str, optional
-        Directory to save figure
-    filename : str, optional
-        Filename for saving figure
-    show : bool, optional
-        Whether to display the figure
-        
-    Returns
-    -------
-    plt.Figure
-        The matplotlib figure
-    """
-    # Create output directory if it doesn't exist
-    Path(output_dir).mkdir(parents=True, exist_ok=True)
-    
-    # Get a sample epoch to determine time points
-    sample_epoch = next(iter(class_epochs.values()))
-    
-    # Set default frequencies if not provided
-    if freqs is None:
-        freqs = np.arange(4, 40, 2)  # 4-40 Hz in steps of 2 Hz
-    
-    # Set default n_cycles if not provided
-    if n_cycles is None:
-        n_cycles = freqs / 2.  # Higher frequencies get more cycles
-    
-    # Set default channels if not provided
-    if channels is None:
-        channels = sample_epoch.ch_names
-    
-    # Compute time-frequency representations
-    tfrs = {}
-    for class_name, epochs in class_epochs.items():
-        if len(epochs) > 0 and class_name != 'bad':  # Skip empty epoch sets and 'bad' class
-            # Get channel indices
-            ch_indices = [epochs.ch_names.index(ch) for ch in channels if ch in epochs.ch_names]
-            
-            if not ch_indices:
-                print(f"Warning: None of the specified channels found in {class_name}.")
-                continue
-            
-            # Calculate power with Morlet wavelets
-            power = mne.time_frequency.tfr_morlet(
-                epochs, freqs=freqs, n_cycles=n_cycles, 
-                return_itc=False, average=True, decim=2
-            )
-            
-            # Store the result
-            tfrs[class_name] = power
-    
-    # Apply rest baseline if needed
-    if rest_as_baseline and 'rest' in tfrs:
-        # Get the rest condition power
-        rest_power = tfrs['rest'].copy()
-        
-        # Divide other classes by rest power
-        for class_name in list(tfrs.keys()):
-            if class_name != 'rest':
-                # Make a copy of the data
-                tfr_corrected = tfrs[class_name].copy()
-                
-                # Apply division or subtraction based on decibel setting
-                if decibel:
-                    # For log scale, subtraction is equivalent to division
-                    tfr_corrected.data -= rest_power.data
-                else:
-                    # For linear scale, use direct division
-                    tfr_corrected.data /= rest_power.data
-                
-                # Replace the original with the corrected version
-                tfrs[class_name] = tfr_corrected
-    
-    # Number of classes to plot
-    n_classes = len(tfrs)
-    if rest_as_baseline:
-        # Don't plot rest if it's used as a baseline
-        n_classes = len([c for c in tfrs.keys() if c != 'rest'])
-    
-    # Create figure
-    fig, axes = plt.subplots(n_classes, 1, figsize=(10, 4 * n_classes), sharex=True)
-    
-    # Convert to list if only one subplot
-    if n_classes == 1:
-        axes = [axes]
-    
-    # Plot each class
-    plot_idx = 0
-    for class_name, tfr in tfrs.items():
-        # Skip rest class if used as baseline
-        if rest_as_baseline and class_name == 'rest':
-            continue
-        
-        ax = axes[plot_idx]
-        
-        # Calculate channel mean
-        ch_indices = [tfr.ch_names.index(ch) for ch in channels if ch in tfr.ch_names]
-        tfr_data = tfr.data[ch_indices].mean(axis=0)
-        
-        # Plot the time-frequency representation
-        im = ax.pcolormesh(tfr.times, freqs, tfr_data, 
-                         cmap='RdBu_r', shading='auto')
-        
-        # Add a colorbar
-        cbar = fig.colorbar(im, ax=ax)
-        if decibel:
-            if rest_as_baseline:
-                cbar.set_label('dB (relative to rest)')
-            else:
-                cbar.set_label('dB')
-        else:
-            if rest_as_baseline:
-                cbar.set_label('Power ratio (relative to rest)')
-            else:
-                cbar.set_label('Power')
-        
-        # Add vertical line at time=0 (event onset)
-        ax.axvline(x=0, color='black', linestyle='--', alpha=0.7)
-        
-        # Set labels
-        ax.set_ylabel('Frequency (Hz)')
-        ax.set_title(f"{class_name}", fontsize=12)
-        
-        # Only add x-label to the bottom subplot
-        if plot_idx == n_classes - 1:
-            ax.set_xlabel('Time (s)')
-        
-        plot_idx += 1
-    
-    # Add overall title
-    plt.suptitle(title, fontsize=16)
-    
-    # Adjust layout
-    plt.tight_layout(rect=[0, 0, 1, 0.95])  # Leave room for title
-    
-    # Save figure
-    fig.savefig(f"{output_dir}/{filename}", dpi=300, bbox_inches='tight')
-    
-    # Show if requested
-    if show:
-        plt.show()
-    
-    return fig
-def plot_ersp(class_epochs: Dict[str, mne.Epochs],
-             freqs: np.ndarray = None,
-             n_cycles: Union[int, List[int], np.ndarray] = None,
-             baseline: Tuple[Optional[float], Optional[float]] = (-0.5, 0),
-             rest_as_baseline: bool = False,
-             decibel: bool = True,
-             channels: List[str] = None,
-             time_window: Tuple[float, float] = None,
-             title: str = "Event-Related Spectral Perturbation",
-             output_dir: str = "figures",
-             filename: str = "ersp_analysis.png",
-             show: bool = True) -> plt.Figure:
-    """
-    Plot Event-Related Spectral Perturbation (ERSP) for different speech conditions.
-    
-    Parameters
-    ----------
-    class_epochs : Dict[str, mne.Epochs]
-        Dictionary of epochs for different classes
-    freqs : np.ndarray, optional
-        Frequencies of interest, if None uses default range (8-100 Hz)
-    n_cycles : Union[int, List[int], np.ndarray], optional
-        Number of cycles for Morlet wavelet transform
-    baseline : Tuple[Optional[float], Optional[float]], optional
-        Baseline period to use for normalization (start, end) in seconds
-    rest_as_baseline : bool, optional
-        Whether to use rest condition as baseline instead of time-based baseline
-    decibel : bool, optional
-        Whether to convert power to decibels
-    channels : List[str], optional
-        List of channels to average, if None uses all channels
-    time_window : Tuple[float, float], optional
-        Time window to plot (start, end) in seconds, if None uses all times
-    title : str, optional
-        Title for the plot
-    output_dir : str, optional
-        Directory to save figure
-    filename : str, optional
-        Filename for saving figure
-    show : bool, optional
-        Whether to display the figure
-        
-    Returns
-    -------
-    plt.Figure
-        The matplotlib figure
-    """
-    # Create output directory if it doesn't exist
-    Path(output_dir).mkdir(parents=True, exist_ok=True)
-    
-    # Get a sample epoch to determine time points and length
-    sample_epoch = next(iter(class_epochs.values()))
-    
-    # Calculate the length of epochs in seconds
-    epoch_length = len(sample_epoch.times) / sample_epoch.info['sfreq']
-    
-    # Set default frequencies if not provided - adjusted for better TF resolution
-    if freqs is None:
-        # Use logarithmically spaced frequencies from 8 to 100 Hz
-        # Starting from 8Hz to avoid wavelet length issues with low frequencies
-        freqs = np.logspace(np.log10(8), np.log10(100), 30)
-    
-    # Set default n_cycles if not provided - using frequency-dependent approach
-    if n_cycles is None:
-        # Use fewer cycles for lower frequencies (freqs/4) for better time-frequency tradeoff
-        n_cycles = freqs / 4
-        
-        # Make sure we don't exceed what can fit in our epoch
-        max_allowed_cycles = freqs * epoch_length * 0.5  # Using 50% of epoch length to be safe
-        n_cycles = np.minimum(n_cycles, max_allowed_cycles)
-        
-        # Ensure we have at least 2 cycles for all frequencies
-        n_cycles = np.maximum(n_cycles, 2)
-    
-    # Set default channels if not provided
-    if channels is None:
-        channels = sample_epoch.ch_names
-    
-    # Set time window if provided
-    times_mask = slice(None)
-    if time_window is not None:
-        # Find closest time indices
-        times = sample_epoch.times
-        start_idx = np.abs(times - time_window[0]).argmin()
-        end_idx = np.abs(times - time_window[1]).argmin() + 1  # Include the end
-        times_mask = slice(start_idx, end_idx)
-        
-    # Check if rest condition is available for baseline
-    if rest_as_baseline and 'rest' not in class_epochs:
-        print("Warning: rest_as_baseline=True but 'rest' condition not found. Using time-based baseline instead.")
-        rest_as_baseline = False
-    
-    # Compute time-frequency representations
-    tfrs = {}
-    for class_name, epochs in class_epochs.items():
-        if len(epochs) > 0 and class_name != 'bad':  # Skip empty epoch sets and 'bad' class
-            print(f"Computing ERSP for {class_name}...")
-            
-            # Get channel indices
-            ch_indices = [epochs.ch_names.index(ch) for ch in channels if ch in epochs.ch_names]
-            
-            if not ch_indices:
-                print(f"Warning: None of the specified channels found in {class_name}.")
-                continue
-            
-            try:
-                # Use newer compute_tfr API when available
-                try:
-                    # Try the newer API first (MNE 1.0+)
-                    power = epochs.compute_tfr(
-                        method="morlet",
-                        freqs=freqs, 
-                        n_cycles=n_cycles,
-                        use_fft=True, 
-                        return_itc=False, 
-                        decim=3,
-                        average=True,
-                        picks=[epochs.ch_names.index(ch) for ch in channels if ch in epochs.ch_names]
-                    )
-                except AttributeError:
-                    # Fall back to older API
-                    power = mne.time_frequency.tfr_morlet(
-                        epochs, freqs=freqs, n_cycles=n_cycles, 
-                        return_itc=False, average=True, decim=3,
-                        picks=[epochs.ch_names.index(ch) for ch in channels if ch in epochs.ch_names]
-                    )
-                
-                # Apply time-based baseline correction if not using rest as baseline
-                if not rest_as_baseline:
-                    power.apply_baseline(baseline=baseline, mode='percent' if not decibel else 'logratio')
-                
-                # Store the result
-                tfrs[class_name] = power
-                
-            except ValueError as e:
-                print(f"Error computing TFR for {class_name}: {str(e)}")
-                print(f"Epoch length: {epoch_length}s, Lowest frequency: {min(freqs)}Hz")
-                print(f"Cycles for lowest frequency: {n_cycles[0] if isinstance(n_cycles, np.ndarray) else n_cycles}")
-                print("Try using higher minimum frequency or fewer cycles.")
-                continue
-    
-    # If no TFRs were successfully computed, return empty figure
-    if not tfrs:
-        print("No time-frequency representations could be computed. Returning empty figure.")
-        fig = plt.figure()
-        plt.suptitle(f"Failed to compute ERSP - wavelets too long for epoch length")
-        plt.figtext(0.5, 0.5, "Try increasing minimum frequency or reducing n_cycles", 
-                    ha='center', va='center')
-        fig.savefig(f"{output_dir}/{filename}", dpi=300, bbox_inches='tight')
-        if show:
-            plt.show()
-        return fig
-    
-    # Create figure layout based on number of classes
-    n_classes = len(tfrs)
-    n_rows = max(1, int(np.ceil(n_classes / 2)))
-    n_cols = min(2, n_classes)
-    
-    fig = plt.figure(figsize=(7 * n_cols, 5 * n_rows))
-    
-    # Apply rest baseline if needed
-    if rest_as_baseline and 'rest' in tfrs:
-        # Get the rest condition power
-        rest_power = tfrs['rest'].copy()
-        
-        # Process rest data for each channel to use as baseline
-        rest_ch_indices = [rest_power.ch_names.index(ch) for ch in channels if ch in rest_power.ch_names]
-        rest_data = rest_power.data[rest_ch_indices].mean(axis=0) if rest_ch_indices else None
-        
-        # Apply to each class
-        for class_name in list(tfrs.keys()):
-            if class_name != 'rest':
-                # Make a copy of the data
-                tfr_corrected = tfrs[class_name].copy()
-                ch_indices = [tfr_corrected.ch_names.index(ch) for ch in channels if ch in tfr_corrected.ch_names]
-                
-                if len(ch_indices) > 0 and rest_data is not None:
-                    # For each channel, apply the rest baseline
-                    for i, ch_idx in enumerate(ch_indices):
-                        if decibel:
-                            # For log scale, subtraction is equivalent to division (in log space)
-                            tfr_corrected.data[ch_idx] = 10 * np.log10(tfr_corrected.data[ch_idx] / rest_data)
-                        else:
-                            # For linear scale, use direct division - 1 (to show % change)
-                            tfr_corrected.data[ch_idx] = (tfr_corrected.data[ch_idx] / rest_data) - 1
-                
-                # Replace the original with the corrected version
-                tfrs[class_name] = tfr_corrected
-        
-        # Remove rest from plots if it's only used as baseline
-        if 'rest' in tfrs:
-            del tfrs['rest']
-    
-    # Find global min/max values for consistent color scale
-    all_data = []
-    for tfr in tfrs.values():
-        ch_indices = [tfr.ch_names.index(ch) for ch in channels if ch in tfr.ch_names]
-        if ch_indices:
-            all_data.append(tfr.data[ch_indices].mean(axis=0)[:, times_mask])
-    
-    if all_data:
-        all_data_array = np.concatenate([d.flatten() for d in all_data])
-        # Use percentiles for better color contrast
-        vmin = np.percentile(all_data_array, 5)
-        vmax = np.percentile(all_data_array, 95)
-        # Make symmetric if using decibel scale
-        if decibel:
-            v_abs = max(abs(vmin), abs(vmax))
-            vmin, vmax = -v_abs, v_abs
-    else:
-        vmin, vmax = None, None
-    
-    # Plot each class
-    for i, (class_name, tfr) in enumerate(tfrs.items()):
-        ax = plt.subplot(n_rows, n_cols, i + 1)
-        
-        # Get relevant time window
-        plot_times = tfr.times[times_mask]
-        
-        # Calculate channel mean
-        ch_indices = [tfr.ch_names.index(ch) for ch in channels if ch in tfr.ch_names]
-        tfr_data = tfr.data[ch_indices].mean(axis=0)[:, times_mask]
-        
-        # Plot the ERSP
-        im = ax.pcolormesh(plot_times, freqs, tfr_data, 
-                          cmap='RdBu_r', shading='gouraud',
-                          vmin=vmin, vmax=vmax)
-        
-        # Add a colorbar
-        cbar = plt.colorbar(im, ax=ax)
-        if decibel:
-            if rest_as_baseline:
-                cbar.set_label('ERSP (dB relative to rest)')
-            else:
-                cbar.set_label('ERSP (dB)')
-        else:
-            if rest_as_baseline:
-                cbar.set_label('ERSP (ratio to rest)')
-            else:
-                cbar.set_label('ERSP (% change)')
-        
-        # Add vertical line at time=0 (event onset)
-        ax.axvline(x=0, color='black', linestyle='--', alpha=0.7)
-        
-        # Mark baseline period if using time-based baseline
-        if not rest_as_baseline and baseline[0] is not None and baseline[1] is not None:
-            ax.axvspan(baseline[0], baseline[1], color='gray', alpha=0.2)
-        
-        # Set log scale for frequency axis
-        ax.set_yscale('log')
-        ax.set_yticks(np.round(freqs[::max(1, len(freqs)//5)]).astype(int))
-        ax.get_yaxis().set_major_formatter(plt.ScalarFormatter())
-        
-        # Set labels
-        ax.set_xlabel('Time (s)')
-        ax.set_ylabel('Frequency (Hz)')
-        ax.set_title(f"{class_name}", fontsize=12)
-        
-    # Add overall title
-    baseline_info = "(Rest condition used as baseline)" if rest_as_baseline else ""
-    plt.suptitle(f"{title}\nChannels: {', '.join(channels[:3])}{' + more' if len(channels) > 3 else ''} {baseline_info}", 
-                fontsize=14)
-    
-    # Adjust layout
-    try:
-        plt.tight_layout(rect=[0, 0, 1, 0.95])  # Leave room for title
-    except ValueError:
-        print("Warning: tight_layout failed, plot may look suboptimal")
-    
-    # Save figure
-    fig.savefig(f"{output_dir}/{filename}", dpi=300, bbox_inches='tight')
-    
-    # Show if requested
-    if show:
-        plt.show()
-    
-    return fig
-
 def plot_band_psd(class_epochs: Dict[str, mne.Epochs],
                  bands: Dict[str, Tuple[float, float]] = None,
                  normalize: bool = True,
@@ -1104,6 +655,7 @@ def plot_band_psd(class_epochs: Dict[str, mne.Epochs],
         plt.show()
     
     return figures
+
 def plot_topo_erps(class_epochs, out_dir):
     """
     Create topographical plots showing amplitude ERPs for each channel.
@@ -1151,7 +703,7 @@ def plot_psd_differences(class_epochs, output_dir):
     
     # Compute PSDs for each class
     psds = {}
-    for class_name in ['inner', 'performed', 'rest']:
+    for class_name in ['inner', 'performed', 'rest', "random"]:
         psds[class_name] = class_epochs[class_name].compute_psd(method='multitaper', fmin=0, fmax=90, 
                                                 n_jobs=1, verbose=False)
     
@@ -1315,7 +867,7 @@ def plot_time_averaged_spectrogram_differences(class_epochs, output_dir):
     output_dir.mkdir(parents=True, exist_ok=True)
     
     # Define frequencies of interest - start from 8Hz to avoid wavelet length issues
-    freqs = np.logspace(np.log10(8), np.log10(100), 8)
+    freqs = np.logspace(np.log10(8), np.log10(100), 12)
     
     # Use fewer cycles for lower frequencies to have shorter wavelets
     n_cycles = freqs / 4
@@ -1330,7 +882,7 @@ def plot_time_averaged_spectrogram_differences(class_epochs, output_dir):
             n_cycles=n_cycles,
             use_fft=True, 
             return_itc=False, 
-            decim=2,
+            decim=5,
             verbose=False
         )
         power = power.average() 
@@ -1415,7 +967,7 @@ def plot_time_averaged_spectrogram_differences(class_epochs, output_dir):
                     ha='center', va='center', transform=axes[3].transAxes, 
                     fontsize=12, fontweight='bold')
         
-        fig.suptitle(f'Time-Averaged Spectrogram Differences: {ch}', fontsize=16)
+        fig.suptitle(f'Time-Averaged Spectrogram Differences: {ch} (subtracted {power_rest_db}dB = {power_rest_time_avg})', fontsize=16)
         fig.tight_layout()
         fig.subplots_adjust(bottom=0.15)  # Add extra space at the bottom for the text
         
@@ -1594,6 +1146,7 @@ def plot_average_spectrogram_differences(all_subject_tfrs, output_dir):
         'avg_performed_rest': avg_performed_rest,
         'avg_rest_rest': avg_rest_rest
     }
+
 def compute_band_psd_at_timepoints(class_epochs, bands, time_points):
     """
     Compute power spectral density (PSD) in specified frequency bands at specific time points.
@@ -1617,12 +1170,12 @@ def compute_band_psd_at_timepoints(class_epochs, bands, time_points):
     from mne.time_frequency import tfr_morlet
     
     # Define frequencies for TFR
-    freqs = np.logspace(np.log10(4), np.log10(100), 50)  # Include alpha, beta, gamma
+    freqs = np.logspace(np.log10(4), np.log10(100), 10)  # Include alpha, beta, gamma
     n_cycles = freqs / 4
     
     # Initialize results dictionary
     results = {}
-    for class_name in ['inner', 'performed', 'rest']:
+    for class_name in ['inner', 'performed', 'rest', "random"]:
         if class_name not in class_epochs or len(class_epochs[class_name]) == 0:
             print(f"Skipping {class_name} - no epochs found")
             continue

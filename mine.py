@@ -6,14 +6,14 @@ import numpy as np
 # Import the new functions
 from split_epochs import split_epochs_into_classes, save_class_epochs, print_class_distribution
 from annotation import mark_bad_epochs
-from erp_plot import plot_erp_comparison, plot_channel_erps, plot_erp_topomaps, plot_erp_difference, plot_ersp, plot_topo_erps, plot_psd_differences, plot_time_specific_spectrogram_differences, plot_time_averaged_spectrogram_differences, plot_average_spectrogram_differences
+from erp_plot import plot_erp_comparison, plot_channel_erps, plot_erp_topomaps, plot_erp_difference, plot_topo_erps, plot_psd_differences, plot_time_specific_spectrogram_differences, plot_time_averaged_spectrogram_differences, plot_average_spectrogram_differences
 # Import the new band PSD functions
 from erp_plot import compute_band_psd_at_timepoints, compute_average_band_psd_across_subjects, plot_average_band_power_topomaps, plot_band_power_difference_topomaps, permutation_cluster_test_psd, permutation_cluster_test_psd_time, plot_individual_spectrograms
 # mne.set_config('N_JOBS', '8')
 mne.cuda.init_cuda(verbose=False)  # idk why, but its the only way that works
 
 # Define a list of subjects to process
-subjects = ["P007", "P002", "P005", "P006",  "P008", "P009"]
+subjects = [ "P010", "P007", "P002", "P005", "P006",  "P008", "P009"]
 session_id = "S001"
 task_id = "inner"
 run_id = "001"
@@ -113,13 +113,15 @@ for subject_id in subjects:
     print(f"  - Expected array shape: (n_epochs, {n_channels}, {n_times})")
     print(f"  - Actual array shape: {sample_epoch.get_data().shape}")
     
+    time_points = np.arange(-5.0, 2.0, 0.1)
+
     # permutation cluster test for band power differences
     # permutation_cluster_test_psd(
     #     class_epochs=class_epochs,
     #     output_dir=str(figures_dir / "permutation_cluster_test")
     # )
     # time_results = permutation_cluster_test_psd_time(class_epochs, str(figures_dir / "permutation_cluster_test"))
-
+    
     # plot_topo_erps(class_epochs, figures_dir)
     # plot_psd_differences(
     #     class_epochs=class_epochs,
@@ -137,18 +139,23 @@ for subject_id in subjects:
     # all_subject_tfrs.append(subject_tfrs)
     
     print("\nGenerating time-averaged spectrogram difference plots...")
-    plot_time_averaged_spectrogram_differences(
-        class_epochs=class_epochs,
-        output_dir=str(figures_dir / "spec_avg_diff"),
-    )
-    
-    # # NEW: Compute frequency band PSDs at specific time points
-    # print("\nComputing frequency band PSDs at specific time points...")
-    # subject_band_psds = compute_band_psd_at_timepoints(
+    # plot_time_averaged_spectrogram_differences(
     #     class_epochs=class_epochs,
-    #     bands=bands,
-    #     time_points=time_points
+    #     output_dir=str(figures_dir / "spec_avg_diff"),
     # )
+
+    plot_individual_spectrograms(
+        class_epochs=class_epochs,
+        output_dir=str(figures_dir / "individual_spectrograms")
+    )
+    continue
+    # # NEW: Compute frequency band PSDs at specific time points
+    print("\nComputing frequency band PSDs at specific time points...")
+    subject_band_psds = compute_band_psd_at_timepoints(
+        class_epochs=class_epochs,
+        bands=bands,
+        time_points=time_points
+    )
     
     # # Add to our global list
     # all_subject_band_psds.append(subject_band_psds)
@@ -156,7 +163,116 @@ for subject_id in subjects:
     # Plot the subject's individual band PSDs (optional)
     # You could add an individual subject plotting function here if desired
 
-    break
+    # # -============================================== psd =========================================-   
+    # # Compute the PSD for all epochs using the Welch method (supports n_fft)
+    # epochs_spectrum = epochs.compute_psd(method='welch', fmin=1, fmax=100)  # Adjust frequency range as needed
+
+    # # Average the PSD across all epochs (this gives a single PSD for all epochs combined)
+    # epochs_spectrum_average = epochs_spectrum.average()  # Average across epochs
+
+    # # Define the frequency bands for plotting
+    # bands = {
+    #     'Delta (0-4 Hz)': (0, 4), 'Theta (4-8 Hz)': (4, 8),
+    #     'Alpha (8-12 Hz)': (8, 12), 'Beta (12-30 Hz)': (12, 30),
+    #     'Gamma (30-45 Hz)': (30, 45), "High Gamma (over 45 Hz)": (45, 100)
+    # }
+
+    # # Plot the topomap for each frequency band
+    # for band_name, (fmin, fmax) in bands.items():
+    #     # Plot the topomap for this frequency band
+    #     fig = epochs_spectrum_average.plot_topomap(
+    #         bands={band_name: (fmin, fmax)},
+    #         ch_type='eeg',                # Specify channel type (EEG)
+    #         normalize=True,                # Normalize the data for better contrast
+    #         show=False,
+    #         )
+    #     fig.suptitle(f'Average PSD Topomap ({band_name})', fontsize=16)
+    #     fig.savefig(f"figures/average_psd_topomap_{band_name}.png", dpi=300)  # Save as PNG with high resolution
+    #     fig.show()
+
+
+
+
+    # -============================================== erp =========================================-   
+
+    # ====================
+    # ERP Analysis Section
+    # ====================
+    print("\n" + "="*50)
+    print("Starting ERP analysis...")
+    print("="*50)
+
+    # Define channels of interest (modify these based on your montage)
+    # Motor and Pre-motor Areas (C3, C4, Cz)
+    # These will show activity differences between overt speech (stronger motor activation) and inner speech (subtler activation patterns)
+    # Look for μ-rhythm (8-13 Hz) desynchronization during speech preparation
+    motor_areas = ['C3', 'Cz', 'C4']
+    # Language-related Areas (T7, T8, CP5, CP6)
+    # Left-lateralized activity (T7, CP5) should be prominent during both overt and inner speech
+    # Temporal electrodes capture language processing differences between silent looking and speech conditions
+    language_areas = ['T7', 'CP5', 'CP6', 'T8']
+    # Frontal Executive Areas (F3, F4, Fz, FC1, FC2)
+    # Critical for detecting inner speech, which involves more executive control
+    # Alpha and beta band suppression patterns differ between inner speech and passive viewing
+    executive_areas = ['F3', 'Fz', 'F4', 'FC1', 'FC2']
+
+    channel_groups = {
+        'motor': motor_areas,
+        'language': language_areas,
+        'executive': executive_areas
+    }
+
+    for group_name, group_channels in channel_groups.items():
+        print(f"\nProcessing ERP analysis for channel group: {group_name}")
+
+        # 1. Plot general ERP comparison (average across selected channels)
+        print("\n1. Creating general ERP comparison plot...")
+        plot_erp_comparison(
+            class_epochs, 
+            channels=group_channels,
+            rest_as_baseline=False,
+            title=f"ERP Comparison - Subject {subject_id} - {group_name}",
+            output_dir=str(figures_dir),
+            filename=f"erp_comparison_{subject_id}_{group_name}_{task_id}.png"
+        )
+
+        # 2. Plot individual channel ERPs
+        print("\n2. Creating individual channel ERP plots...")
+        plot_channel_erps(
+            class_epochs,
+            channels=group_channels,
+            rest_as_baseline=False,
+            title=f"Channel ERPs - Subject {subject_id} - {group_name}",
+            output_dir=str(figures_dir),
+            filename=f"channel_erps_{subject_id}_{group_name}_{task_id}.png"
+        )
+        # 4. Plot difference between conditions 
+        # (only if we have multiple non-baseline conditions)
+        if "inner" in class_epochs and "performed" in class_epochs:
+            print("\n4. Creating difference ERP plot (inner vs. performed)...")
+            plot_erp_difference(
+                class_epochs,
+                class1="inner",
+                class2="performed",
+                channels=group_channels,  # Focus on central electrodes for speech tasks
+                title=f"Inner vs. Performed Speech - Subject {subject_id} - {group_name}",
+                output_dir=str(figures_dir),
+                filename=f"diff_erp_inner_vs_performed_{subject_id}_{group_name}.png"
+            )
+    # 3. Plot topographic maps at specific time points
+    print("\n3. Creating ERP topographic maps...")
+    # Time points to plot (in seconds, from 0.0 every 0.1 seconds)
+    plot_erp_topomaps(
+        class_epochs,
+        time_points=time_points,
+        rest_as_baseline=False,
+        title=f"ERP Topomaps - Subject {subject_id} - {task_id.capitalize()} Task",
+        output_dir=str(figures_dir),
+        filename=f"erp_topomaps_{subject_id}_{task_id}.png"
+    )
+
+
+
 # After processing all subjects, generate average plots
 if all_subject_tfrs:
     print(f"\n{'='*50}")
@@ -232,118 +348,3 @@ fig.savefig("figures/single_epoch_plot2.png", dpi=300)  # Save as PNG with high 
 # #     _ = epochs[i].plot_psd_topomap(bands, show=False)
 
 
-
-# # Compute the PSD for all epochs using the Welch method (supports n_fft)
-# epochs_spectrum = epochs.compute_psd(method='welch', fmin=2, fmax=50)  # Adjust frequency range as needed
-
-# # Average the PSD across all epochs (this gives a single PSD for all epochs combined)
-# epochs_spectrum_average = epochs_spectrum.average()  # Average across epochs
-
-# # Define the frequency bands for plotting
-# bands = {
-#     'Delta (0-4 Hz)': (0, 4), 'Theta (4-8 Hz)': (4, 8),
-#     'Alpha (8-12 Hz)': (8, 12), 'Beta (12-30 Hz)': (12, 30),
-#     'Gamma (30-45 Hz)': (30, 45), "High Gamma (over 45 Hz)": (45, 200)
-# }
-
-# # Plot the topomap for each frequency band
-# for band_name, (fmin, fmax) in bands.items():
-#     # Plot the topomap for this frequency band
-#     fig = epochs_spectrum_average.plot_topomap(
-#         bands={band_name: (fmin, fmax)},
-#         ch_type='eeg',                # Specify channel type (EEG)
-#         normalize=True,                # Normalize the data for better contrast
-#         show=False,
-#         )
-#     fig.suptitle(f'Average PSD Topomap ({band_name})', fontsize=16)
-#     fig.savefig(f"figures/average_psd_topomap_{band_name}.png", dpi=300)  # Save as PNG with high resolution
-#     fig.show()
-
-
-
-
-
-# ====================
-# ERP Analysis Section
-# ====================
-print("\n" + "="*50)
-print("Starting ERP analysis...")
-print("="*50)
-
-# Define channels of interest (modify these based on your montage)
-# Motor and Pre-motor Areas (C3, C4, Cz)
-# These will show activity differences between overt speech (stronger motor activation) and inner speech (subtler activation patterns)
-# Look for μ-rhythm (8-13 Hz) desynchronization during speech preparation
-motor_areas = ['C3', 'Cz', 'C4']
-# Language-related Areas (T7, T8, CP5, CP6)
-# Left-lateralized activity (T7, CP5) should be prominent during both overt and inner speech
-# Temporal electrodes capture language processing differences between silent looking and speech conditions
-language_areas = ['T7', 'CP5', 'CP6', 'T8']
-# Frontal Executive Areas (F3, F4, Fz, FC1, FC2)
-# Critical for detecting inner speech, which involves more executive control
-# Alpha and beta band suppression patterns differ between inner speech and passive viewing
-executive_areas = ['F3', 'Fz', 'F4', 'FC1', 'FC2']
-
-# 1. Plot general ERP comparison (average across selected channels)
-print("\n1. Creating general ERP comparison plot...")
-plot_erp_comparison(
-    class_epochs, 
-    channels=motor_areas,
-    rest_as_baseline=False,
-    title=f"ERP Comparison - Subject {subject_id} - {task_id.capitalize()} Task",
-    output_dir=str(figures_dir),
-    filename=f"erp_comparison_{subject_id}_{task_id}.png"
-)
-
-# 2. Plot individual channel ERPs
-print("\n2. Creating individual channel ERP plots...")
-plot_channel_erps(
-    class_epochs,
-    channels=motor_areas,
-    rest_as_baseline=False,
-    title=f"Channel ERPs - Subject {subject_id} - {task_id.capitalize()} Task",
-    output_dir=str(figures_dir),
-    filename=f"channel_erps_{subject_id}_{task_id}.png"
-)
-
-# 3. Plot topographic maps at specific time points
-print("\n3. Creating ERP topographic maps...")
-# Time points to plot (in seconds, from 0.0 every 0.1 seconds)
-time_points = np.arange(0.0, 0.5, 0.1)
-plot_erp_topomaps(
-    class_epochs,
-    time_points=time_points,
-    rest_as_baseline=False,
-    title=f"ERP Topomaps - Subject {subject_id} - {task_id.capitalize()} Task",
-    output_dir=str(figures_dir),
-    filename=f"erp_topomaps_{subject_id}_{task_id}.png"
-)
-
-# 4. Plot difference between conditions 
-# (only if we have multiple non-baseline conditions)
-if "inner" in class_epochs and "performed" in class_epochs:
-    print("\n4. Creating difference ERP plot (inner vs. performed)...")
-    plot_erp_difference(
-        class_epochs,
-        class1="inner",
-        class2="performed",
-        channels=motor_areas,  # Focus on central electrodes for speech tasks
-        title=f"Inner vs. Performed Speech - Subject {subject_id}",
-        output_dir=str(figures_dir),
-        filename=f"diff_erp_inner_vs_performed_{subject_id}.png"
-    )
-# 5. Plot ERSP (Event-Related Spectral Perturbation)
-print("\n5. Creating ERSP visualization...")
-plot_ersp(
-    class_epochs=class_epochs,
-    channels=motor_areas,
-    rest_as_baseline=False,  # Use rest condition as baseline instead of time-based baseline
-    freqs=np.logspace(np.log10(4), np.log10(40), 20),  # Log-spaced frequencies from 4-40 Hz
-    decibel=True,  # Use decibel scale
-    title=f"ERSP Analysis - Subject {subject_id} - {task_id.capitalize()} Task",
-    output_dir=str(figures_dir),
-    filename=f"ersp_analysis_{subject_id}_{task_id}.png"
-)
-
-print(f"\nAll ERP and ERSP plots have been saved to {figures_dir}")
-print("="*50)
