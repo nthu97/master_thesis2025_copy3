@@ -325,3 +325,36 @@ NEXT TIME:
 - progress on the thesis chapters etc.
 we asked you 
 
+======================
+
+rest averaged to be trial only, not 2s before and 2s after
+
+- PSD instead of wavelets
+
+filter low frequencies before ERPs?
+1- 15 Hz
+
+what to look for in ERPs?
+
+very low freq range for motor? but for occipital something 
+
+- Visual erp
+- P300?
+- Motor related erps
+
+delete ERP topoplot
+
+
+PSD topoplot 
+- Change 
+
+topoplot with PSD 
+- make sure to average them in dB space
+- plot PSD every 100ms
+
+
+channels x time x beta-band
+PSD values
+
+02.07-13.07
+

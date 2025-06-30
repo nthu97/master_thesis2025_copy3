@@ -900,9 +900,11 @@ def plot_time_averaged_spectrogram_differences(class_epochs, output_dir):
     power_performed = tfrs['performed'].data
     power_random = tfrs['random'].data
     
-    # Average across time for rest condition - this creates a constant baseline
-    # Shape: (channels, frequencies, 1)
-    power_rest_time_avg = np.mean(power_rest, axis=-1, keepdims=True)
+    # Get time indices for -3 to 0 seconds range for baseline
+    times = tfrs['rest'].times
+    baseline_mask = (times >= -3.0) & (times <= 0.0)
+
+    power_rest_time_avg = np.mean(power_rest[..., baseline_mask], axis=-1, keepdims=True)
     
     # Convert to dB (10*log10) before subtraction
     power_rest_db = 10 * np.log10(power_rest_time_avg)
