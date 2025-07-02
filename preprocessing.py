@@ -247,8 +247,8 @@ def filter_events(events_array):
     Returns:
         numpy.ndarray: Filtered events array with modified event types
     """
-    return events_array
-    return events_array[events_array[:, 2] == 99]
+    # return events_array
+    # return events_array[events_array[:, 2] == 99]
 
     # Make a copy to avoid modifying the original array
     events_copy = events_array.copy()
@@ -295,15 +295,15 @@ def preprocess_data(raw_eeg, events_filtered):
         tuple: (preprocessed raw data, epoched data with interpolated bad channels)
     """
     # Basic preprocessing
-    raw_eeg.filter(l_freq=0.1, h_freq=5, n_jobs=8)
+    raw_eeg.filter(l_freq=0.1, h_freq=30, n_jobs=8)
     raw_eeg.notch_filter(freqs=[50], n_jobs=8)  # power line noise
     
     # Apply ICA before epoching (moved from after bad channel detection)
     raw_eeg = ica_removal(raw_eeg)
 
     # Create epochs for both event types (99 and 800)
-    event_id = {"task": 99, "random": 800}  # Support both original and clean window events
-    epochs = mne.Epochs(raw_eeg, events_filtered, event_id=event_id, tmin=-4, tmax=0, 
+    # event_id = {"task": 99, "random": 800}  # Support both original and clean window events
+    epochs = mne.Epochs(raw_eeg, events_filtered, event_id=200, tmin=-0.2, tmax=0.5, 
                         baseline=None, preload=True)
     
     # Detect bad channels per epoch

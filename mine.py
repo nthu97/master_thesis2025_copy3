@@ -44,8 +44,8 @@ for subject_id in subjects:
     print(f"Processing subject: {subject_id}")
     print(f"{'='*50}")
     
-    preprocessing_path = Path("preprocessed_3s_lowpass") / f"{subject_id}-{session_id}-{task_id}-{run_id}-epochs.fif"
-    classes_dir = Path("preprocessed_3s_lowpass") / "classes"
+    preprocessing_path = Path("preprocessed_0.5s_visual") / f"{subject_id}-{session_id}-{task_id}-{run_id}-epo.fif"
+    classes_dir = Path("preprocessed_0.5s_visual") / "classes"
     figures_dir = Path("figures") / subject_id
     figures_dir.mkdir(parents=True, exist_ok=True)
     classes_dir.mkdir(parents=True, exist_ok=True)
@@ -55,11 +55,11 @@ for subject_id in subjects:
 
         raw_eeg = create_raw_eeg(eeg_stream)
         events = create_events(eeg_stream, event_stream)
-        events_new = find_clean_windows_and_add_markers(events, window_duration_ms=3000, min_gap_ms=3000)
-        np.savetxt(f"events_{subject_id}_n.csv", events_new, delimiter=",", fmt='%d')
-        # events_filtered = filter_events(events)
+        # events_new = find_clean_windows_and_add_markers(events, window_duration_ms=3000, min_gap_ms=3000)
+        # np.savetxt(f"events_{subject_id}_n.csv", events_new, delimiter=",", fmt='%d')
+        events_filtered = filter_events(events)
         # Preprocessing now returns both the raw and epoched data
-        raw_eeg, epochs = preprocess_data(raw_eeg, events_new)
+        raw_eeg, epochs = preprocess_data(raw_eeg, events_filtered)
         
         # Save the preprocessed epoched data instead of raw
         epochs.save(preprocessing_path, overwrite=True)
@@ -104,6 +104,8 @@ for subject_id in subjects:
     # Save class epochs to separate files
     file_paths = save_class_epochs(class_epochs, classes_dir, subject_id, session_id, task_id, run_id)
     
+    print(class_epochs.values())
+
     # Print information about channel and time dimensions
     sample_epoch = next(iter(class_epochs.values()))
     n_channels = len(sample_epoch.ch_names)
@@ -232,7 +234,7 @@ for subject_id in subjects:
 
     for group_name, group_channels in channel_groups.items():
         print(f"\nProcessing ERP analysis for channel group: {group_name}")
-        if group_name != "motor":
+        if group_name != "visual":
             continue
         # 1. Plot general ERP comparison (average across selected channels)
         print("\n1. Creating general ERP comparison plot...")
