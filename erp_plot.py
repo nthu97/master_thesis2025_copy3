@@ -10,7 +10,7 @@ def plot_erp_comparison(class_epochs: Dict[str, mne.Epochs],
                        title: str = "ERP Comparison",
                        output_dir: str = "figures",
                        filename: str = "erp_comparison.png",
-                       show: bool = True) -> plt.Figure:
+                       show: bool = False) -> plt.Figure:
     """
     Plot ERPs for different speech conditions (performed, inner, rest) on the same figure.
     
@@ -133,7 +133,7 @@ def plot_channel_erps(class_epochs: Dict[str, mne.Epochs],
                      title: str = "Channel ERPs",
                      output_dir: str = "figures",
                      filename: str = "channel_erps.png",
-                     show: bool = True) -> plt.Figure:
+                     show: bool = False) -> plt.Figure:
     """
     Plot ERPs for specific channels with different classes overlaid.
     
@@ -247,152 +247,152 @@ def plot_channel_erps(class_epochs: Dict[str, mne.Epochs],
     
     return fig
 
-def plot_erp_topomaps(class_epochs: Dict[str, mne.Epochs],
-                     time_points: List[float],
-                     rest_as_baseline: bool = True,
-                     title: str = "ERP Topomaps",
-                     output_dir: str = "figures",
-                     filename: str = "erp_topomaps.png",
-                     show: bool = True) -> plt.Figure:
-    """
-    Plot ERP topographic maps at specific time points for each class.
+# def plot_erp_topomaps(class_epochs: Dict[str, mne.Epochs],
+#                      time_points: List[float],
+#                      rest_as_baseline: bool = True,
+#                      title: str = "ERP Topomaps",
+#                      output_dir: str = "figures",
+#                      filename: str = "erp_topomaps.png",
+#                      show: bool = True) -> plt.Figure:
+#     """
+#     Plot ERP topographic maps at specific time points for each class.
     
-    Parameters
-    ----------
-    class_epochs : Dict[str, mne.Epochs]
-        Dictionary of epochs for different classes (performed, inner, rest, etc.)
-    time_points : List[float]
-        List of time points (in seconds) at which to plot topomaps
-    rest_as_baseline : bool, optional
-        If True, subtracts the 'rest' class ERP from other classes
-    title : str, optional
-        Title for the plot
-    output_dir : str, optional
-        Directory to save figure
-    filename : str, optional
-        Filename for saving figure
-    show : bool, optional
-        Whether to display the figure
+#     Parameters
+#     ----------
+#     class_epochs : Dict[str, mne.Epochs]
+#         Dictionary of epochs for different classes (performed, inner, rest, etc.)
+#     time_points : List[float]
+#         List of time points (in seconds) at which to plot topomaps
+#     rest_as_baseline : bool, optional
+#         If True, subtracts the 'rest' class ERP from other classes
+#     title : str, optional
+#         Title for the plot
+#     output_dir : str, optional
+#         Directory to save figure
+#     filename : str, optional
+#         Filename for saving figure
+#     show : bool, optional
+#         Whether to display the figure
         
-    Returns
-    -------
-    plt.Figure
-        The matplotlib figure
-    """
-    # Create output directory if it doesn't exist
-    Path(output_dir).mkdir(parents=True, exist_ok=True)
+#     Returns
+#     -------
+#     plt.Figure
+#         The matplotlib figure
+#     """
+#     # Create output directory if it doesn't exist
+#     Path(output_dir).mkdir(parents=True, exist_ok=True)
     
-    # Get evoked responses (average across epochs for each class)
-    evokeds = {}
-    for class_name, epochs in class_epochs.items():
-        if len(epochs) > 0 and class_name != 'bad':  # Skip empty epoch sets and 'bad' class
-            evokeds[class_name] = epochs.average()
+#     # Get evoked responses (average across epochs for each class)
+#     evokeds = {}
+#     for class_name, epochs in class_epochs.items():
+#         if len(epochs) > 0 and class_name != 'bad':  # Skip empty epoch sets and 'bad' class
+#             evokeds[class_name] = epochs.average()
     
-    # If using rest as baseline and 'rest' is available
-    if rest_as_baseline and 'rest' in evokeds:
-        baseline_evoked = evokeds['rest']
-        # Create baseline-corrected evokeds
-        for class_name in list(evokeds.keys()):
-            if class_name != 'rest':
-                # Create a copy of the evoked data
-                corrected_evoked = evokeds[class_name].copy()
-                # Subtract the baseline data
-                corrected_evoked.data -= baseline_evoked.data
-                # Replace the original evoked with the corrected one
-                evokeds[class_name] = corrected_evoked
+#     # If using rest as baseline and 'rest' is available
+#     if rest_as_baseline and 'rest' in evokeds:
+#         baseline_evoked = evokeds['rest']
+#         # Create baseline-corrected evokeds
+#         for class_name in list(evokeds.keys()):
+#             if class_name != 'rest':
+#                 # Create a copy of the evoked data
+#                 corrected_evoked = evokeds[class_name].copy()
+#                 # Subtract the baseline data
+#                 corrected_evoked.data -= baseline_evoked.data
+#                 # Replace the original evoked with the corrected one
+#                 evokeds[class_name] = corrected_evoked
     
-    # Number of classes and time points
-    n_classes = len(evokeds)
-    n_times = len(time_points)
+#     # Number of classes and time points
+#     n_classes = len(evokeds)
+#     n_times = len(time_points)
     
-    # Determine figure size and layout
-    fig = plt.figure(figsize=(3 * n_times, 3 * n_classes))
+#     # Determine figure size and layout
+#     fig = plt.figure(figsize=(3 * n_times, 3 * n_classes))
     
-    # Determine global vmin and vmax for consistent color scaling
-    try:
-        all_data = []
-        for evoked in evokeds.values():
-            for t in time_points:
-                # Find nearest time point
-                t_idx = np.abs(evoked.times - t).argmin()
-                all_data.append(evoked.data[:, t_idx])
+#     # Determine global vmin and vmax for consistent color scaling
+#     try:
+#         all_data = []
+#         for evoked in evokeds.values():
+#             for t in time_points:
+#                 # Find nearest time point
+#                 t_idx = np.abs(evoked.times - t).argmin()
+#                 all_data.append(evoked.data[:, t_idx])
         
-        if all_data:
-            all_data_array = np.concatenate(all_data)
-            vmin = np.percentile(all_data_array, 5)
-            vmax = np.percentile(all_data_array, 95)
-        else:
-            vmin, vmax = None, None
-    except Exception as e:
-        print(f"Warning: Could not determine global vmin/vmax: {e}")
-        vmin, vmax = None, None
+#         if all_data:
+#             all_data_array = np.concatenate(all_data)
+#             vmin = np.percentile(all_data_array, 5)
+#             vmax = np.percentile(all_data_array, 95)
+#         else:
+#             vmin, vmax = None, None
+#     except Exception as e:
+#         print(f"Warning: Could not determine global vmin/vmax: {e}")
+#         vmin, vmax = None, None
     
-    # Plot topomaps
-    plot_idx = 1
-    for class_name, evoked in evokeds.items():
-        for t in time_points:
-            # Create subplot
-            ax = plt.subplot(n_classes, n_times, plot_idx)
+#     # Plot topomaps
+#     plot_idx = 1
+#     for class_name, evoked in evokeds.items():
+#         for t in time_points:
+#             # Create subplot
+#             ax = plt.subplot(n_classes, n_times, plot_idx)
             
-            # Find nearest time point
-            t_idx = np.abs(evoked.times - t).argmin()
-            actual_t = evoked.times[t_idx]
+#             # Find nearest time point
+#             t_idx = np.abs(evoked.times - t).argmin()
+#             actual_t = evoked.times[t_idx]
             
-            # Plot topomap
-            try:
-                # Note: in MNE 1.7+, vmin/vmax should be passed through vlim
-                mne.viz.plot_topomap(
-                    evoked.data[:, t_idx], 
-                    pos=evoked.info,  # Pass info object directly as pos
-                    vlim=(vmin, vmax),  # Use vlim instead of vmin/vmax
-                    axes=ax, 
-                    show=False, 
-                    cmap='RdBu_r',
-                    contours=6
-                )
-            except Exception as e:
-                print(f"Warning when plotting topomap: {e}")
-                # Fall back to simpler call with fewer parameters
-                mne.viz.plot_topomap(
-                    evoked.data[:, t_idx], 
-                    pos=evoked.info,
-                    axes=ax, 
-                    show=False, 
-                    cmap='RdBu_r'
-                )
+#             # Plot topomap
+#             try:
+#                 # Note: in MNE 1.7+, vmin/vmax should be passed through vlim
+#                 mne.viz.plot_topomap(
+#                     evoked.data[:, t_idx], 
+#                     pos=evoked.info,  # Pass info object directly as pos
+#                     vlim=(vmin, vmax),  # Use vlim instead of vmin/vmax
+#                     axes=ax, 
+#                     show=False, 
+#                     cmap='RdBu_r',
+#                     contours=6
+#                 )
+#             except Exception as e:
+#                 print(f"Warning when plotting topomap: {e}")
+#                 # Fall back to simpler call with fewer parameters
+#                 mne.viz.plot_topomap(
+#                     evoked.data[:, t_idx], 
+#                     pos=evoked.info,
+#                     axes=ax, 
+#                     show=False, 
+#                     cmap='RdBu_r'
+#                 )
             
-            # Set title for the first row only
-            if plot_idx <= n_times:
-                ax.set_title(f"t = {actual_t:.2f}s", fontsize=10)
+#             # Set title for the first row only
+#             if plot_idx <= n_times:
+#                 ax.set_title(f"t = {actual_t:.2f}s", fontsize=10)
             
-            # Set class label for the first column only
-            if (plot_idx - 1) % n_times == 0:
-                ax.set_ylabel(class_name, fontsize=12, rotation=90, labelpad=15)
+#             # Set class label for the first column only
+#             if (plot_idx - 1) % n_times == 0:
+#                 ax.set_ylabel(class_name, fontsize=12, rotation=90, labelpad=15)
             
-            plot_idx += 1
+#             plot_idx += 1
     
-    # Add a colorbar
-    cax = plt.axes([0.92, 0.1, 0.02, 0.8])  # [left, bottom, width, height]
-    cbar = plt.colorbar(ax.images[0], cax=cax)
-    cbar.set_label('Amplitude (µV)')
+#     # Add a colorbar
+#     cax = plt.axes([0.92, 0.1, 0.02, 0.8])  # [left, bottom, width, height]
+#     cbar = plt.colorbar(ax.images[0], cax=cax)
+#     cbar.set_label('Amplitude (µV)')
     
-    # Add overall title
-    if rest_as_baseline:
-        plt.suptitle(f"{title}\n(Rest condition subtracted as baseline)", fontsize=16)
-    else:
-        plt.suptitle(title, fontsize=16)
+#     # Add overall title
+#     if rest_as_baseline:
+#         plt.suptitle(f"{title}\n(Rest condition subtracted as baseline)", fontsize=16)
+#     else:
+#         plt.suptitle(title, fontsize=16)
     
-    # Adjust layout
-    plt.tight_layout(rect=[0, 0, 0.9, 0.95])  # Leave room for colorbar and title
+#     # Adjust layout
+#     plt.tight_layout(rect=[0, 0, 0.9, 0.95])  # Leave room for colorbar and title
     
-    # Save figure
-    fig.savefig(f"{output_dir}/{filename}", dpi=300, bbox_inches='tight')
+#     # Save figure
+#     fig.savefig(f"{output_dir}/{filename}", dpi=300, bbox_inches='tight')
     
-    # Show if requested
-    if show:
-        plt.show()
+#     # Show if requested
+#     if show:
+#         plt.show()
     
-    return fig
+#     return fig
 
 def plot_erp_difference(class_epochs: Dict[str, mne.Epochs],
                        class1: str,
@@ -401,7 +401,7 @@ def plot_erp_difference(class_epochs: Dict[str, mne.Epochs],
                        title: str = None,
                        output_dir: str = "figures",
                        filename: str = None,
-                       show: bool = True) -> plt.Figure:
+                       show: bool = False) -> plt.Figure:
     """
     Plot the difference ERP between two conditions.
     

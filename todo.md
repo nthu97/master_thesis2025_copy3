@@ -358,3 +358,37 @@ PSD values
 
 02.07-13.07
 
+current todo
+- fix ERPs
+- add PSDs
+
+
+Do the visual ERPs for every 0.5s
+-0.2 +0.5 - plot occipital channels
+Compare occipital vs central
+
+Then for the others 
+-4 to 0
+
+and for motor 0.1 to 2Hz or 5Hz
+
+Change the "0" on graph to cue onset
+
+
+
+
+0.5 to 2Hz for motor (power increase in very low frequencies)
+
+
+
+maybe for decoding check if we get the -5 to -3 or 0 to 2 classification?
+
+
+
+in ERP style plot simply for that channel, plot power over time for a single channel, if it turns out interesting?
+
+=============
+- same split for DL and ML ()
+- do feature selection on validation set
+- more features = harder to explain
+- - 

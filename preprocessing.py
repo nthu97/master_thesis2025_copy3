@@ -295,7 +295,7 @@ def preprocess_data(raw_eeg, events_filtered):
         tuple: (preprocessed raw data, epoched data with interpolated bad channels)
     """
     # Basic preprocessing
-    raw_eeg.filter(l_freq=0.5, h_freq=100, n_jobs=8)
+    raw_eeg.filter(l_freq=0.1, h_freq=5, n_jobs=8)
     raw_eeg.notch_filter(freqs=[50], n_jobs=8)  # power line noise
     
     # Apply ICA before epoching (moved from after bad channel detection)

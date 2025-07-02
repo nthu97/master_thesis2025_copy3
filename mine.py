@@ -6,18 +6,19 @@ import numpy as np
 # Import the new functions
 from split_epochs import split_epochs_into_classes, save_class_epochs, print_class_distribution
 from annotation import mark_bad_epochs
-from erp_plot import plot_erp_comparison, plot_channel_erps, plot_erp_topomaps, plot_erp_difference, plot_topo_erps, plot_psd_differences, plot_time_specific_spectrogram_differences, plot_time_averaged_spectrogram_differences, plot_average_spectrogram_differences
+from erp_plot import plot_erp_comparison, plot_channel_erps, plot_erp_difference, plot_topo_erps, plot_psd_differences, plot_time_specific_spectrogram_differences, plot_time_averaged_spectrogram_differences, plot_average_spectrogram_differences
 # Import the new band PSD functions
 from erp_plot import compute_band_psd_at_timepoints, compute_average_band_psd_across_subjects, plot_average_band_power_topomaps, plot_band_power_difference_topomaps, plot_individual_spectrograms
 # mne.set_config('N_JOBS', '8')
 mne.cuda.init_cuda(verbose=False)  # idk why, but its the only way that works
+mne.set_config('MNE_PLOT_SHOW', 'false')
 
 # Define a list of subjects to process
-subjects = [ "P010", "P007", "P002", "P005", "P006",  "P008", "P009"]
+subjects = ["P008", "P009",  "P010", "P007", "P002", "P005", "P006"]
 session_id = "S001"
 task_id = "inner"
 run_id = "001"
-redo_preprocessing = False
+redo_preprocessing = True
 
 # Global variables to store data for each subject
 all_subject_tfrs = []
@@ -43,8 +44,8 @@ for subject_id in subjects:
     print(f"Processing subject: {subject_id}")
     print(f"{'='*50}")
     
-    preprocessing_path = Path("preprocessed_3s") / f"{subject_id}-{session_id}-{task_id}-{run_id}-epochs.fif"
-    classes_dir = Path("preprocessed_3s") / "classes"
+    preprocessing_path = Path("preprocessed_3s_lowpass") / f"{subject_id}-{session_id}-{task_id}-{run_id}-epochs.fif"
+    classes_dir = Path("preprocessed_3s_lowpass") / "classes"
     figures_dir = Path("figures") / subject_id
     figures_dir.mkdir(parents=True, exist_ok=True)
     classes_dir.mkdir(parents=True, exist_ok=True)
@@ -138,24 +139,24 @@ for subject_id in subjects:
     # # Add to our global list
     # all_subject_tfrs.append(subject_tfrs)
     
-    print("\nGenerating time-averaged spectrogram difference plots...")
-    plot_time_averaged_spectrogram_differences(
-        class_epochs=class_epochs,
-        output_dir=str(figures_dir / "spec_avg_diff"),
-    )
+    # print("\nGenerating time-averaged spectrogram difference plots...")
+    # plot_time_averaged_spectrogram_differences(
+    #     class_epochs=class_epochs,
+    #     output_dir=str(figures_dir / "spec_avg_diff"),
+    # )
 
     # plot_individual_spectrograms(
     #     class_epochs=class_epochs,
     #     output_dir=str(figures_dir / "individual_spectrograms")
     # )
-    continue
+    
     # # NEW: Compute frequency band PSDs at specific time points
-    print("\nComputing frequency band PSDs at specific time points...")
-    subject_band_psds = compute_band_psd_at_timepoints(
-        class_epochs=class_epochs,
-        bands=bands,
-        time_points=time_points
-    )
+    # print("\nComputing frequency band PSDs at specific time points...")
+    # subject_band_psds = compute_band_psd_at_timepoints(
+    #     class_epochs=class_epochs,
+    #     bands=bands,
+    #     time_points=time_points
+    # )
     
     # # Add to our global list
     # all_subject_band_psds.append(subject_band_psds)
@@ -206,7 +207,7 @@ for subject_id in subjects:
     # Motor and Pre-motor Areas (C3, C4, Cz)
     # These will show activity differences between overt speech (stronger motor activation) and inner speech (subtler activation patterns)
     # Look for μ-rhythm (8-13 Hz) desynchronization during speech preparation
-    motor_areas = ['C3', 'Cz', 'C4']
+    motor_areas = ['C3', 'Cz', 'C4', 'C1', 'C2']
     # Language-related Areas (T7, T8, CP5, CP6)
     # Left-lateralized activity (T7, CP5) should be prominent during both overt and inner speech
     # Temporal electrodes capture language processing differences between silent looking and speech conditions
@@ -216,15 +217,23 @@ for subject_id in subjects:
     # Alpha and beta band suppression patterns differ between inner speech and passive viewing
     executive_areas = ['F3', 'Fz', 'F4', 'FC1', 'FC2']
 
+    visual_areas = ['O1', 'O2', 'Oz'] 
+
+    p300_areas = ['Pz', "Cpz", "Cz"]  
+    
     channel_groups = {
         'motor': motor_areas,
         'language': language_areas,
-        'executive': executive_areas
+        'executive': executive_areas,
+        'visual': visual_areas,
+        'p300': p300_areas
+
     }
 
     for group_name, group_channels in channel_groups.items():
         print(f"\nProcessing ERP analysis for channel group: {group_name}")
-
+        if group_name != "motor":
+            continue
         # 1. Plot general ERP comparison (average across selected channels)
         print("\n1. Creating general ERP comparison plot...")
         plot_erp_comparison(
@@ -259,17 +268,6 @@ for subject_id in subjects:
                 output_dir=str(figures_dir),
                 filename=f"diff_erp_inner_vs_performed_{subject_id}_{group_name}.png"
             )
-    # 3. Plot topographic maps at specific time points
-    print("\n3. Creating ERP topographic maps...")
-    # Time points to plot (in seconds, from 0.0 every 0.1 seconds)
-    plot_erp_topomaps(
-        class_epochs,
-        time_points=time_points,
-        rest_as_baseline=False,
-        title=f"ERP Topomaps - Subject {subject_id} - {task_id.capitalize()} Task",
-        output_dir=str(figures_dir),
-        filename=f"erp_topomaps_{subject_id}_{task_id}.png"
-    )
 
 
 
