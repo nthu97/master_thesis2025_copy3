@@ -1195,7 +1195,7 @@ def compute_band_psd_at_timepoints(class_epochs, bands, time_points):
     
     # Initialize results dictionary
     results = {}
-    for class_name in ['inner', 'performed', 'rest', "random"]:
+    for class_name in ['inner', 'performed', 'rest']:
         if class_name not in class_epochs or len(class_epochs[class_name]) == 0:
             print(f"Skipping {class_name} - no epochs found")
             continue
@@ -1658,4 +1658,141 @@ def plot_band_power_difference_topomaps(avg_band_psds, bands, time_points, outpu
         plt.close(fig)
         
     print(f"Band power difference topomap plots saved to {output_dir}")
+
+def plot_time_resolved_psd_topomaps(class_epochs: Dict[str, mne.Epochs],
+                                   window_size: float = 0.1,
+                                   step_size: float = 0.1,
+                                   output_dir: str = "figures",
+                                   filename_prefix: str = "time_resolved_psd",
+                                   show: bool = False) -> List[plt.Figure]:
+    """
+    Calculate PSDs over time using sliding windows and plot topomaps for each time point.
+    Uses the average power of "rest" condition as baseline and subtracts it in dB space.
+    """
+    from pathlib import Path
+    import numpy as np
+    import matplotlib.pyplot as plt
+    import mne
+    from mne.time_frequency import psd_array_welch
     
+    Path(output_dir).mkdir(parents=True, exist_ok=True)
+    
+    bands = {
+        'Delta': (0, 4), 
+        'Theta': (4, 8),
+        'Alpha': (8, 12), 
+        'Beta': (12, 30),
+        'Gamma': (30, 45)
+    }
+    
+    # Get parameters from first epochs
+    first_epochs = next(iter(class_epochs.values()))
+    sfreq = first_epochs.info['sfreq']
+    times = first_epochs.times
+    
+    # Pick only EEG channels (exclude reference channels like M1/M2)
+    picks = mne.pick_types(first_epochs.info, meg=False, eeg=True, exclude='bads')
+    info = mne.pick_info(first_epochs.info, picks)
+    
+    # Window parameters
+    n_per_window = int(window_size * sfreq)
+    n_per_step = int(step_size * sfreq)
+    window_starts = np.arange(0, len(times) - n_per_window + 1, n_per_step)
+    time_centers = times[window_starts + n_per_window // 2]
+    n_windows = len(time_centers)
+    
+    print(f"Processing {n_windows} time windows of {window_size}s each...")
+    
+    # Compute PSDs for each class
+    psd_data = {}
+    for class_name in ['rest', 'inner', 'performed']:
+        epochs = class_epochs[class_name]
+        data = epochs.get_data(picks=picks)  # Only EEG channels
+        n_epochs, n_channels, _ = data.shape
+        
+        psd_data[class_name] = []
+        
+        # Process each time window
+        for start_idx in window_starts:
+            windowed_data = data[:, :, start_idx:start_idx + n_per_window]
+            
+            # Compute PSD using Welch's method
+            nperseg = min(n_per_window, int(sfreq * 0.05))
+            psds_window = []
+            
+            for epoch_idx in range(n_epochs):
+                psd, freqs = psd_array_welch(
+                    windowed_data[epoch_idx],
+                    sfreq=sfreq,
+                    fmin=0,
+                    fmax=50,
+                    n_fft=nperseg,
+                    n_overlap=nperseg // 2,
+                    n_per_seg=nperseg
+                )
+                psds_window.append(psd)
+            
+            psd_data[class_name].append(np.mean(psds_window, axis=0))
+        
+        psd_data[class_name] = np.array(psd_data[class_name])
+    
+    # Calculate rest baseline (average across all time windows)
+    rest_avg_db = 10 * np.log10(np.mean(psd_data['rest'], axis=0) + 1e-12)
+    
+    figures = []
+    
+    # Create one figure per frequency band
+    for band_name, (fmin, fmax) in bands.items():
+        print(f"Creating figure for {band_name} band...")
+        
+        freq_mask = (freqs >= fmin) & (freqs <= fmax)
+        
+        # Create figure with all time windows
+        fig = plt.figure(figsize=(12, 2 * min(n_windows, 40)))
+        
+        for window_idx in range(min(n_windows, 40)):
+            for col_idx, class_name in enumerate(['inner', 'performed', 'rest']):
+                ax = plt.subplot(min(n_windows, 40), 3, window_idx * 3 + col_idx + 1)
+                
+                # Get band power for this window
+                psd_window = psd_data[class_name][window_idx]
+                band_power_db = 10 * np.log10(np.mean(psd_window[:, freq_mask], axis=1) + 1e-12)
+                
+                # Subtract baseline
+                rest_baseline_band_db = np.mean(rest_avg_db[:, freq_mask], axis=1)
+                band_power_diff = band_power_db - rest_baseline_band_db
+                
+                # Plot topomap
+                im, _ = mne.viz.plot_topomap(
+                    band_power_diff,
+                    info,
+                    axes=ax,
+                    vlim=(-3, 3),
+                    cmap='RdBu_r',
+                    show=False,
+                    contours=0
+                )
+                
+                # Labels
+                if window_idx == 0:
+                    ax.set_title(class_name.upper(), fontsize=10)
+                if col_idx == 0:
+                    ax.text(-0.15, 0.5, f't={time_centers[window_idx]:.2f}s',
+                           transform=ax.transAxes, rotation=90,
+                           va='center', ha='center', fontsize=8)
+        
+        # Colorbar
+        cbar_ax = fig.add_axes([0.92, 0.15, 0.02, 0.7])
+        plt.colorbar(im, cax=cbar_ax).set_label('Power diff from rest (dB)', fontsize=10)
+        
+        # Title and save
+        fig.suptitle(f'{band_name} Band ({fmin}-{fmax} Hz)', fontsize=14)
+        plt.tight_layout(rect=[0, 0, 0.91, 0.96])
+        
+        fig.savefig(f"{output_dir}/{filename_prefix}_{band_name}.png", dpi=150, bbox_inches='tight')
+        figures.append(fig)
+        
+        if not show:
+            plt.close(fig)
+    
+    return figures
