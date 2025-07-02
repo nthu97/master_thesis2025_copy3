@@ -29,16 +29,16 @@ def split_epochs_into_classes(epochs, class_selections):
     epoch_labels = [-1] * len(epochs)  # Initialize with -1 (unlabeled)
     
     # First, handle random windows (from 800 events)
-    random_mask = epochs.events[:, 2] == 800
-    if np.any(random_mask):
-        random_indices = np.where(random_mask)[0]
-        class_epochs['random'] = epochs[random_indices]
-        print(f"Setting class 'random' with {len(random_indices)} epochs")
-        print(f"  - Indices: {random_indices.tolist()}")
+    # random_mask = epochs.events[:, 2] == 800
+    # if np.any(random_mask):
+    #     random_indices = np.where(random_mask)[0]
+    #     class_epochs['random'] = epochs[random_indices]
+    #     print(f"Setting class 'random' with {len(random_indices)} epochs")
+    #     print(f"  - Indices: {random_indices.tolist()}")
         
-        # Update epoch labels for random class
-        for idx in random_indices:
-            epoch_labels[idx] = len(class_selections)  # Use next available class index
+    #     # Update epoch labels for random class
+    #     for idx in random_indices:
+    #         epoch_labels[idx] = len(class_selections)  # Use next available class index
     
     # Then handle task events (from 99 events) using class_selections
     task_mask = epochs.events[:, 2] == 99

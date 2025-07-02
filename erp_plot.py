@@ -10,7 +10,8 @@ def plot_erp_comparison(class_epochs: Dict[str, mne.Epochs],
                        title: str = "ERP Comparison",
                        output_dir: str = "figures",
                        filename: str = "erp_comparison.png",
-                       show: bool = False) -> plt.Figure:
+                       show: bool = False,
+                       time_shift: float = 4.0) -> plt.Figure:  # Add time_shift parameter
     """
     Plot ERPs for different speech conditions (performed, inner, rest) on the same figure.
     
@@ -30,6 +31,8 @@ def plot_erp_comparison(class_epochs: Dict[str, mne.Epochs],
         Filename for saving figure
     show : bool, optional
         Whether to display the figure
+    time_shift : float, optional
+        Time offset to add to the x-axis (default: 4.0 to shift -4 to 0)
         
     Returns
     -------
@@ -64,6 +67,9 @@ def plot_erp_comparison(class_epochs: Dict[str, mne.Epochs],
     # Get the first available evoked to determine time points
     times = next(iter(evokeds.values())).times
     
+    # Apply time shift to the times array
+    times_shifted = times + time_shift
+    
     # Set default channels if not provided
     if channels is None:
         # Use the first evoked object to get channel names
@@ -94,11 +100,11 @@ def plot_erp_comparison(class_epochs: Dict[str, mne.Epochs],
                 baseline_avg = baseline_data[baseline_channels].mean(axis=0)
                 data = data - baseline_avg
         
-        # Plot the data
-        ax.plot(times, data, label=class_name, color=colors.get(class_name, 'black'), linewidth=2)
+        # Plot the data using shifted times
+        ax.plot(times_shifted, data, label=class_name, color=colors.get(class_name, 'black'), linewidth=2)
     
-    # Add vertical line at time=0 (event onset)
-    ax.axvline(x=0, color='black', linestyle='--', alpha=0.7)
+    # Add vertical line at the new event onset (originally 0, now at time_shift)
+    ax.axvline(x=time_shift, color='black', linestyle='--', alpha=0.7)
     
     # Add horizontal line at amplitude=0
     ax.axhline(y=0, color='black', linestyle='-', alpha=0.3)
@@ -126,14 +132,14 @@ def plot_erp_comparison(class_epochs: Dict[str, mne.Epochs],
         plt.show()
     
     return fig
-
 def plot_channel_erps(class_epochs: Dict[str, mne.Epochs],
                      channels: List[str],
                      rest_as_baseline: bool = True,
                      title: str = "Channel ERPs",
                      output_dir: str = "figures",
                      filename: str = "channel_erps.png",
-                     show: bool = False) -> plt.Figure:
+                     show: bool = False,
+                     time_shift: float = 4.0) -> plt.Figure:  # Add time_shift parameter
     """
     Plot ERPs for specific channels with different classes overlaid.
     
@@ -153,6 +159,8 @@ def plot_channel_erps(class_epochs: Dict[str, mne.Epochs],
         Filename for saving figure
     show : bool, optional
         Whether to display the figure
+    time_shift : float, optional
+        Time offset to add to the x-axis (default: 4.0 to shift -4 to 0)
         
     Returns
     -------
@@ -197,6 +205,10 @@ def plot_channel_erps(class_epochs: Dict[str, mne.Epochs],
             if channel in evoked.ch_names:
                 ch_idx = evoked.ch_names.index(channel)
                 times = evoked.times
+                
+                # Apply time shift to the times array
+                times_shifted = times + time_shift
+                
                 data = evoked.data[ch_idx]
                 
                 # Apply baseline correction if needed
@@ -205,13 +217,13 @@ def plot_channel_erps(class_epochs: Dict[str, mne.Epochs],
                         rest_ch_idx = evokeds['rest'].ch_names.index(channel)
                         data = data - baseline_data[rest_ch_idx]
                 
-                # Plot the ERP for this channel
-                ax.plot(times, data, label=class_name, color=colors.get(class_name, 'black'), linewidth=2)
+                # Plot the ERP for this channel using shifted times
+                ax.plot(times_shifted, data, label=class_name, color=colors.get(class_name, 'black'), linewidth=2)
             else:
                 print(f"Warning: Channel {channel} not found in {class_name} evoked data.")
         
-        # Add vertical line at time=0 (event onset)
-        ax.axvline(x=0, color='black', linestyle='--', alpha=0.7)
+        # Add vertical line at the new event onset (originally 0, now at time_shift)
+        ax.axvline(x=time_shift, color='black', linestyle='--', alpha=0.7)
         
         # Add horizontal line at amplitude=0
         ax.axhline(y=0, color='black', linestyle='-', alpha=0.3)
@@ -401,7 +413,8 @@ def plot_erp_difference(class_epochs: Dict[str, mne.Epochs],
                        title: str = None,
                        output_dir: str = "figures",
                        filename: str = None,
-                       show: bool = False) -> plt.Figure:
+                       show: bool = False,
+                       time_shift: float = 4.0) -> plt.Figure:  # Add time_shift parameter
     """
     Plot the difference ERP between two conditions.
     
@@ -423,6 +436,8 @@ def plot_erp_difference(class_epochs: Dict[str, mne.Epochs],
         Filename for saving figure
     show : bool, optional
         Whether to display the figure
+    time_shift : float, optional
+        Time offset to add to the x-axis (default: 4.0 to shift -4 to 0)
         
     Returns
     -------
@@ -471,8 +486,11 @@ def plot_erp_difference(class_epochs: Dict[str, mne.Epochs],
     diff_data = diff_evoked.data[ch_indices].mean(axis=0)
     times = diff_evoked.times
     
-    # Plot the difference
-    ax.plot(times, diff_data, color='purple', linewidth=2)
+    # Apply time shift to the times array
+    times_shifted = times + time_shift
+    
+    # Plot the difference using shifted times
+    ax.plot(times_shifted, diff_data, color='purple', linewidth=2)
     
     # Add confidence intervals if enough epochs are available
     if len(class_epochs[class1]) >= 10 and len(class_epochs[class2]) >= 10:
@@ -487,11 +505,11 @@ def plot_erp_difference(class_epochs: Dict[str, mne.Epochs],
         ci_lower = diff_data - 1.96 * sem_diff
         ci_upper = diff_data + 1.96 * sem_diff
         
-        # Shade the confidence interval
-        ax.fill_between(times, ci_lower, ci_upper, color='purple', alpha=0.2)
+        # Shade the confidence interval using shifted times
+        ax.fill_between(times_shifted, ci_lower, ci_upper, color='purple', alpha=0.2)
     
-    # Add vertical line at time=0 (event onset)
-    ax.axvline(x=0, color='black', linestyle='--', alpha=0.7)
+    # Add vertical line at the new event onset (originally 0, now at time_shift)
+    ax.axvline(x=time_shift, color='black', linestyle='--', alpha=0.7)
     
     # Add horizontal line at amplitude=0
     ax.axhline(y=0, color='black', linestyle='-', alpha=0.3)
