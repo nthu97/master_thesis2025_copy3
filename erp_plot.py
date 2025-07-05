@@ -1682,7 +1682,7 @@ def plot_time_resolved_psd_topomaps(class_epochs: Dict[str, mne.Epochs],
         'Theta': (4, 8),
         'Alpha': (8, 12), 
         'Beta': (12, 30),
-        'Gamma': (30, 45)
+        'Gamma': (30, 100)
     }
     
     # Get parameters from first epochs
