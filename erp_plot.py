@@ -1717,7 +1717,7 @@ def plot_time_resolved_psd_topomaps(class_epochs: Dict[str, mne.Epochs],
             windowed_data = data[:, :, start_idx:start_idx + n_per_window]
             
             # Compute PSD using Welch's method
-            nperseg = min(n_per_window, int(sfreq * 0.05))
+            nperseg = min(n_per_window, int(sfreq * 0.3))
             psds_window = []
             
             for epoch_idx in range(n_epochs):
