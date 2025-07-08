@@ -1,0 +1,22 @@
+Top 20 Most Important Features - Subject P006
+============================================================
+ 1. Fp1_Kurt                            F-score: 8.436889
+ 2. AF8_AR_Coeff_6                      F-score: 8.466415
+ 3. C3_Gamma_Power                      F-score: 8.490410
+ 4. CP5_Gamma_RelPower                  F-score: 8.912780
+ 5. C5_Gamma_RelPower                   F-score: 8.947677
+ 6. PO4_Skew                            F-score: 8.972157
+ 7. P8_Spect_Entropy                    F-score: 9.055098
+ 8. TP9_Delta_RelPower                  F-score: 9.704536
+ 9. TP7_Gamma_Beta_Ratio                F-score: 9.751498
+10. AF8_AR_Coeff_2                      F-score: 9.948215
+11. C3_Hjorth_Complexity                F-score: 10.019210
+12. T7_Gamma_RelPower                   F-score: 10.221548
+13. C5_Gamma_Beta_Ratio                 F-score: 11.141936
+14. P7_Gamma_RelPower                   F-score: 11.208757
+15. Fp2_AR_Coeff_6                      F-score: 11.304386
+16. TP7_Gamma_RelPower                  F-score: 12.013301
+17. O2_Skew                             F-score: 12.820875
+18. Fpz_AR_Coeff_6                      F-score: 12.950959
+19. FT7_Gamma_Beta_Ratio                F-score: 14.516320
+20. P6_Skew                             F-score: 17.365510

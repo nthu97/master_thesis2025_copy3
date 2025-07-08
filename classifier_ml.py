@@ -10,9 +10,14 @@ from sklearn.metrics import classification_report, confusion_matrix, accuracy_sc
 from sklearn.preprocessing import StandardScaler
 import matplotlib.pyplot as plt
 import seaborn as sns
+import os
 
 # Configuration
-SUBJECT_ID = 'P005'  # Change this to analyze different subjects
+SUBJECT_ID = 'P010'  # Change this to analyze different subjects
+
+# Create results directory
+RESULTS_DIR = f'results_{SUBJECT_ID}'
+os.makedirs(RESULTS_DIR, exist_ok=True)
 
 # Channel names in order
 CHANNEL_NAMES = [
@@ -476,7 +481,7 @@ def evaluate_simple_features_classifier(X, y, sfreq=500):
         print(classification_report(best_config['y_test'], best_config['y_pred'], 
                                   target_names=CLASS_NAMES))
         
-        # Confusion matrix
+        # Save and show confusion matrix
         cm = confusion_matrix(best_config['y_test'], best_config['y_pred'])
         plt.figure(figsize=(6, 5))
         sns.heatmap(cm, annot=True, fmt='d', cmap='Blues', 
@@ -486,6 +491,11 @@ def evaluate_simple_features_classifier(X, y, sfreq=500):
         plt.ylabel('True Label')
         plt.xlabel('Predicted Label')
         plt.tight_layout()
+        
+        # Save confusion matrix
+        confusion_path = os.path.join(RESULTS_DIR, f'confusion_matrix_{SUBJECT_ID}.png')
+        plt.savefig(confusion_path, dpi=300, bbox_inches='tight')
+        print(f"Confusion matrix saved to: {confusion_path}")
         plt.show()
         
         return best_config, features
@@ -495,7 +505,7 @@ def evaluate_simple_features_classifier(X, y, sfreq=500):
 
 def plot_feature_importance(features, y, feature_extractor, top_n=20):
     """
-    Plot most important features with proper names
+    Plot most important features with proper names and save to file
     """
     # Calculate feature importance using F-statistic
     selector = SelectKBest(f_classif, k='all')
@@ -526,17 +536,35 @@ def plot_feature_importance(features, y, feature_extractor, top_n=20):
     plt.xlabel('F-score')
     plt.title(f'Top {top_n} Most Important Features - Subject {SUBJECT_ID}')
     plt.tight_layout()
+    
+    # Save plot
+    feature_plot_path = os.path.join(RESULTS_DIR, f'feature_importance_{SUBJECT_ID}.png')
+    plt.savefig(feature_plot_path, dpi=300, bbox_inches='tight')
+    print(f"Feature importance plot saved to: {feature_plot_path}")
     plt.show()
+    
+    # Save feature importance to text file
+    feature_text_path = os.path.join(RESULTS_DIR, f'feature_importance_{SUBJECT_ID}.txt')
+    with open(feature_text_path, 'w') as f:
+        f.write(f"Top {top_n} Most Important Features - Subject {SUBJECT_ID}\n")
+        f.write("=" * 60 + "\n")
+        
+        for i, (name, score) in enumerate(zip(top_names, top_scores)):
+            f.write(f"{i+1:2d}. {name:<35} F-score: {score:.6f}\n")
+    
+    print(f"Feature importance saved to: {feature_text_path}")
     
     # Print top features
     print(f"\nTop {top_n} Most Important Features:")
     print("-" * 50)
     for i, (name, score) in enumerate(zip(top_names, top_scores)):
         print(f"{i+1:2d}. {name:<35} F-score: {score:.3f}")
+    
+    return top_names, top_scores
 
 def analyze_channel_contributions(features, y, feature_extractor, top_n=10):
     """
-    Analyze which channels contribute most to classification
+    Analyze which channels contribute most to classification and save results
     """
     # Calculate feature importance
     selector = SelectKBest(f_classif, k='all')
@@ -571,17 +599,80 @@ def analyze_channel_contributions(features, y, feature_extractor, top_n=10):
     plt.ylabel('Mean F-score')
     plt.title(f'Top {top_n} Most Important Channels - Subject {SUBJECT_ID}')
     plt.tight_layout()
+    
+    # Save plot
+    channel_plot_path = os.path.join(RESULTS_DIR, f'channel_importance_{SUBJECT_ID}.png')
+    plt.savefig(channel_plot_path, dpi=300, bbox_inches='tight')
+    print(f"Channel importance plot saved to: {channel_plot_path}")
     plt.show()
+    
+    # Save channel importance to text file
+    channel_text_path = os.path.join(RESULTS_DIR, f'channel_importance_{SUBJECT_ID}.txt')
+    with open(channel_text_path, 'w') as f:
+        f.write(f"Channel Importance Rankings - Subject {SUBJECT_ID}\n")
+        f.write("=" * 50 + "\n")
+        
+        for i, (channel, score) in enumerate(sorted_channels):
+            f.write(f"{i+1:2d}. {channel:<10} Mean F-score: {score:.6f}\n")
+    
+    print(f"Channel importance saved to: {channel_text_path}")
     
     # Print channel rankings
     print(f"\nChannel Importance Rankings:")
     print("-" * 40)
     for i, (channel, score) in enumerate(sorted_channels[:top_n]):
         print(f"{i+1:2d}. {channel:<10} Mean F-score: {score:.3f}")
+    
+    return sorted_channels
+
+def save_final_summary(best_config, chance_level):
+    """
+    Save final summary to text file
+    """
+    summary_path = os.path.join(RESULTS_DIR, f'final_summary_{SUBJECT_ID}.txt')
+    
+    with open(summary_path, 'w') as f:
+        f.write(f"EEG Classification Analysis - Subject {SUBJECT_ID}\n")
+        f.write("=" * 60 + "\n")
+        
+        if best_config:
+            f.write("BEST CONFIGURATION RESULTS:\n")
+            f.write("-" * 30 + "\n")
+            f.write(f"Method: Simple Features + {best_config['clf_name']}\n")
+            f.write(f"Feature Selection: {best_config['feature_config']}\n")
+            f.write(f"Cross-Validation Score: {np.mean(best_config['cv_scores']):.4f} ± {np.std(best_config['cv_scores']):.4f}\n")
+            f.write(f"Test Accuracy: {best_config['test_acc']:.4f}\n")
+            f.write(f"Balanced Accuracy: {best_config['balanced_acc']:.4f}\n")
+            f.write(f"Chance Level: {chance_level:.4f}\n")
+            
+            improvement = (best_config['balanced_acc'] - 0.5) / 0.5 * 100
+            f.write(f"Improvement over chance: {improvement:.1f}%\n\n")
+            
+            f.write("CLASSIFICATION REPORT:\n")
+            f.write("-" * 20 + "\n")
+            from sklearn.metrics import classification_report
+            report = classification_report(best_config['y_test'], best_config['y_pred'], 
+                                         target_names=CLASS_NAMES)
+            f.write(report)
+            f.write("\n")
+            
+            f.write("CONFUSION MATRIX:\n")
+            f.write("-" * 16 + "\n")
+            cm = confusion_matrix(best_config['y_test'], best_config['y_pred'])
+            f.write(f"True\\Predicted  {CLASS_NAMES[0]:<8} {CLASS_NAMES[1]:<8}\n")
+            f.write(f"{CLASS_NAMES[0]:<13}  {cm[0,0]:<8} {cm[0,1]:<8}\n")
+            f.write(f"{CLASS_NAMES[1]:<13}  {cm[1,0]:<8} {cm[1,1]:<8}\n")
+        else:
+            f.write("ANALYSIS FAILED:\n")
+            f.write("-" * 16 + "\n")
+            f.write("No successful configurations found!\n")
+    
+    print(f"Final summary saved to: {summary_path}")
 
 def main():
     print(f"Simple Features Analysis for Subject: {SUBJECT_ID}")
     print("="*50)
+    print(f"Results will be saved to: {RESULTS_DIR}/")
     
     # Load data
     X, y = load_subject_data(SUBJECT_ID)
@@ -609,15 +700,19 @@ def main():
     best_config, features = evaluate_simple_features_classifier(X, y, sfreq=sfreq)
     
     if best_config:
-        # Plot feature importance
-        print("\nAnalyzing feature importance...")
-        plot_feature_importance(features, y, best_config['feature_extractor'])
+        # Plot and save feature importance
+        print("\nAnalyzing and saving feature importance...")
+        top_features, top_scores = plot_feature_importance(features, y, best_config['feature_extractor'])
         
-        # Analyze channel contributions
-        print("\nAnalyzing channel contributions...")
-        analyze_channel_contributions(features, y, best_config['feature_extractor'])
+        # Analyze and save channel contributions
+        print("\nAnalyzing and saving channel contributions...")
+        sorted_channels = analyze_channel_contributions(features, y, best_config['feature_extractor'])
         
-        # Summary
+        # Save final summary
+        print("\nSaving final summary...")
+        save_final_summary(best_config, chance_level)
+        
+        # Console summary
         print(f"\n{'='*50}")
         print(f"FINAL SUMMARY FOR SUBJECT {SUBJECT_ID}")
         print(f"Method: Simple Features + {best_config['clf_name']}")
@@ -628,6 +723,15 @@ def main():
         improvement = (best_config['balanced_acc'] - 0.5) / 0.5 * 100
         print(f"Improvement over chance: {improvement:.1f}%")
         print(f"{'='*50}")
+        
+        print(f"\nAll results saved to directory: {RESULTS_DIR}/")
+        print("Files created:")
+        print(f"  - confusion_matrix_{SUBJECT_ID}.png")
+        print(f"  - feature_importance_{SUBJECT_ID}.png")
+        print(f"  - feature_importance_{SUBJECT_ID}.txt")
+        print(f"  - channel_importance_{SUBJECT_ID}.png")
+        print(f"  - channel_importance_{SUBJECT_ID}.txt")
+        print(f"  - final_summary_{SUBJECT_ID}.txt")
     
     return best_config, features
 

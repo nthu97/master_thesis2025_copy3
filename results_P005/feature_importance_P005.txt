@@ -1,0 +1,22 @@
+Top 20 Most Important Features - Subject P005
+============================================================
+ 1. CP4_PSD_Mean                        F-score: 15.013080
+ 2. P8_AR_Coeff_2                       F-score: 15.101592
+ 3. TP9_Alpha_Power                     F-score: 15.470407
+ 4. CP4_Total_Power                     F-score: 15.884966
+ 5. F2_Alpha_RelPower                   F-score: 17.534732
+ 6. TP9_Alpha_RelPower                  F-score: 17.575552
+ 7. O2_Alpha_RelPower                   F-score: 18.681844
+ 8. F5_AR_Coeff_3                       F-score: 20.698007
+ 9. Fz_Alpha_RelPower                   F-score: 21.637863
+10. FT8_Beta_RelPower                   F-score: 21.797883
+11. TP10_Theta_RelPower                 F-score: 30.206338
+12. CP4_Alpha_Power                     F-score: 30.735870
+13. Fz_Dom_Freq                         F-score: nan
+14. F8_Dom_Freq                         F-score: nan
+15. F4_Dom_Freq                         F-score: nan
+16. AF4_Dom_Freq                        F-score: nan
+17. FT10_Dom_Freq                       F-score: nan
+18. MGFP_Dom_Freq                       F-score: nan
+19. Fp2_Dom_Freq                        F-score: nan
+20. FC2_Dom_Freq                        F-score: nan

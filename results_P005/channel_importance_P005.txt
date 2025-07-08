@@ -1,0 +1,65 @@
+Channel Importance Rankings - Subject P005
+==================================================
+ 1. CP4        Mean F-score: 6.108873
+ 2. TP9        Mean F-score: 5.815646
+ 3. TP10       Mean F-score: 2.520636
+ 4. FC2        Mean F-score: nan
+ 5. FT10       Mean F-score: nan
+ 6. F3         Mean F-score: 2.500918
+ 7. Cz         Mean F-score: 2.394726
+ 8. TP7        Mean F-score: 2.157861
+ 9. F1         Mean F-score: 1.768249
+10. C5         Mean F-score: 1.743166
+11. Fz         Mean F-score: nan
+12. F2         Mean F-score: 3.067818
+13. P2         Mean F-score: 2.881944
+14. P6         Mean F-score: 2.463806
+15. PO8        Mean F-score: 2.242786
+16. PO7        Mean F-score: 2.166299
+17. Oz         Mean F-score: 2.136440
+18. P5         Mean F-score: 1.998206
+19. FT7        Mean F-score: 1.679479
+20. CP6        Mean F-score: 1.678312
+21. POz        Mean F-score: 1.644721
+22. T7         Mean F-score: 1.575732
+23. P1         Mean F-score: 1.545585
+24. CP5        Mean F-score: 1.389596
+25. FC3        Mean F-score: 1.288444
+26. C2         Mean F-score: 0.698901
+27. F4         Mean F-score: nan
+28. F6         Mean F-score: 1.329214
+29. F8         Mean F-score: nan
+30. AF7        Mean F-score: 4.230137
+31. AF3        Mean F-score: 3.829631
+32. C6         Mean F-score: 1.036948
+33. AF4        Mean F-score: nan
+34. AF8        Mean F-score: 3.678636
+35. Fp1        Mean F-score: 3.557679
+36. F7         Mean F-score: 2.559650
+37. Fpz        Mean F-score: 2.525574
+38. P8         Mean F-score: 2.428051
+39. TP8        Mean F-score: 2.273656
+40. T8         Mean F-score: 2.266436
+41. O2         Mean F-score: 2.170944
+42. F5         Mean F-score: 2.124157
+43. FT8        Mean F-score: 1.962012
+44. O1         Mean F-score: 1.960866
+45. FC5        Mean F-score: 1.740416
+46. PO4        Mean F-score: 1.543791
+47. FC6        Mean F-score: 1.464111
+48. PO3        Mean F-score: 1.462183
+49. P7         Mean F-score: 1.418986
+50. Pz         Mean F-score: 1.411498
+51. CP2        Mean F-score: 1.341165
+52. FC1        Mean F-score: 1.300038
+53. P3         Mean F-score: 1.251970
+54. C3         Mean F-score: 0.988068
+55. P4         Mean F-score: 0.978207
+56. C1         Mean F-score: 0.918880
+57. CPz        Mean F-score: 0.917679
+58. CP1        Mean F-score: 0.898961
+59. FC4        Mean F-score: 0.868164
+60. CP3        Mean F-score: 0.769666
+61. C4         Mean F-score: 0.649143
+62. Fp2        Mean F-score: nan
+63. MGFP       Mean F-score: nan

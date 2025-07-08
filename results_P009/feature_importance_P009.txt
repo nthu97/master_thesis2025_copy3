@@ -1,0 +1,22 @@
+Top 20 Most Important Features - Subject P009
+============================================================
+ 1. F1_RMS                              F-score: 13.984638
+ 2. F1_Std                              F-score: 13.984638
+ 3. F1_Var                              F-score: 13.992393
+ 4. F1_Hjorth_Activity                  F-score: 13.992393
+ 5. AF4_Total_Power                     F-score: 14.043579
+ 6. AF4_Kurt                            F-score: 14.933327
+ 7. FC1_Hjorth_Complexity               F-score: 15.963343
+ 8. F1_Hjorth_Mobility                  F-score: 16.226886
+ 9. F1_PtP                              F-score: 16.309109
+10. Fz_Spect_Entropy                    F-score: 16.852241
+11. AF4_AR_Coeff_4                      F-score: 16.977495
+12. FC1_RMS                             F-score: 17.056152
+13. FC1_Std                             F-score: 17.056152
+14. FC1_Var                             F-score: 17.064833
+15. FC1_Hjorth_Activity                 F-score: 17.064833
+16. AF4_AR_Coeff_6                      F-score: 17.483175
+17. Fp2_Kurt                            F-score: 17.877768
+18. Fp2_AR_Coeff_6                      F-score: 19.611485
+19. Fz_Hjorth_Complexity                F-score: 20.777024
+20. F1_Hjorth_Complexity                F-score: 26.124111

@@ -1,0 +1,28 @@
+EEG Classification Analysis - Subject P005
+============================================================
+BEST CONFIGURATION RESULTS:
+------------------------------
+Method: Simple Features + LDA
+Feature Selection: Best 50 Features
+Cross-Validation Score: 1.0000 ± 0.0000
+Test Accuracy: 0.8000
+Balanced Accuracy: 0.7500
+Chance Level: 0.6250
+Improvement over chance: 50.0%
+
+CLASSIFICATION REPORT:
+--------------------
+              precision    recall  f1-score   support
+
+        Rest       0.75      1.00      0.86         3
+       Inner       1.00      0.50      0.67         2
+
+    accuracy                           0.80         5
+   macro avg       0.88      0.75      0.76         5
+weighted avg       0.85      0.80      0.78         5
+
+CONFUSION MATRIX:
+----------------
+True\Predicted  Rest     Inner   
+Rest           3        0       
+Inner          1        1       
