@@ -12,14 +12,55 @@ import matplotlib.pyplot as plt
 import seaborn as sns
 
 # Configuration
-SUBJECT_ID = 'P007'  # Change this to analyze different subjects
+SUBJECT_ID = 'P005'  # Change this to analyze different subjects
+
+# Channel names in order
+CHANNEL_NAMES = [
+    "O1", "Oz", "O2",
+    "PO7", "PO3", "POz", "PO4", "PO8",
+    "P7", "P5", "P3", "P1", "Pz", "P2", "P4", "P6", "P8",
+    "TP9", "TP7", 
+    "CP5", "CP3", "CP1", "CPz", "CP2", "CP4", "CP6",
+    "TP8", "TP10",
+    "T7",
+    "C5", "C3", "C1", "Cz", "C2", "C4", "C6",
+    "T8",
+    "FT7",
+    "FC5", "FC3", "FC1", "FC2", "FC4", "FC6",
+    "FT8", "FT10",
+    "F7", "F5", "F3", "F1", "Fz", "F2", "F4", "F6", "F8",
+    "AF7", "AF3", "AF4", "AF8",
+    "Fp1", "Fpz", "Fp2", "MGFP"
+]
+
+# Frequency bands with proper names
+FREQUENCY_BANDS = {
+    'delta': {'range': (0.5, 4), 'name': 'Delta'},
+    'theta': {'range': (4, 8), 'name': 'Theta'},
+    'alpha': {'range': (8, 13), 'name': 'Alpha'},
+    'beta': {'range': (13, 30), 'name': 'Beta'},
+    'gamma': {'range': (30, 50), 'name': 'Gamma'}
+}
+
+# Statistical feature names
+STATISTICAL_FEATURES = ['Mean', 'Std', 'Var', 'Skew', 'Kurt', 'RMS', 'PtP']
+
+# PSD feature names
+PSD_FEATURES = ['PSD_Mean', 'PSD_Std', 'PSD_Max', 'Dom_Freq', 'Total_Power', 'Spect_Entropy']
+
+# Hjorth parameter names
+HJORTH_FEATURES = ['Activity', 'Mobility', 'Complexity']
+
+# Class names
+CLASS_NAMES = ['Rest', 'Inner']
 
 class SimpleEEGFeatures:
     """
     Extract simple but effective EEG features for classification
     """
-    def __init__(self, sfreq=500):
+    def __init__(self, sfreq=500, channel_names=None):
         self.sfreq = sfreq
+        self.channel_names = channel_names or CHANNEL_NAMES
         self.feature_names = []
         
     def extract_features(self, X):
@@ -37,6 +78,9 @@ class SimpleEEGFeatures:
         self.feature_names = []
         
         print(f"Extracting features from {n_trials} trials, {n_channels} channels, {n_times} time points")
+        
+        # Build feature names first
+        self._build_feature_names(n_channels)
         
         for trial in range(n_trials):
             trial_features = []
@@ -70,6 +114,54 @@ class SimpleEEGFeatures:
               f"Band Power({len(band_power_features)}), Hjorth({len(hjorth_features)}), AR({len(ar_features)})")
         
         return features
+    
+    def _build_feature_names(self, n_channels):
+        """Build comprehensive feature names"""
+        self.feature_names = []
+        
+        # Statistical features
+        for ch_idx in range(n_channels):
+            ch_name = self.channel_names[ch_idx] if ch_idx < len(self.channel_names) else f'Ch{ch_idx+1}'
+            for feat_name in STATISTICAL_FEATURES:
+                self.feature_names.append(f'{ch_name}_{feat_name}')
+        
+        # PSD features
+        for ch_idx in range(n_channels):
+            ch_name = self.channel_names[ch_idx] if ch_idx < len(self.channel_names) else f'Ch{ch_idx+1}'
+            for feat_name in PSD_FEATURES:
+                self.feature_names.append(f'{ch_name}_{feat_name}')
+        
+        # Band power features
+        for ch_idx in range(n_channels):
+            ch_name = self.channel_names[ch_idx] if ch_idx < len(self.channel_names) else f'Ch{ch_idx+1}'
+            
+            # Absolute band powers
+            for band_key in FREQUENCY_BANDS.keys():
+                band_name = FREQUENCY_BANDS[band_key]['name']
+                self.feature_names.append(f'{ch_name}_{band_name}_Power')
+            
+            # Relative band powers
+            for band_key in FREQUENCY_BANDS.keys():
+                band_name = FREQUENCY_BANDS[band_key]['name']
+                self.feature_names.append(f'{ch_name}_{band_name}_RelPower')
+            
+            # Band ratios
+            self.feature_names.append(f'{ch_name}_Theta_Alpha_Ratio')
+            self.feature_names.append(f'{ch_name}_Beta_Alpha_Ratio')
+            self.feature_names.append(f'{ch_name}_Gamma_Beta_Ratio')
+        
+        # Hjorth features
+        for ch_idx in range(n_channels):
+            ch_name = self.channel_names[ch_idx] if ch_idx < len(self.channel_names) else f'Ch{ch_idx+1}'
+            for feat_name in HJORTH_FEATURES:
+                self.feature_names.append(f'{ch_name}_Hjorth_{feat_name}')
+        
+        # AR features
+        ar_order = 6
+        for ch_idx in range(n_channels):
+            ch_name = self.channel_names[ch_idx] if ch_idx < len(self.channel_names) else f'Ch{ch_idx+1}'
+            for ar_coeff in range(ar_order):
+                self.feature_names.append(f'{ch_name}_AR_Coeff_{ar_coeff+1}')
     
     def _extract_statistical_features(self, data):
         """Extract basic statistical features per channel"""
@@ -125,15 +217,6 @@ class SimpleEEGFeatures:
         """Extract power in specific frequency bands"""
         features = []
         
-        # Define frequency bands (Hz)
-        bands = {
-            'delta': (0.5, 4),
-            'theta': (4, 8),
-            'alpha': (8, 13),
-            'beta': (13, 30),
-            'gamma': (30, 50)
-        }
-        
         for ch in range(data.shape[0]):
             ch_data = data[ch]
             
@@ -142,18 +225,19 @@ class SimpleEEGFeatures:
             
             # Calculate power in each band
             band_powers = {}
-            for band_name, (low_freq, high_freq) in bands.items():
+            for band_key, band_info in FREQUENCY_BANDS.items():
+                low_freq, high_freq = band_info['range']
                 band_mask = (freqs >= low_freq) & (freqs <= high_freq)
                 band_power = np.trapz(psd[band_mask], freqs[band_mask])
-                band_powers[band_name] = band_power
+                band_powers[band_key] = band_power
                 features.append(band_power)  # Absolute power
             
             # Total power
             total_power = sum(band_powers.values())
             
             # Relative power (normalized by total power)
-            for band_name in bands.keys():
-                rel_power = band_powers[band_name] / (total_power + 1e-12)
+            for band_key in FREQUENCY_BANDS.keys():
+                rel_power = band_powers[band_key] / (total_power + 1e-12)
                 features.append(rel_power)
             
             # Band power ratios (commonly used in EEG analysis)
@@ -270,7 +354,7 @@ def load_subject_data(subject_id):
             X[trial] = (trial_data - mean_val) / (std_val + 1e-8)
         
         print(f"Final data shape: {X.shape}")
-        print(f"Class distribution: Rest={np.sum(y==0)}, Inner={np.sum(y==1)}")
+        print(f"Class distribution: {CLASS_NAMES[0]}={np.sum(y==0)}, {CLASS_NAMES[1]}={np.sum(y==1)}")
         
         return X, y.astype(int)
         
@@ -287,7 +371,7 @@ def evaluate_simple_features_classifier(X, y, sfreq=500):
     print(f"Sampling frequency: {sfreq} Hz")
     
     # Extract features
-    feature_extractor = SimpleEEGFeatures(sfreq=sfreq)
+    feature_extractor = SimpleEEGFeatures(sfreq=sfreq, channel_names=CHANNEL_NAMES)
     print("\nExtracting features...")
     features = feature_extractor.extract_features(X)
     
@@ -370,7 +454,8 @@ def evaluate_simple_features_classifier(X, y, sfreq=500):
                         'balanced_acc': balanced_acc,
                         'y_pred': y_pred,
                         'y_test': y_test,
-                        'cv_scores': cv_scores
+                        'cv_scores': cv_scores,
+                        'feature_extractor': feature_extractor
                     }
                     
             except Exception as e:
@@ -389,13 +474,13 @@ def evaluate_simple_features_classifier(X, y, sfreq=500):
         # Classification report
         print("\nClassification Report:")
         print(classification_report(best_config['y_test'], best_config['y_pred'], 
-                                  target_names=['Rest', 'Inner']))
+                                  target_names=CLASS_NAMES))
         
         # Confusion matrix
         cm = confusion_matrix(best_config['y_test'], best_config['y_pred'])
         plt.figure(figsize=(6, 5))
         sns.heatmap(cm, annot=True, fmt='d', cmap='Blues', 
-                    xticklabels=['Rest', 'Inner'], yticklabels=['Rest', 'Inner'])
+                    xticklabels=CLASS_NAMES, yticklabels=CLASS_NAMES)
         plt.title(f'Simple Features Confusion Matrix - Subject {SUBJECT_ID}\n'
                  f'{best_config["clf_name"]} - Accuracy: {best_config["test_acc"]:.3f}')
         plt.ylabel('True Label')
@@ -410,7 +495,7 @@ def evaluate_simple_features_classifier(X, y, sfreq=500):
 
 def plot_feature_importance(features, y, feature_extractor, top_n=20):
     """
-    Plot most important features
+    Plot most important features with proper names
     """
     # Calculate feature importance using F-statistic
     selector = SelectKBest(f_classif, k='all')
@@ -419,30 +504,80 @@ def plot_feature_importance(features, y, feature_extractor, top_n=20):
     # Get F-scores
     f_scores = selector.scores_
     
-    # Create feature names (simplified)
-    n_channels = 63  # Based on your data
-    feature_categories = ['Statistical', 'PSD', 'Band Power', 'Hjorth', 'AR']
-    features_per_category = [7, 6, 13, 3, 6]  # Per channel
+    # Get feature names
+    feature_names = feature_extractor.feature_names
     
-    feature_names = []
-    for i in range(n_channels):
-        for cat, n_feat in zip(feature_categories, features_per_category):
-            for j in range(n_feat):
-                feature_names.append(f'Ch{i+1}_{cat}_{j+1}')
+    # Ensure we have enough feature names
+    if len(feature_names) < len(f_scores):
+        print(f"Warning: Only {len(feature_names)} feature names for {len(f_scores)} features")
+        # Add generic names for missing features
+        for i in range(len(feature_names), len(f_scores)):
+            feature_names.append(f'Feature_{i}')
     
     # Get top features
     top_indices = np.argsort(f_scores)[-top_n:]
     top_scores = f_scores[top_indices]
-    top_names = [feature_names[i] if i < len(feature_names) else f'Feature_{i}' for i in top_indices]
+    top_names = [feature_names[i] for i in top_indices]
     
     # Plot
-    plt.figure(figsize=(12, 8))
+    plt.figure(figsize=(12, 10))
     plt.barh(range(top_n), top_scores)
-    plt.yticks(range(top_n), top_names, fontsize=8)
+    plt.yticks(range(top_n), top_names, fontsize=9)
     plt.xlabel('F-score')
     plt.title(f'Top {top_n} Most Important Features - Subject {SUBJECT_ID}')
     plt.tight_layout()
     plt.show()
+    
+    # Print top features
+    print(f"\nTop {top_n} Most Important Features:")
+    print("-" * 50)
+    for i, (name, score) in enumerate(zip(top_names, top_scores)):
+        print(f"{i+1:2d}. {name:<35} F-score: {score:.3f}")
+
+def analyze_channel_contributions(features, y, feature_extractor, top_n=10):
+    """
+    Analyze which channels contribute most to classification
+    """
+    # Calculate feature importance
+    selector = SelectKBest(f_classif, k='all')
+    selector.fit(features, y)
+    f_scores = selector.scores_
+    
+    # Group features by channel
+    channel_scores = {}
+    for i, feature_name in enumerate(feature_extractor.feature_names):
+        if i < len(f_scores):
+            channel = feature_name.split('_')[0]  # Extract channel name
+            if channel not in channel_scores:
+                channel_scores[channel] = []
+            channel_scores[channel].append(f_scores[i])
+    
+    # Calculate mean F-score per channel
+    channel_mean_scores = {}
+    for channel, scores in channel_scores.items():
+        channel_mean_scores[channel] = np.mean(scores)
+    
+    # Sort channels by importance
+    sorted_channels = sorted(channel_mean_scores.items(), key=lambda x: x[1], reverse=True)
+    
+    # Plot top channels
+    top_channels = sorted_channels[:top_n]
+    channels, scores = zip(*top_channels)
+    
+    plt.figure(figsize=(12, 6))
+    plt.bar(range(len(channels)), scores)
+    plt.xticks(range(len(channels)), channels, rotation=45)
+    plt.xlabel('EEG Channel')
+    plt.ylabel('Mean F-score')
+    plt.title(f'Top {top_n} Most Important Channels - Subject {SUBJECT_ID}')
+    plt.tight_layout()
+    plt.show()
+    
+    # Print channel rankings
+    print(f"\nChannel Importance Rankings:")
+    print("-" * 40)
+    for i, (channel, score) in enumerate(sorted_channels[:top_n]):
+        print(f"{i+1:2d}. {channel:<10} Mean F-score: {score:.3f}")
 
 def main():
     print(f"Simple Features Analysis for Subject: {SUBJECT_ID}")
@@ -454,6 +589,12 @@ def main():
     if X is None:
         print("Failed to load data. Check file paths and subject ID.")
         return
+    
+    # Validate channel count
+    n_channels = X.shape[1]
+    if n_channels != len(CHANNEL_NAMES):
+        print(f"Warning: Data has {n_channels} channels but {len(CHANNEL_NAMES)} channel names provided")
+        print("Using available channel names and generic names for remaining channels")
     
     # Calculate chance level
     chance_level = max(np.mean(y), 1 - np.mean(y))
@@ -469,8 +610,12 @@ def main():
     
     if best_config:
         # Plot feature importance
-        print("\nPlotting feature importance...")
-        plot_feature_importance(features, y, None)
+        print("\nAnalyzing feature importance...")
+        plot_feature_importance(features, y, best_config['feature_extractor'])
+        
+        # Analyze channel contributions
+        print("\nAnalyzing channel contributions...")
+        analyze_channel_contributions(features, y, best_config['feature_extractor'])
         
         # Summary
         print(f"\n{'='*50}")
