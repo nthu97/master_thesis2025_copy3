@@ -327,75 +327,107 @@ class SimpleEEGFeatures:
 
 def load_subject_data(subject_id):
     """
-    Load data for a single subject
+    Load data for a single subject using train/test split
     """
-    rest_file = f'preprocessed_4sv2/classes/{subject_id}-S001-inner-001-random.npy'
-    inner_file = f'preprocessed_4sv2/classes/{subject_id}-S001-inner-001-inner.npy'
-    
     try:
-        # Load data
-        rest_data = np.load(rest_file)
-        inner_data = np.load(inner_file)
+        # Load training data
+        rest_train_file = f'training_data/inner_vs_random/{subject_id}-rest-train.npy'
+        inner_train_file = f'training_data/inner_vs_random/{subject_id}-inner-train.npy'
         
-        print(f"Loaded {rest_file}: {rest_data.shape}")
-        print(f"Loaded {inner_file}: {inner_data.shape}")
+        rest_train_data = np.load(rest_train_file)
+        inner_train_data = np.load(inner_train_file)
         
-        # Combine data and create labels
-        X = np.concatenate([rest_data, inner_data], axis=0)
-        y = np.concatenate([
-            np.zeros(len(rest_data)),
-            np.ones(len(inner_data))
+        print(f"Loaded {rest_train_file}: {rest_train_data.shape}")
+        print(f"Loaded {inner_train_file}: {inner_train_data.shape}")
+        
+        # Combine training data and create labels
+        X_train = np.concatenate([rest_train_data, inner_train_data], axis=0)
+        y_train = np.concatenate([
+            np.zeros(len(rest_train_data)),
+            np.ones(len(inner_train_data))
         ])
         
-        # Basic preprocessing
-        if np.isnan(X).any() or np.isinf(X).any():
-            print("Warning: Found NaN or Inf values, replacing with zeros")
-            X = np.nan_to_num(X, nan=0.0, posinf=0.0, neginf=0.0)
+        # Load test data
+        rest_test_file = f'training_data/inner_vs_random/{subject_id}-rest-test.npy'
+        inner_test_file = f'training_data/inner_vs_random/{subject_id}-inner-test.npy'
         
-        # Normalize each trial
-        for trial in range(X.shape[0]):
-            trial_data = X[trial]
+        rest_test_data = np.load(rest_test_file)
+        inner_test_data = np.load(inner_test_file)
+        
+        print(f"Loaded {rest_test_file}: {rest_test_data.shape}")
+        print(f"Loaded {inner_test_file}: {inner_test_data.shape}")
+        
+        # Combine test data and create labels
+        X_test = np.concatenate([rest_test_data, inner_test_data], axis=0)
+        y_test = np.concatenate([
+            np.zeros(len(rest_test_data)),
+            np.ones(len(inner_test_data))
+        ])
+        
+        # Basic preprocessing for training data
+        if np.isnan(X_train).any() or np.isinf(X_train).any():
+            print("Warning: Found NaN or Inf values in training data, replacing with zeros")
+            X_train = np.nan_to_num(X_train, nan=0.0, posinf=0.0, neginf=0.0)
+        
+        # Normalize each trial in training data
+        for trial in range(X_train.shape[0]):
+            trial_data = X_train[trial]
             mean_val = np.mean(trial_data, axis=1, keepdims=True)
             std_val = np.std(trial_data, axis=1, keepdims=True)
-            X[trial] = (trial_data - mean_val) / (std_val + 1e-8)
+            X_train[trial] = (trial_data - mean_val) / (std_val + 1e-8)
         
-        print(f"Final data shape: {X.shape}")
-        print(f"Class distribution: {CLASS_NAMES[0]}={np.sum(y==0)}, {CLASS_NAMES[1]}={np.sum(y==1)}")
+        # Basic preprocessing for test data
+        if np.isnan(X_test).any() or np.isinf(X_test).any():
+            print("Warning: Found NaN or Inf values in test data, replacing with zeros")
+            X_test = np.nan_to_num(X_test, nan=0.0, posinf=0.0, neginf=0.0)
         
-        return X, y.astype(int)
+        # Normalize each trial in test data
+        for trial in range(X_test.shape[0]):
+            trial_data = X_test[trial]
+            mean_val = np.mean(trial_data, axis=1, keepdims=True)
+            std_val = np.std(trial_data, axis=1, keepdims=True)
+            X_test[trial] = (trial_data - mean_val) / (std_val + 1e-8)
+        
+        print(f"Final training data shape: {X_train.shape}")
+        print(f"Training class distribution: {CLASS_NAMES[0]}={np.sum(y_train==0)}, {CLASS_NAMES[1]}={np.sum(y_train==1)}")
+        print(f"Final test data shape: {X_test.shape}")
+        print(f"Test class distribution: {CLASS_NAMES[0]}={np.sum(y_test==0)}, {CLASS_NAMES[1]}={np.sum(y_test==1)}")
+        
+        return X_train, y_train.astype(int), X_test, y_test.astype(int)
         
     except Exception as e:
         print(f"Error loading data for {subject_id}: {e}")
-        return None, None
+        return None, None, None, None
 
-def evaluate_simple_features_classifier(X, y, sfreq=500):
+def evaluate_simple_features_classifier(X_train, y_train, X_test, y_test, sfreq=500):
     """
-    Evaluate classifier using simple features
+    Evaluate classifier using simple features with predefined train/test split
     """
     print(f"\nEvaluating Simple Features classifier...")
-    print(f"Data shape: {X.shape}")
+    print(f"Training data shape: {X_train.shape}")
+    print(f"Test data shape: {X_test.shape}")
     print(f"Sampling frequency: {sfreq} Hz")
     
-    # Extract features
+    # Extract features from training data
     feature_extractor = SimpleEEGFeatures(sfreq=sfreq, channel_names=CHANNEL_NAMES)
-    print("\nExtracting features...")
-    features = feature_extractor.extract_features(X)
+    print("\nExtracting training features...")
+    train_features = feature_extractor.extract_features(X_train)
+    
+    print("\nExtracting test features...")
+    test_features = feature_extractor.extract_features(X_test)
     
     # Check for invalid features
-    features = np.nan_to_num(features, nan=0.0, posinf=0.0, neginf=0.0)
+    train_features = np.nan_to_num(train_features, nan=0.0, posinf=0.0, neginf=0.0)
+    test_features = np.nan_to_num(test_features, nan=0.0, posinf=0.0, neginf=0.0)
     
-    print(f"Feature matrix shape: {features.shape}")
-    print(f"Feature statistics: mean={np.mean(features):.3f}, std={np.std(features):.3f}")
-    
-    # Split data
-    X_train, X_test, y_train, y_test = train_test_split(
-        features, y, test_size=0.3, random_state=42, stratify=y
-    )
+    print(f"Training feature matrix shape: {train_features.shape}")
+    print(f"Test feature matrix shape: {test_features.shape}")
+    print(f"Feature statistics: mean={np.mean(train_features):.3f}, std={np.std(train_features):.3f}")
     
     # Scale features
     scaler = StandardScaler()
-    X_train_scaled = scaler.fit_transform(X_train)
-    X_test_scaled = scaler.transform(X_test)
+    X_train_scaled = scaler.fit_transform(train_features)
+    X_test_scaled = scaler.transform(test_features)
     
     # Test different feature selection strategies
     feature_configs = [
@@ -436,7 +468,7 @@ def evaluate_simple_features_classifier(X, y, sfreq=500):
         
         for clf_name, clf in classifiers.items():
             try:
-                # Cross-validation
+                # Cross-validation on training data
                 cv_scores = cross_val_score(clf, X_train_selected, y_train, cv=5)
                 
                 # Train and test
@@ -486,7 +518,7 @@ def evaluate_simple_features_classifier(X, y, sfreq=500):
         # Save and show confusion matrix
         cm = confusion_matrix(best_config['y_test'], best_config['y_pred'])
         plt.figure(figsize=(6, 5))
-        sns.heatmap(cm, annot=True, fmt='d', cmap='Blues', 
+        sns.heatmap(cm, annot=True, fmt='d', cmap='viridis', 
                     xticklabels=CLASS_NAMES, yticklabels=CLASS_NAMES)
         plt.title(f'Simple Features Confusion Matrix - Subject {SUBJECT_ID}\n'
                  f'{best_config["clf_name"]} - Accuracy: {best_config["test_acc"]:.3f}')
@@ -500,10 +532,10 @@ def evaluate_simple_features_classifier(X, y, sfreq=500):
         print(f"Confusion matrix saved to: {confusion_path}")
         plt.show()
         
-        return best_config, features
+        return best_config, train_features
     else:
         print("No successful configurations found!")
-        return None, features
+        return None, train_features
 
 def plot_feature_importance(features, y, feature_extractor, top_n=20):
     """
@@ -677,38 +709,38 @@ def main():
     print(f"Results will be saved to: {RESULTS_DIR}/")
     
     # Load data
-    X, y = load_subject_data(SUBJECT_ID)
+    X_train, y_train, X_test, y_test = load_subject_data(SUBJECT_ID)
     
-    if X is None:
+    if X_train is None:
         print("Failed to load data. Check file paths and subject ID.")
         return
     
     # Validate channel count
-    n_channels = X.shape[1]
+    n_channels = X_train.shape[1]
     if n_channels != len(CHANNEL_NAMES):
         print(f"Warning: Data has {n_channels} channels but {len(CHANNEL_NAMES)} channel names provided")
         print("Using available channel names and generic names for remaining channels")
     
     # Calculate chance level
-    chance_level = max(np.mean(y), 1 - np.mean(y))
+    chance_level = max(np.mean(y_train), 1 - np.mean(y_train))
     print(f"Chance level: {chance_level:.3f}")
     
     # Determine sampling frequency
-    trial_length_seconds = 3
-    sfreq = int(X.shape[2] / trial_length_seconds)
+    trial_length_seconds = 4
+    sfreq = int(X_train.shape[2] / trial_length_seconds)
     print(f"Estimated sampling frequency: {sfreq} Hz")
     
     # Evaluate classifier
-    best_config, features = evaluate_simple_features_classifier(X, y, sfreq=sfreq)
+    best_config, features = evaluate_simple_features_classifier(X_train, y_train, X_test, y_test, sfreq=sfreq)
     
     if best_config:
         # Plot and save feature importance
         print("\nAnalyzing and saving feature importance...")
-        top_features, top_scores = plot_feature_importance(features, y, best_config['feature_extractor'])
+        top_features, top_scores = plot_feature_importance(features, y_train, best_config['feature_extractor'])
         
         # Analyze and save channel contributions
         print("\nAnalyzing and saving channel contributions...")
-        sorted_channels = analyze_channel_contributions(features, y, best_config['feature_extractor'])
+        sorted_channels = analyze_channel_contributions(features, y_train, best_config['feature_extractor'])
         
         # Save final summary
         print("\nSaving final summary...")
