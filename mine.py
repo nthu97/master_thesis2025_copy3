@@ -14,11 +14,11 @@ mne.cuda.init_cuda(verbose=False)  # idk why, but its the only way that works
 mne.set_config('MNE_PLOT_SHOW', 'false')
 
 # Define a list of subjects to process
-subjects = [   "P007", "P002", "P005", "P006","P008", "P009","P010" ]
+subjects = ["P002", "P005", "P006","P008", "P009","P010" ]
 session_id = "S001"
 task_id = "inner"
 run_id = "001"
-redo_preprocessing = False
+redo_preprocessing = True
 
 # Global variables to store data for each subject
 all_subject_tfrs = []
@@ -44,8 +44,8 @@ for subject_id in subjects:
     print(f"Processing subject: {subject_id}")
     print(f"{'='*50}")
     
-    preprocessing_path = Path("preprocessed_4s") / f"{subject_id}-{session_id}-{task_id}-{run_id}-epochs.fif"
-    classes_dir = Path("preprocessed_4s") / "classes"
+    preprocessing_path = Path("preprocessed_4sv2") / f"{subject_id}-{session_id}-{task_id}-{run_id}-epochs.fif"
+    classes_dir = Path("preprocessed_4sv2") / "classes"
     figures_dir = Path("figures") / subject_id
     figures_dir.mkdir(parents=True, exist_ok=True)
     classes_dir.mkdir(parents=True, exist_ok=True)
@@ -56,8 +56,7 @@ for subject_id in subjects:
         raw_eeg = create_raw_eeg(eeg_stream)
         events = create_events(eeg_stream, event_stream)
         events_new = find_clean_windows_and_add_markers(events, window_duration_ms=3000, min_gap_ms=3000)
-        np.savetxt(f"events_{subject_id}_n.csv", events_new, delimiter=",", fmt='%d')
-        # events_filtered = filter_events(events)
+        events_filtered = filter_events(events)
         # Preprocessing now returns both the raw and epoched data
         raw_eeg, epochs = preprocess_data(raw_eeg, events_new)
         
@@ -117,14 +116,14 @@ for subject_id in subjects:
     time_points = np.arange(-5.0, 2.0, 0.1)
 
     # psd in time
-    plot_time_resolved_psd_topomaps(
-        class_epochs=class_epochs,
-        window_size=0.1,  # 100 ms window
-        step_size=0.1,    # 100 ms step
-        output_dir=str(figures_dir / "time_resolved_psd"),
-        filename_prefix=f"psd_time_resolved_{subject_id}_{task_id}_",
-        show=False,
-    )
+    # plot_time_resolved_psd_topomaps(
+    #     class_epochs=class_epochs,
+    #     window_size=0.1,  # 100 ms window
+    #     step_size=0.1,    # 100 ms step
+    #     output_dir=str(figures_dir / "time_resolved_psd"),
+    #     filename_prefix=f"psd_time_resolved_{subject_id}_{task_id}_",
+    #     show=False,
+    # )
     # permutation cluster test for band power differences
     # permutation_cluster_test_psd(
     #     class_epochs=class_epochs,

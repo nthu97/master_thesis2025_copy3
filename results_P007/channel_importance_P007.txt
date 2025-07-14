@@ -1,65 +1,65 @@
 Channel Importance Rankings - Subject P007
 ==================================================
- 1. TP10       Mean F-score: 3.181117
- 2. C5         Mean F-score: 2.944479
- 3. Fpz        Mean F-score: 2.887213
- 4. P8         Mean F-score: 2.737121
- 5. F5         Mean F-score: 2.572841
- 6. FC5        Mean F-score: 2.570942
- 7. PO3        Mean F-score: 2.563649
- 8. FT8        Mean F-score: 2.485452
- 9. C4         Mean F-score: 2.472876
-10. AF7        Mean F-score: 2.437566
-11. Fp1        Mean F-score: 2.432376
-12. FC6        Mean F-score: 2.395528
-13. FC4        Mean F-score: 2.388890
-14. CP2        Mean F-score: 2.367447
-15. O2         Mean F-score: 2.343745
-16. P3         Mean F-score: 2.340926
-17. T7         Mean F-score: 2.273690
-18. POz        Mean F-score: 2.273054
-19. F3         Mean F-score: 2.228362
-20. P7         Mean F-score: 2.217237
-21. PO8        Mean F-score: 2.168334
-22. FT7        Mean F-score: 2.158123
-23. P1         Mean F-score: 2.156147
-24. Fp2        Mean F-score: 2.146087
-25. F8         Mean F-score: 2.140136
-26. FC3        Mean F-score: 2.078513
-27. Pz         Mean F-score: 2.062817
-28. CPz        Mean F-score: 2.043058
-29. TP8        Mean F-score: 2.034285
-30. Oz         Mean F-score: 2.025846
-31. P4         Mean F-score: 2.022035
-32. AF4        Mean F-score: 2.019225
-33. CP5        Mean F-score: 1.992238
-34. C6         Mean F-score: 1.974085
-35. Fz         Mean F-score: 1.959105
-36. PO7        Mean F-score: 1.944841
-37. P2         Mean F-score: 1.938793
-38. Cz         Mean F-score: 1.902501
-39. CP4        Mean F-score: 1.882660
-40. PO4        Mean F-score: 1.854097
-41. AF3        Mean F-score: 1.842531
-42. C2         Mean F-score: 1.816397
-43. F6         Mean F-score: 1.766438
-44. CP6        Mean F-score: 1.761660
-45. CP3        Mean F-score: 1.760613
-46. FT10       Mean F-score: 1.757815
-47. P6         Mean F-score: 1.745338
-48. O1         Mean F-score: 1.742878
-49. AF8        Mean F-score: 1.742654
-50. P5         Mean F-score: 1.710270
-51. TP7        Mean F-score: 1.660364
-52. F1         Mean F-score: 1.650305
-53. F4         Mean F-score: 1.642495
-54. FC2        Mean F-score: 1.636826
-55. CP1        Mean F-score: 1.628519
-56. FC1        Mean F-score: 1.624163
-57. C3         Mean F-score: 1.605058
-58. F7         Mean F-score: 1.519940
-59. F2         Mean F-score: 1.446547
-60. T8         Mean F-score: 1.436502
-61. C1         Mean F-score: 1.340032
-62. TP9        Mean F-score: 1.286491
-63. MGFP       Mean F-score: 0.774328
+ 1. O1         Mean F-score: nan
+ 2. Oz         Mean F-score: nan
+ 3. O2         Mean F-score: nan
+ 4. PO7        Mean F-score: nan
+ 5. PO3        Mean F-score: nan
+ 6. POz        Mean F-score: nan
+ 7. PO4        Mean F-score: nan
+ 8. PO8        Mean F-score: nan
+ 9. P7         Mean F-score: nan
+10. P5         Mean F-score: nan
+11. P3         Mean F-score: nan
+12. P1         Mean F-score: nan
+13. Pz         Mean F-score: nan
+14. P2         Mean F-score: nan
+15. P4         Mean F-score: nan
+16. P6         Mean F-score: nan
+17. P8         Mean F-score: nan
+18. TP9        Mean F-score: nan
+19. TP7        Mean F-score: nan
+20. CP5        Mean F-score: nan
+21. CP3        Mean F-score: nan
+22. CP1        Mean F-score: nan
+23. CPz        Mean F-score: nan
+24. CP2        Mean F-score: nan
+25. CP4        Mean F-score: nan
+26. CP6        Mean F-score: nan
+27. TP8        Mean F-score: nan
+28. TP10       Mean F-score: nan
+29. T7         Mean F-score: nan
+30. C5         Mean F-score: nan
+31. C3         Mean F-score: nan
+32. C1         Mean F-score: nan
+33. Cz         Mean F-score: nan
+34. C2         Mean F-score: nan
+35. C4         Mean F-score: nan
+36. C6         Mean F-score: nan
+37. T8         Mean F-score: nan
+38. FT7        Mean F-score: nan
+39. FC5        Mean F-score: nan
+40. FC3        Mean F-score: nan
+41. FC1        Mean F-score: nan
+42. FC2        Mean F-score: nan
+43. FC4        Mean F-score: nan
+44. FC6        Mean F-score: nan
+45. FT8        Mean F-score: nan
+46. FT10       Mean F-score: nan
+47. F7         Mean F-score: nan
+48. F5         Mean F-score: nan
+49. F3         Mean F-score: nan
+50. F1         Mean F-score: nan
+51. Fz         Mean F-score: nan
+52. F2         Mean F-score: nan
+53. F4         Mean F-score: nan
+54. F6         Mean F-score: nan
+55. F8         Mean F-score: nan
+56. AF7        Mean F-score: nan
+57. AF3        Mean F-score: nan
+58. AF4        Mean F-score: nan
+59. AF8        Mean F-score: nan
+60. Fp1        Mean F-score: nan
+61. Fpz        Mean F-score: nan
+62. Fp2        Mean F-score: nan
+63. MGFP       Mean F-score: nan

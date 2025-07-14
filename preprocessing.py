@@ -151,7 +151,7 @@ def interpolate_bad_channels_per_epoch(epochs, epoch_bad_channels):
 
 
 
-def find_clean_windows_and_add_markers(events, window_duration_ms=3000, min_gap_ms=3000):
+def find_clean_windows_and_add_markers(events, window_duration_ms=4000, min_gap_ms=4000):
     """
     Find clean windows and add markers (code 800) at the end of each window.
     Returns the combined array with original events and new markers, sorted by timestamp.
@@ -247,7 +247,7 @@ def filter_events(events_array):
     Returns:
         numpy.ndarray: Filtered events array with modified event types
     """
-    return events_array
+    # return events_array
     return events_array[events_array[:, 2] == 99]
 
     # Make a copy to avoid modifying the original array
@@ -295,7 +295,7 @@ def preprocess_data(raw_eeg, events_filtered):
         tuple: (preprocessed raw data, epoched data with interpolated bad channels)
     """
     # Basic preprocessing
-    raw_eeg.resample(sfreq=250, npad="auto", n_jobs=8)  # Resample to 250 Hz
+    # raw_eeg.resample(sfreq=250, npad="auto", n_jobs=8)  # Resample to 250 Hz
     raw_eeg.filter(l_freq=0.1, h_freq=100, n_jobs=8)
     raw_eeg.notch_filter(freqs=[50], n_jobs=8)  # power line noise
     

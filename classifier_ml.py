@@ -13,7 +13,7 @@ import seaborn as sns
 import os
 
 # Configuration
-SUBJECT_ID = 'P005'  # Change this to analyze different subjects
+SUBJECT_ID = 'P007'  # Change this to analyze different subjects
 
 # Create results directory
 RESULTS_DIR = f'results_{SUBJECT_ID}'
@@ -44,7 +44,8 @@ FREQUENCY_BANDS = {
     'theta': {'range': (4, 8), 'name': 'Theta'},
     'alpha': {'range': (8, 13), 'name': 'Alpha'},
     'beta': {'range': (13, 30), 'name': 'Beta'},
-    'gamma': {'range': (30, 50), 'name': 'Gamma'}
+    'gamma': {'range': (30, 50), 'name': 'Gamma'},
+    'high_gamma': {'range': (50, 100), 'name': 'HighGamma'}
 }
 
 # Statistical feature names
@@ -328,8 +329,8 @@ def load_subject_data(subject_id):
     """
     Load data for a single subject
     """
-    rest_file = f'preprocessed_3s_lowpass/classes/{subject_id}-S001-inner-001-rest.npy'
-    inner_file = f'preprocessed_3s_lowpass/classes/{subject_id}-S001-inner-001-inner.npy'
+    rest_file = f'preprocessed_4sv2/classes/{subject_id}-S001-inner-001-random.npy'
+    inner_file = f'preprocessed_4sv2/classes/{subject_id}-S001-inner-001-inner.npy'
     
     try:
         # Load data
@@ -400,6 +401,9 @@ def evaluate_simple_features_classifier(X, y, sfreq=500):
     feature_configs = [
         ('Best 10 Features', 10),
         ('Best 20 Features', 20),
+        ('Best 50 Features', 50),
+        ('Best 100 Features', 100),
+
     ]
     
     classifiers = {

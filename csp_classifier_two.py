@@ -28,6 +28,10 @@ class FilterBank:
             (30, 40),  # Mid Gamma
             (40, 50),  # High Gamma
             (50, 70),  # Very High Gamma (most discriminative for inner speech)
+            (70, 100), # Ultra High Gamma (if needed)
+            (100, 150), # Ultra Ultra High Gamma (if needed)
+            (150, 200), # Extreme High Gamma (if needed)
+            (200, 250)  # Extreme Extreme High Gamma (if needed)
         ]
         
     def apply_filters(self, X):
@@ -336,8 +340,8 @@ def load_subject_data(subject_id):
     """
     Load data for a single subject
     """
-    rest_file = f'preprocessed_4s/classes/{subject_id}-S001-inner-001-rest.npy'
-    inner_file = f'preprocessed_4s/classes/{subject_id}-S001-inner-001-inner.npy'
+    rest_file = f'preprocessed_4sv2/classes/{subject_id}-S001-inner-001-rest.npy'
+    inner_file = f'preprocessed_4sv2/classes/{subject_id}-S001-inner-001-inner.npy'
     
     try:
         # Load data
@@ -542,7 +546,7 @@ def main():
     
     # Determine sampling frequency from data shape
     # Assuming 3-second trials
-    trial_length_seconds = 3.0
+    trial_length_seconds = 4.0
     sfreq = int(X.shape[2] / trial_length_seconds)
     print(f"Estimated sampling frequency: {sfreq} Hz")
     

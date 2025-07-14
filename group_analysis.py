@@ -372,6 +372,7 @@ def create_cross_subject_report(all_subjects_data):
                       dpi=300, bbox_inches='tight')
     
     print(f"\nAll group analysis figures saved to {GROUP_FIGURES_DIR}")
+
 def generate_tf_topomaps(all_subjects_data):
     """Generate time-frequency topographic maps showing evolution of frequency bands over time."""
     print("\n" + "="*60)
