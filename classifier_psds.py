@@ -246,6 +246,7 @@ class EEGClassificationPipeline:
         plt.title(f'Top {top_k} Most Discriminatory Features (Subject {self.subject_id})')
         plt.gca().invert_yaxis()
         plt.tight_layout()
+        plt.savefig(f'feature_importance_{self.subject_id}.png')
         plt.show()
     
     def analyze_band_importance(self, feature_importance):
@@ -373,6 +374,7 @@ class EEGClassificationPipeline:
         plt.title(f'Top 15 Features for {best_model_name} (Subject {self.subject_id})')
         plt.gca().invert_yaxis()
         plt.tight_layout()
+        plt.savefig(f'feature_importance_{self.subject_id}_{best_model_name}.png')
         plt.show()
         
         return feature_importance_df
@@ -434,7 +436,9 @@ class EEGClassificationPipeline:
 if __name__ == "__main__":
     # Replace 'subject_01' with your actual subject ID
     subject_id = 'P007'
-    
+    import sys
+    f = open(f'logs/classifier_{subject_id}.log', 'w')
+    sys.stdout = f
     # Initialize pipeline
     pipeline = EEGClassificationPipeline(subject_id, fs=500)
     
