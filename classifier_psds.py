@@ -70,12 +70,12 @@ class EEGClassificationPipeline:
     def load_data(self):
         """Load training and test data"""
         # Load training data
-        rest_train = np.load(f'training_data/inner_vs_random/{self.subject_id}-rest-train.npy')
-        inner_train = np.load(f'training_data/inner_vs_random/{self.subject_id}-inner-train.npy')
+        rest_train = np.load(f'training_data/inner_vs_rest/{self.subject_id}-rest-train.npy')
+        inner_train = np.load(f'training_data/inner_vs_rest/{self.subject_id}-inner-train.npy')
         
         # Load test data
-        rest_test = np.load(f'training_data/inner_vs_random/{self.subject_id}-rest-test.npy')
-        inner_test = np.load(f'training_data/inner_vs_random/{self.subject_id}-inner-test.npy')
+        rest_test = np.load(f'training_data/inner_vs_rest/{self.subject_id}-rest-test.npy')
+        inner_test = np.load(f'training_data/inner_vs_rest/{self.subject_id}-inner-test.npy')
         
         # Combine training data
         X_train = np.concatenate([rest_train, inner_train], axis=0)
@@ -269,6 +269,113 @@ class EEGClassificationPipeline:
             print(f"{row['band']:<25} Avg Score: {row['avg_score']:.4f}")
         
         return band_importance
+        
+    def analyze_best_model_features(self, trained_models, test_scores, X_train_scaled, feature_names, top_k=20):
+        """
+        Analyze feature importance for the best performing model
+        
+        Parameters:
+        - trained_models: Dictionary of trained models
+        - test_scores: Dictionary of test accuracies
+        - X_train_scaled: Scaled training features
+        - feature_names: List of feature names
+        - top_k: Number of top features to display
+        """
+        # Find best model based on test performance
+        best_model_name = max(test_scores.items(), key=lambda x: x[1])[0]
+        best_model = trained_models[best_model_name]
+        
+        print(f"\nFeature importance analysis for best model: {best_model_name}")
+        print(f"Test accuracy: {test_scores[best_model_name]:.4f}")
+        print("=" * 70)
+        
+        # Get feature importance based on model type
+        if best_model_name == 'Random Forest':
+            # Random Forest has built-in feature importance
+            importances = best_model.feature_importances_
+            
+        elif best_model_name == 'Logistic Regression':
+            # For logistic regression, use absolute values of coefficients
+            importances = np.abs(best_model.coef_[0])
+            
+        elif best_model_name == 'SVM (RBF)':
+            # For SVM, use permutation importance as approximation
+            from sklearn.inspection import permutation_importance
+            perm_importance = permutation_importance(best_model, X_train_scaled, 
+                                                    self.y_train_stored, n_repeats=10, 
+                                                    random_state=42)
+            importances = perm_importance.importances_mean
+            
+        elif best_model_name == 'K-Nearest Neighbors':
+            # For KNN, use permutation importance
+            from sklearn.inspection import permutation_importance
+            perm_importance = permutation_importance(best_model, X_train_scaled, 
+                                                    self.y_train_stored, n_repeats=10, 
+                                                    random_state=42)
+            importances = perm_importance.importances_mean
+        
+        # Create dataframe with features and their importance
+        feature_importance_df = pd.DataFrame({
+            'feature': feature_names,
+            'importance': importances
+        }).sort_values('importance', ascending=False)
+        
+        # Display top features
+        print(f"\nTop {top_k} most important features for {best_model_name}:")
+        print("-" * 70)
+        
+        for i, (_, row) in enumerate(feature_importance_df.head(top_k).iterrows()):
+            print(f"{i+1:2d}. {row['feature']:<50} Importance: {row['importance']:.6f}")
+        
+        # Analyze by frequency band
+        print(f"\nFrequency band importance for {best_model_name}:")
+        print("-" * 50)
+        
+        band_importances = {}
+        for band_name in self.band_names:
+            band_features = feature_importance_df[feature_importance_df['feature'].str.contains(band_name)]
+            if len(band_features) > 0:
+                band_importances[band_name] = {
+                    'mean': band_features['importance'].mean(),
+                    'sum': band_features['importance'].sum(),
+                    'count': len(band_features)
+                }
+        
+        # Sort by mean importance
+        sorted_bands = sorted(band_importances.items(), key=lambda x: x[1]['mean'], reverse=True)
+        
+        for band, stats in sorted_bands:
+            print(f"{band:<25} Mean: {stats['mean']:.6f}, Sum: {stats['sum']:.6f}, Count: {stats['count']}")
+        
+        # Analyze by channel
+        print(f"\nChannel importance for {best_model_name} (top 10):")
+        print("-" * 50)
+        
+        channel_importances = {}
+        for ch_name in self.channel_names:
+            ch_features = feature_importance_df[feature_importance_df['feature'].str.startswith(ch_name + '_')]
+            if len(ch_features) > 0:
+                channel_importances[ch_name] = ch_features['importance'].mean()
+        
+        # Sort channels by importance
+        sorted_channels = sorted(channel_importances.items(), key=lambda x: x[1], reverse=True)[:10]
+        
+        for ch_name, importance in sorted_channels:
+            print(f"{ch_name:<10} Mean importance: {importance:.6f}")
+        
+        # Plot feature importance
+        plt.figure(figsize=(12, 8))
+        top_features_plot = feature_importance_df.head(15)
+        
+        plt.barh(range(len(top_features_plot)), top_features_plot['importance'].values)
+        plt.yticks(range(len(top_features_plot)), top_features_plot['feature'].values)
+        plt.xlabel('Feature Importance')
+        plt.title(f'Top 15 Features for {best_model_name} (Subject {self.subject_id})')
+        plt.gca().invert_yaxis()
+        plt.tight_layout()
+        plt.show()
+        
+        return feature_importance_df
     
     def run_pipeline(self):
         """Run the complete classification pipeline"""
@@ -277,6 +384,9 @@ class EEGClassificationPipeline:
         
         # Load data
         X_train, y_train, X_test, y_test = self.load_data()
+        
+        # Store y_train for later use in feature importance analysis
+        self.y_train_stored = y_train
         
         # Extract features
         print("\nExtracting power features...")
@@ -307,14 +417,19 @@ class EEGClassificationPipeline:
         # Plot results
         self.plot_feature_importance(feature_importance)
         
+        # Analyze features for best model
+        best_model_features = self.analyze_best_model_features(
+            trained_models, test_scores, X_train_scaled, feature_names, top_k=20
+        )
+        
         return {
             'cv_scores': cv_scores,
             'test_scores': test_scores,
             'feature_importance': feature_importance,
             'band_importance': band_importance,
-            'trained_models': trained_models
+            'trained_models': trained_models,
+            'best_model_features': best_model_features
         }
-
 # Example usage
 if __name__ == "__main__":
     # Replace 'subject_01' with your actual subject ID
