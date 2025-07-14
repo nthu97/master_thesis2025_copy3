@@ -13,7 +13,7 @@ import seaborn as sns
 import os
 
 # Configuration
-SUBJECT_ID = 'P010'  # Change this to analyze different subjects
+SUBJECT_ID = 'P005'  # Change this to analyze different subjects
 
 # Create results directory
 RESULTS_DIR = f'results_{SUBJECT_ID}'
@@ -398,9 +398,7 @@ def evaluate_simple_features_classifier(X, y, sfreq=500):
     
     # Test different feature selection strategies
     feature_configs = [
-        ('All Features', None),
-        ('Best 50 Features', 50),
-        ('Best 100 Features', 100),
+        ('Best 10 Features', 10),
         ('Best 20 Features', 20),
     ]
     

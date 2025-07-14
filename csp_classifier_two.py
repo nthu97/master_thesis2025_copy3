@@ -76,7 +76,7 @@ class FilterBank:
 
 class CSPFilter:
     """
-    Common Spatial Patterns filter
+    Common Spatial Patterns filter  
     """
     def __init__(self, n_components=4):
         self.n_components = n_components
@@ -336,8 +336,8 @@ def load_subject_data(subject_id):
     """
     Load data for a single subject
     """
-    rest_file = f'preprocessed_3s/classes/{subject_id}-S001-inner-001-rest.npy'
-    inner_file = f'preprocessed_3s/classes/{subject_id}-S001-inner-001-inner.npy'
+    rest_file = f'preprocessed_4s/classes/{subject_id}-S001-inner-001-rest.npy'
+    inner_file = f'preprocessed_4s/classes/{subject_id}-S001-inner-001-inner.npy'
     
     try:
         # Load data
