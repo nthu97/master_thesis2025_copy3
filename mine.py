@@ -1,5 +1,5 @@
 import mne
-from load_data import read_streams, create_raw_eeg, create_events, parse_speech_log
+from load_data import read_streams, create_raw_eeg, create_events, parse_speech_log, CHANNEL_NAMES
 from preprocessing import preprocess_data, filter_events, find_clean_windows_and_add_markers
 from pathlib import Path
 import numpy as np
@@ -14,11 +14,11 @@ mne.cuda.init_cuda(verbose=False)  # idk why, but its the only way that works
 mne.set_config('MNE_PLOT_SHOW', 'false')
 
 # Define a list of subjects to process
-subjects = ["P002", "P005", "P006","P008", "P009","P010" ]
+subjects = ["P007", "P005", "P006","P008", "P009","P010", "P002" ]
 session_id = "S001"
 task_id = "inner"
 run_id = "001"
-redo_preprocessing = True
+redo_preprocessing = False
 
 # Global variables to store data for each subject
 all_subject_tfrs = []
@@ -44,8 +44,8 @@ for subject_id in subjects:
     print(f"Processing subject: {subject_id}")
     print(f"{'='*50}")
     
-    preprocessing_path = Path("preprocessed_4sv2") / f"{subject_id}-{session_id}-{task_id}-{run_id}-epochs.fif"
-    classes_dir = Path("preprocessed_4sv2") / "classes"
+    preprocessing_path = Path("preprocessed_5s_visuals") / f"{subject_id}-{session_id}-{task_id}-{run_id}-epochs.fif"
+    classes_dir = Path("preprocessed_5s_visuals") / "classes"
     figures_dir = Path("figures") / subject_id
     figures_dir.mkdir(parents=True, exist_ok=True)
     classes_dir.mkdir(parents=True, exist_ok=True)
@@ -202,80 +202,80 @@ for subject_id in subjects:
 
 
 
-    # # -============================================== erp =========================================-   
+    # -============================================== erp =========================================-   
 
-    # # ====================
-    # # ERP Analysis Section
-    # # ====================
-    # print("\n" + "="*50)
-    # print("Starting ERP analysis...")
-    # print("="*50)
+    # ====================
+    # ERP Analysis Section
+    # ====================
+    print("\n" + "="*50)
+    print("Starting ERP analysis...")
+    print("="*50)
 
-    # # Define channels of interest (modify these based on your montage)
-    # # Motor and Pre-motor Areas (C3, C4, Cz)
-    # # These will show activity differences between overt speech (stronger motor activation) and inner speech (subtler activation patterns)
-    # # Look for μ-rhythm (8-13 Hz) desynchronization during speech preparation
-    # motor_areas = ['C3', 'Cz', 'C4', 'C1', 'C2']
-    # # Language-related Areas (T7, T8, CP5, CP6)
-    # # Left-lateralized activity (T7, CP5) should be prominent during both overt and inner speech
-    # # Temporal electrodes capture language processing differences between silent looking and speech conditions
-    # language_areas = ['T7', 'CP5', 'CP6', 'T8']
-    # # Frontal Executive Areas (F3, F4, Fz, FC1, FC2)
-    # # Critical for detecting inner speech, which involves more executive control
-    # # Alpha and beta band suppression patterns differ between inner speech and passive viewing
-    # executive_areas = ['F3', 'Fz', 'F4', 'FC1', 'FC2']
+    # Define channels of interest (modify these based on your montage)
+    # Motor and Pre-motor Areas (C3, C4, Cz)
+    # These will show activity differences between overt speech (stronger motor activation) and inner speech (subtler activation patterns)
+    # Look for μ-rhythm (8-13 Hz) desynchronization during speech preparation
+    motor_areas = ['C3', 'Cz', 'C4', 'C1', 'C2']
+    # Language-related Areas (T7, T8, CP5, CP6)
+    # Left-lateralized activity (T7, CP5) should be prominent during both overt and inner speech
+    # Temporal electrodes capture language processing differences between silent looking and speech conditions
+    language_areas = ['T7', 'CP5', 'CP6', 'T8']
+    # Frontal Executive Areas (F3, F4, Fz, FC1, FC2)
+    # Critical for detecting inner speech, which involves more executive control
+    # Alpha and beta band suppression patterns differ between inner speech and passive viewing
+    executive_areas = ['F3', 'Fz', 'F4', 'FC1', 'FC2']
 
     # visual_areas = ['O1', 'O2', 'Oz'] 
-
-    # p300_areas = ['Pz', "Cpz", "Cz"]  
+    visual_areas = CHANNEL_NAMES
+    p300_areas = ['Pz', "Cpz", "Cz"]  
     
-    # channel_groups = {
-    #     'motor': motor_areas,
-    #     'language': language_areas,
-    #     'executive': executive_areas,
-    #     'visual': visual_areas,
-    #     'p300': p300_areas
+    channel_groups = {
+        'motor': motor_areas,
+        'language': language_areas,
+        'executive': executive_areas,
+        'visual': visual_areas,
+        'p300': p300_areas
 
-    # }
+    }
 
-    # for group_name, group_channels in channel_groups.items():
-    #     print(f"\nProcessing ERP analysis for channel group: {group_name}")
-    #     if group_name != "motor":
-    #         continue
-    #     # 1. Plot general ERP comparison (average across selected channels)
-    #     print("\n1. Creating general ERP comparison plot...")
-    #     plot_erp_comparison(
-    #         class_epochs, 
-    #         channels=group_channels,
-    #         rest_as_baseline=False,
-    #         title=f"ERP Comparison - Subject {subject_id} - {group_name}",
-    #         output_dir=str(figures_dir),
-    #         filename=f"erp_comparison_{subject_id}_{group_name}_{task_id}.png"
-    #     )
+    for group_name, group_channels in channel_groups.items():
+        print(f"\nProcessing ERP analysis for channel group: {group_name}")
+        if group_name != "visual":
+            continue
+        # 1. Plot general ERP comparison (average across selected channels)
+        print("\n1. Creating general ERP comparison plot...")
+        plot_erp_comparison(
+            class_epochs, 
+            channels=group_channels,
+            rest_as_baseline=False,
+            title=f"ERP Comparison - Subject {subject_id} - {group_name}",
+            output_dir=str(figures_dir),
+            filename=f"erp_comparison_{subject_id}_{group_name}_{task_id}.png"
+        )
 
-    #     # 2. Plot individual channel ERPs
-    #     print("\n2. Creating individual channel ERP plots...")
-    #     plot_channel_erps(
-    #         class_epochs,
-    #         channels=group_channels,
-    #         rest_as_baseline=False,
-    #         title=f"Channel ERPs - Subject {subject_id} - {group_name}",
-    #         output_dir=str(figures_dir),
-    #         filename=f"channel_erps_{subject_id}_{group_name}_{task_id}.png"
-    #     )
-    #     # 4. Plot difference between conditions 
-    #     # (only if we have multiple non-baseline conditions)
-    #     if "inner" in class_epochs and "performed" in class_epochs:
-    #         print("\n4. Creating difference ERP plot (inner vs. performed)...")
-    #         plot_erp_difference(
-    #             class_epochs,
-    #             class1="inner",
-    #             class2="performed",
-    #             channels=group_channels,  # Focus on central electrodes for speech tasks
-    #             title=f"Inner vs. Performed Speech - Subject {subject_id} - {group_name}",
-    #             output_dir=str(figures_dir),
-    #             filename=f"diff_erp_inner_vs_performed_{subject_id}_{group_name}.png"
-    #         )
+        # 2. Plot individual channel ERPs
+        print("\n2. Creating individual channel ERP plots...")
+        plot_channel_erps(
+            class_epochs,
+            channels=group_channels,
+            rest_as_baseline=False,
+            title=f"Channel ERPs - Subject {subject_id} - {group_name}",
+            output_dir=str(figures_dir),
+            filename=f"channel_erps_{subject_id}_{group_name}_{task_id}.png"
+        )
+        # 4. Plot difference between conditions 
+        # (only if we have multiple non-baseline conditions)
+        if "inner" in class_epochs and "performed" in class_epochs:
+            print("\n4. Creating difference ERP plot (inner vs. performed)...")
+            plot_erp_difference(
+                class_epochs,
+                class1="inner",
+                class2="performed",
+                channels=group_channels,  # Focus on central electrodes for speech tasks
+                title=f"Inner vs. Performed Speech - Subject {subject_id} - {group_name}",
+                output_dir=str(figures_dir),
+                filename=f"diff_erp_inner_vs_performed_{subject_id}_{group_name}.png"
+            )
 
 
 
