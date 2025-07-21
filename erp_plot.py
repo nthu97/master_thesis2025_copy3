@@ -1705,7 +1705,7 @@ def plot_time_resolved_psd_topomaps(class_epochs: Dict[str, mne.Epochs],
     
     # Compute PSDs for each class
     psd_data = {}
-    for class_name in ['rest', 'inner', 'performed']:
+    for class_name in ['rest', 'inner', 'performed', 'random']:
         epochs = class_epochs[class_name]
         data = epochs.get_data(picks=picks)  # Only EEG channels
         n_epochs, n_channels, _ = data.shape
@@ -1747,12 +1747,12 @@ def plot_time_resolved_psd_topomaps(class_epochs: Dict[str, mne.Epochs],
         
         freq_mask = (freqs >= fmin) & (freqs <= fmax)
         
-        # Create figure with all time windows
-        fig = plt.figure(figsize=(12, 2 * min(n_windows, 40)))
+        # Create figure with all time windows (now 4 columns for 4 classes)
+        fig = plt.figure(figsize=(16, 2 * min(n_windows, 40)))
         
         for window_idx in range(min(n_windows, 40)):
-            for col_idx, class_name in enumerate(['inner', 'performed', 'rest']):
-                ax = plt.subplot(min(n_windows, 40), 3, window_idx * 3 + col_idx + 1)
+            for col_idx, class_name in enumerate(['inner', 'performed', 'random', 'rest']):
+                ax = plt.subplot(min(n_windows, 40), 4, window_idx * 4 + col_idx + 1)
                 
                 # Get band power for this window
                 psd_window = psd_data[class_name][window_idx]

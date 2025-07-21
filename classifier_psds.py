@@ -70,12 +70,12 @@ class EEGClassificationPipeline:
     def load_data(self):
         """Load training and test data"""
         # Load training data
-        rest_train = np.load(f'training_data/inner_vs_rest/{self.subject_id}-rest-train.npy')
-        inner_train = np.load(f'training_data/inner_vs_rest/{self.subject_id}-inner-train.npy')
+        rest_train = np.load(f'training_data/inner_vs_random/{self.subject_id}-rest-train.npy')
+        inner_train = np.load(f'training_data/inner_vs_random/{self.subject_id}-inner-train.npy')
         
         # Load test data
-        rest_test = np.load(f'training_data/inner_vs_rest/{self.subject_id}-rest-test.npy')
-        inner_test = np.load(f'training_data/inner_vs_rest/{self.subject_id}-inner-test.npy')
+        rest_test = np.load(f'training_data/inner_vs_random/{self.subject_id}-rest-test.npy')
+        inner_test = np.load(f'training_data/inner_vs_random/{self.subject_id}-inner-test.npy')
         
         # Combine training data
         X_train = np.concatenate([rest_train, inner_train], axis=0)
@@ -435,7 +435,7 @@ class EEGClassificationPipeline:
 # Example usage
 if __name__ == "__main__":
     # Replace 'subject_01' with your actual subject ID
-    subject_id = 'P007'
+    subject_id = 'P009'
     import sys
     f = open(f'logs/classifier_{subject_id}.log', 'w')
     sys.stdout = f
