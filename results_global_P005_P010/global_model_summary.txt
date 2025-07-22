@@ -3,39 +3,39 @@ Global EEG Classification Model - Subjects P005 to P010
 
 BEST GLOBAL MODEL CONFIGURATION:
 -----------------------------------
-Method: Simple Features + SVM (RBF)
-Feature Selection: All Features
-Number of Features: 2331
-Cross-Validation Score: 0.7905 ± 0.1435
-Test Accuracy: 0.9511
-Balanced Accuracy: 0.9511
-Chance Level: 0.6333
-Improvement over chance: 90.2%
+Method: Simple Features + Random Forest
+Feature Selection: Best 20 Features
+Number of Features: 20
+Cross-Validation Score: 0.6587 ± 0.0644
+Test Accuracy: 0.7217
+Balanced Accuracy: 0.5785
+Chance Level: 0.7181
+Improvement over chance: 15.7%
 
 CLASSIFICATION REPORT:
 --------------------
               precision    recall  f1-score   support
 
-        Rest       0.97      0.95      0.96       143
-       Inner       0.92      0.95      0.93        82
+        Rest       0.53      0.24      0.33        33
+       Inner       0.75      0.91      0.82        82
 
-    accuracy                           0.95       225
-   macro avg       0.94      0.95      0.95       225
-weighted avg       0.95      0.95      0.95       225
+    accuracy                           0.72       115
+   macro avg       0.64      0.58      0.58       115
+weighted avg       0.69      0.72      0.68       115
 
 CONFUSION MATRIX:
 ----------------
 True\Predicted  Rest     Inner   
-Rest           136      7       
-Inner          4        78      
+Rest           8        25      
+Inner          7        75      
 
 PER-SUBJECT PERFORMANCE:
 ------------------------
 Subject  Accuracy   Balanced   Trials   Rest   Inner 
 ------------------------------------------------------------
-P005     0.886      0.895      35       19     16    
-P006     0.907      0.913      43       27     16    
-P007     1.000      1.000      51       35     16    
-P008     1.000      1.000      38       22     16    
-P009     0.977      0.969      43       27     16    
-P010     0.867      0.500      15       13     2     
+P005     0.636      0.490      22       6      16    
+P006     0.818      0.667      22       6      16    
+P007     0.636      0.490      22       6      16    
+P008     0.727      0.500      22       6      16    
+P009     0.773      0.635      22       6      16    
+P010     0.800      0.833      5        3      2     

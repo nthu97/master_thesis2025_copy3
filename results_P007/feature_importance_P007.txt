@@ -1,22 +1,22 @@
 Top 20 Most Important Features - Subject P007
 ============================================================
- 1. P3_Delta_Power                      F-score: nan
- 2. P5_Theta_Alpha_Ratio                F-score: nan
- 3. Fz_Theta_Alpha_Ratio                F-score: nan
- 4. P5_Alpha_RelPower                   F-score: nan
- 5. F2_Delta_Power                      F-score: nan
- 6. F4_Delta_RelPower                   F-score: nan
- 7. F2_Theta_Power                      F-score: nan
- 8. P5_Theta_RelPower                   F-score: nan
- 9. F2_Delta_RelPower                   F-score: nan
-10. F2_Theta_RelPower                   F-score: nan
-11. F2_Alpha_RelPower                   F-score: nan
-12. P5_Delta_RelPower                   F-score: nan
-13. P5_Alpha_Power                      F-score: nan
-14. F2_Theta_Alpha_Ratio                F-score: nan
-15. P5_Theta_Power                      F-score: nan
-16. F4_Delta_Power                      F-score: nan
-17. F4_Theta_Power                      F-score: nan
-18. F4_Alpha_Power                      F-score: nan
-19. F2_Alpha_Power                      F-score: nan
+ 1. C1_Alpha_Power                      F-score: nan
+ 2. C1_Theta_Power                      F-score: nan
+ 3. MGFP_Delta_RelPower                 F-score: nan
+ 4. MGFP_Theta_RelPower                 F-score: nan
+ 5. MGFP_Alpha_RelPower                 F-score: nan
+ 6. C1_Delta_Power                      F-score: nan
+ 7. MGFP_Theta_Alpha_Ratio              F-score: nan
+ 8. C3_Theta_Alpha_Ratio                F-score: nan
+ 9. C5_Theta_Power                      F-score: nan
+10. C3_Alpha_RelPower                   F-score: nan
+11. C3_Delta_RelPower                   F-score: nan
+12. C3_Alpha_Power                      F-score: nan
+13. C3_Theta_Power                      F-score: nan
+14. C3_Delta_Power                      F-score: nan
+15. C5_Theta_Alpha_Ratio                F-score: nan
+16. C5_Alpha_RelPower                   F-score: nan
+17. C5_Theta_RelPower                   F-score: nan
+18. C5_Delta_RelPower                   F-score: nan
+19. C3_Theta_RelPower                   F-score: nan
 20. CP2_Theta_Power                     F-score: nan

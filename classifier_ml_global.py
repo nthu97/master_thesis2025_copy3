@@ -476,9 +476,9 @@ def evaluate_global_model(X_train, y_train, X_test, y_test, subject_train_ids, s
     feature_configs = [
         ('Best 20 Features', 20),
         ('Best 50 Features', 50),
-        ('Best 100 Features', 100),
-        ('Best 200 Features', 200),
-        ('All Features', None),
+        # ('Best 100 Features', 100),
+        # ('Best 200 Features', 200),
+        # ('All Features', None),
     ]
     
     classifiers = {

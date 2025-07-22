@@ -5,51 +5,51 @@ Subjects: P005 to P010
 SUMMARY STATISTICS:
 -------------------
 Total subjects: 6
-Total test trials: 225
-Mean accuracy: 0.939 ± 0.055
-Mean balanced accuracy: 0.879 ± 0.174
+Total test trials: 115
+Mean accuracy: 0.732 ± 0.073
+Mean balanced accuracy: 0.602 ± 0.125
 
 INDIVIDUAL SUBJECT RESULTS:
 ----------------------------
 Subject P005:
-  Accuracy: 0.8857
-  Balanced Accuracy: 0.8947
-  Total trials: 35
-  Class distribution: 19 Rest, 16 Inner
-  Improvement over chance: 78.9%
+  Accuracy: 0.6364
+  Balanced Accuracy: 0.4896
+  Total trials: 22
+  Class distribution: 6 Rest, 16 Inner
+  Improvement over chance: -2.1%
 
 Subject P006:
-  Accuracy: 0.9070
-  Balanced Accuracy: 0.9132
-  Total trials: 43
-  Class distribution: 27 Rest, 16 Inner
-  Improvement over chance: 82.6%
+  Accuracy: 0.8182
+  Balanced Accuracy: 0.6667
+  Total trials: 22
+  Class distribution: 6 Rest, 16 Inner
+  Improvement over chance: 33.3%
 
 Subject P007:
-  Accuracy: 1.0000
-  Balanced Accuracy: 1.0000
-  Total trials: 51
-  Class distribution: 35 Rest, 16 Inner
-  Improvement over chance: 100.0%
+  Accuracy: 0.6364
+  Balanced Accuracy: 0.4896
+  Total trials: 22
+  Class distribution: 6 Rest, 16 Inner
+  Improvement over chance: -2.1%
 
 Subject P008:
-  Accuracy: 1.0000
-  Balanced Accuracy: 1.0000
-  Total trials: 38
-  Class distribution: 22 Rest, 16 Inner
-  Improvement over chance: 100.0%
+  Accuracy: 0.7273
+  Balanced Accuracy: 0.5000
+  Total trials: 22
+  Class distribution: 6 Rest, 16 Inner
+  Improvement over chance: 0.0%
 
 Subject P009:
-  Accuracy: 0.9767
-  Balanced Accuracy: 0.9688
-  Total trials: 43
-  Class distribution: 27 Rest, 16 Inner
-  Improvement over chance: 93.8%
+  Accuracy: 0.7727
+  Balanced Accuracy: 0.6354
+  Total trials: 22
+  Class distribution: 6 Rest, 16 Inner
+  Improvement over chance: 27.1%
 
 Subject P010:
-  Accuracy: 0.8667
-  Balanced Accuracy: 0.5000
-  Total trials: 15
-  Class distribution: 13 Rest, 2 Inner
-  Improvement over chance: 0.0%
+  Accuracy: 0.8000
+  Balanced Accuracy: 0.8333
+  Total trials: 5
+  Class distribution: 3 Rest, 2 Inner
+  Improvement over chance: 66.7%
 

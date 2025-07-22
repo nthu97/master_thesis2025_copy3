@@ -331,8 +331,8 @@ def load_subject_data(subject_id):
     """
     try:
         # Load training data
-        rest_train_file = f'training_data/inner_vs_random/{subject_id}-rest-train.npy'
-        inner_train_file = f'training_data/inner_vs_random/{subject_id}-inner-train.npy'
+        rest_train_file = f'training_data/inner_vs_rest/{subject_id}-rest-train.npy'
+        inner_train_file = f'training_data/inner_vs_rest/{subject_id}-inner-train.npy'
         
         rest_train_data = np.load(rest_train_file)
         inner_train_data = np.load(inner_train_file)

@@ -2,27 +2,27 @@ EEG Classification Analysis - Subject P007
 ============================================================
 BEST CONFIGURATION RESULTS:
 ------------------------------
-Method: Simple Features + LDA
-Feature Selection: Best 10 Features
-Cross-Validation Score: 0.9099 ± 0.0162
-Test Accuracy: 0.8548
-Balanced Accuracy: 0.7595
-Chance Level: 0.7377
-Improvement over chance: 51.9%
+Method: Simple Features + Random Forest
+Feature Selection: Best 100 Features
+Cross-Validation Score: 0.7601 ± 0.0487
+Test Accuracy: 0.8235
+Balanced Accuracy: 0.8714
+Chance Level: 0.7273
+Improvement over chance: 74.3%
 
 CLASSIFICATION REPORT:
 --------------------
               precision    recall  f1-score   support
 
-        Rest       0.86      0.96      0.91        46
-       Inner       0.82      0.56      0.67        16
+        Rest       1.00      0.74      0.85        35
+       Inner       0.64      1.00      0.78        16
 
-    accuracy                           0.85        62
-   macro avg       0.84      0.76      0.79        62
-weighted avg       0.85      0.85      0.85        62
+    accuracy                           0.82        51
+   macro avg       0.82      0.87      0.82        51
+weighted avg       0.89      0.82      0.83        51
 
 CONFUSION MATRIX:
 ----------------
 True\Predicted  Rest     Inner   
-Rest           44       2       
-Inner          7        9       
+Rest           26       9       
+Inner          0        16      
