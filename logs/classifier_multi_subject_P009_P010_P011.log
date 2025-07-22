@@ -1,0 +1,153 @@
+Running Multi-Subject EEG Classification Pipeline
+Subjects: P009, P010, P011
+======================================================================
+Loading data for 3 subjects: P009, P010, P011
+----------------------------------------------------------------------
+P009: Train(Rest:106, Inner:64), Test(Rest:27, Inner:16), Shape:(63, 4001)
+P010: Train(Rest:51, Inner:6), Test(Rest:13, Inner:2), Shape:(63, 4001)
+Warning: Could not load data for subject P011: [Errno 2] No such file or directory: 'training_data/inner_vs_random/P011-rest-train.npy'
+
+======================================================================
+COMBINED DATASET SUMMARY
+======================================================================
+Total subjects loaded: 2
+Combined training data shape: (227, 63, 4001)
+Combined test data shape: (58, 63, 4001)
+Training labels: Rest=157, Inner=70
+Test labels: Rest=40, Inner=18
+
+======================================================================
+SUBJECT CONTRIBUTION SUMMARY
+======================================================================
+P009:
+  Training contribution: 74.9% (170 trials)
+  Test contribution: 74.1% (43 trials)
+  Data shape: (63, 4001)
+
+P010:
+  Training contribution: 25.1% (57 trials)
+  Test contribution: 25.9% (15 trials)
+  Data shape: (63, 4001)
+
+
+Extracting power features...
+Extracted 6048 features
+
+Normalizing features...
+
+Training classifiers...
+Cross-validation results:
+--------------------------------------------------
+Random Forest:
+  CV Accuracy: 0.8459 (+/- 0.0545)
+  CV Scores: [0.80434783 0.86956522 0.86666667 0.86666667 0.82222222]
+
+SVM (RBF):
+  CV Accuracy: 0.8637 (+/- 0.0682)
+  CV Scores: [0.86956522 0.80434783 0.86666667 0.91111111 0.86666667]
+
+Logistic Regression:
+  CV Accuracy: 0.8370 (+/- 0.0601)
+  CV Scores: [0.84782609 0.82608696 0.8        0.88888889 0.82222222]
+
+K-Nearest Neighbors:
+  CV Accuracy: 0.7665 (+/- 0.0907)
+  CV Scores: [0.7173913  0.82608696 0.77777778 0.8        0.71111111]
+
+Test set evaluation:
+--------------------------------------------------
+Random Forest:
+  Test Accuracy: 0.8276
+  Classification Report:
+              precision    recall  f1-score   support
+
+        Rest       0.84      0.93      0.88        40
+       Inner       0.79      0.61      0.69        18
+
+    accuracy                           0.83        58
+   macro avg       0.81      0.77      0.78        58
+weighted avg       0.82      0.83      0.82        58
+
+
+SVM (RBF):
+  Test Accuracy: 0.8966
+  Classification Report:
+              precision    recall  f1-score   support
+
+        Rest       0.93      0.93      0.93        40
+       Inner       0.83      0.83      0.83        18
+
+    accuracy                           0.90        58
+   macro avg       0.88      0.88      0.88        58
+weighted avg       0.90      0.90      0.90        58
+
+
+Logistic Regression:
+  Test Accuracy: 0.8966
+  Classification Report:
+              precision    recall  f1-score   support
+
+        Rest       0.93      0.93      0.93        40
+       Inner       0.83      0.83      0.83        18
+
+    accuracy                           0.90        58
+   macro avg       0.88      0.88      0.88        58
+weighted avg       0.90      0.90      0.90        58
+
+
+K-Nearest Neighbors:
+  Test Accuracy: 0.7931
+  Classification Report:
+              precision    recall  f1-score   support
+
+        Rest       0.94      0.75      0.83        40
+       Inner       0.62      0.89      0.73        18
+
+    accuracy                           0.79        58
+   macro avg       0.78      0.82      0.78        58
+weighted avg       0.84      0.79      0.80        58
+
+
+
+Analyzing feature importance...
+Top 20 most discriminatory features:
+----------------------------------------------------------------------
+ 1. MGFP_0.0-0.5s_High_Beta                  Score: 114.1534
+ 2. MGFP_0.0-0.5s_Mid_Gamma                  Score: 114.1534
+ 3. MGFP_0.0-0.5s_Very_High_Gamma            Score: 114.1534
+ 4. MGFP_0.0-0.5s_Extreme_High_Gamma         Score: 114.1534
+ 5. MGFP_0.0-0.5s_Alpha                      Score: 114.1534
+ 6. MGFP_0.0-0.5s_Low_Gamma                  Score: 114.1534
+ 7. MGFP_0.0-0.5s_Mid_Beta                   Score: 114.1534
+ 8. MGFP_0.0-0.5s_Ultra_Ultra_High_Gamma     Score: 114.1534
+ 9. MGFP_0.0-0.5s_Extreme_Extreme_High_Gamma Score: 114.1534
+10. MGFP_0.0-0.5s_Ultra_High_Gamma           Score: 114.1534
+11. MGFP_0.0-0.5s_Low_Beta                   Score: 114.1534
+12. MGFP_0.0-0.5s_High_Gamma                 Score: 114.1534
+13. MGFP_1.0-1.5s_Alpha                      Score: 59.1491
+14. MGFP_1.0-1.5s_Low_Gamma                  Score: 58.6641
+15. MGFP_1.0-1.5s_Mid_Beta                   Score: 58.6459
+16. MGFP_1.0-1.5s_High_Gamma                 Score: 58.6354
+17. MGFP_1.0-1.5s_Ultra_High_Gamma           Score: 58.6158
+18. MGFP_1.0-1.5s_Extreme_Extreme_High_Gamma Score: 58.6157
+19. MGFP_1.0-1.5s_Extreme_High_Gamma         Score: 58.6157
+20. MGFP_1.0-1.5s_Ultra_Ultra_High_Gamma     Score: 58.6157
+
+Frequency band importance (average F-score):
+--------------------------------------------------
+Mid_Gamma                 Avg Score: 9.8655
+Ultra_High_Gamma          Avg Score: 9.0234
+Low_Gamma                 Avg Score: 8.0587
+Very_High_Gamma           Avg Score: 8.0138
+High_Gamma                Avg Score: 7.7603
+Alpha                     Avg Score: 7.6951
+Ultra_Ultra_High_Gamma    Avg Score: 7.5283
+Low_Beta                  Avg Score: 5.8581
+Extreme_High_Gamma        Avg Score: 5.2305
+Extreme_Extreme_High_Gamma Avg Score: 4.8068
+High_Beta                 Avg Score: 4.5247
+Mid_Beta                  Avg Score: 3.5780
+
+Feature importance analysis for best model: SVM (RBF)
+Test accuracy: 0.8966
+======================================================================

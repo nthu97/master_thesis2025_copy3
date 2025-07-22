@@ -1,0 +1,21 @@
+Complete Model Evaluation Results - Global Model
+Subjects: P005 to P010
+============================================================
+
+Feature Config       Classifier      CV Score     Test Acc   Balanced  
+--------------------------------------------------------------------------------
+Best 20 Features     LDA             0.823±0.074  0.831      0.867     
+Best 20 Features     SVM (RBF)       0.823±0.074  0.831      0.867     
+Best 20 Features     Random Forest   0.823±0.074  0.831      0.867     
+Best 50 Features     LDA             0.813±0.061  0.867      0.872     
+Best 50 Features     SVM (RBF)       0.864±0.069  0.867      0.869     
+Best 50 Features     Random Forest   0.848±0.065  0.862      0.863     
+Best 100 Features    LDA             0.868±0.029  0.907      0.898     
+Best 100 Features    SVM (RBF)       0.874±0.068  0.893      0.895     
+Best 100 Features    Random Forest   0.882±0.050  0.893      0.898     
+Best 200 Features    LDA             0.880±0.065  0.951      0.946     
+Best 200 Features    SVM (RBF)       0.868±0.073  0.924      0.925     
+Best 200 Features    Random Forest   0.876±0.067  0.907      0.911     
+All Features         LDA             0.757±0.094  0.831      0.826     
+All Features         SVM (RBF)       0.791±0.144  0.951      0.951     
+All Features         Random Forest   0.789±0.141  0.929      0.934     

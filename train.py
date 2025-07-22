@@ -360,28 +360,22 @@ def main():
         0: [  # Class 0 (rest) paths
 
             # nowe
-            r'preprocessed\classes\P002-S001-inner-001-rest.npy',
-            r'preprocessed\classes\P004-S001-inner-001-rest.npy',
-            r'preprocessed\classes\P005-S001-inner-001-rest.npy',
-            r'preprocessed\classes\P006-S001-inner-001-rest.npy',
-            r'preprocessed\classes\P007-S001-inner-001-rest.npy',
-            r'preprocessed\classes\P008-S001-inner-001-rest.npy',
-            r'preprocessed\classes\P009-S001-inner-001-rest.npy',
-            r'preprocessed\classes\P010-S001-inner-001-rest.npy', 
+            # r'preprocessed_4sv3\classes\P002-S001-inner-001-rest.npy',
+            # r'preprocessed_4sv3\classes\P005-S001-inner-001-rest.npy',
+            # r'preprocessed_4sv3\classes\P006-S001-inner-001-rest.npy',
+            r'preprocessed_4sv3\classes\P007-S001-inner-001-rest.npy',
+            # r'preprocessed_4sv3\classes\P008-S001-inner-001-rest.npy',
+            # r'preprocessed_4sv3\classes\P009-S001-inner-001-rest.npy',
+            # r'preprocessed_4sv3\classes\P010-S001-inner-001-rest.npy', 
         ],
         1: [  # Class 1 (inner) paths
-            r'preprocessed\classes\P003-S001-inner-001-rest.npy', # no rest in this one
-            r'preprocessed\classes\P003-S001-inner-001-inner.npy', 
-            r'preprocessed\classes\P003-S002-inner-001-rest.npy', # no rest in this one
-            r'preprocessed\classes\P003-S002-inner-001-inner.npy',
-            r'preprocessed\classes\P004-S001-inner-001-inner.npy', # no rest in this one
-            r'preprocessed\classes\P004-S001-inner-001-rest.npy',
-            r'preprocessed\classes\P005-S001-inner-001-inner.npy',
-            r'preprocessed\classes\P006-S001-inner-001-inner.npy',
-            r'preprocessed\classes\P007-S001-inner-001-inner.npy',
-            r'preprocessed\classes\P008-S001-inner-001-inner.npy',
-            r'preprocessed\classes\P009-S001-inner-001-inner.npy',
-            r'preprocessed\classes\P010-S001-inner-001-inner.npy',
+
+            # r'preprocessed_4sv3\classes\P005-S001-inner-001-inner.npy',
+            # r'preprocessed_4sv3\classes\P006-S001-inner-001-inner.npy',
+            r'preprocessed_4sv3\classes\P007-S001-inner-001-inner.npy',
+            # r'preprocessed_4sv3\classes\P008-S001-inner-001-inner.npy',
+            # r'preprocessed_4sv3\classes\P009-S001-inner-001-inner.npy',
+            # r'preprocessed_4sv3\classes\P010-S001-inner-001-inner.npy',
             
         ]
     }
@@ -397,7 +391,7 @@ def main():
     X_train, X_test, y_train, y_test = train_test_split(X, y, test_size=0.2, random_state=42, stratify=y)
     
     # Create augmenter
-    augmenter = EEGAugmenter(p=0.5)
+    augmenter = EEGAugmenter(p=0.1)
     
     # Create datasets with augmentation
     train_dataset = AugmentedEEGDataset(X_train, y_train, augmenter=augmenter, train=True)
