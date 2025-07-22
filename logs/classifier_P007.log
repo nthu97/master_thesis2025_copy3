@@ -1,0 +1,192 @@
+Running EEG Classification Pipeline for Subject P007
+======================================================================
+Training data shape: (244, 63, 4001)
+Test data shape: (62, 63, 4001)
+Training labels: Rest=180, Inner=64
+Test labels: Rest=46, Inner=16
+
+Extracting power features...
+Extracted 6048 features
+
+Normalizing features...
+
+Training classifiers...
+Cross-validation results:
+--------------------------------------------------
+Random Forest:
+  CV Accuracy: 0.7668 (+/- 0.0930)
+  CV Scores: [0.7755102  0.73469388 0.73469388 0.73469388 0.85416667]
+
+SVM (RBF):
+  CV Accuracy: 0.7459 (+/- 0.0187)
+  CV Scores: [0.75510204 0.75510204 0.73469388 0.73469388 0.75      ]
+
+Logistic Regression:
+  CV Accuracy: 0.8605 (+/- 0.0849)
+  CV Scores: [0.85714286 0.81632653 0.91836735 0.89795918 0.8125    ]
+
+K-Nearest Neighbors:
+  CV Accuracy: 0.6930 (+/- 0.1032)
+  CV Scores: [0.65306122 0.65306122 0.67346939 0.69387755 0.79166667]
+
+Test set evaluation:
+--------------------------------------------------
+Random Forest:
+  Test Accuracy: 0.7903
+  Classification Report:
+              precision    recall  f1-score   support
+
+        Rest       0.78      1.00      0.88        46
+       Inner       1.00      0.19      0.32        16
+
+    accuracy                           0.79        62
+   macro avg       0.89      0.59      0.60        62
+weighted avg       0.84      0.79      0.73        62
+
+
+SVM (RBF):
+  Test Accuracy: 0.7742
+  Classification Report:
+              precision    recall  f1-score   support
+
+        Rest       0.77      1.00      0.87        46
+       Inner       1.00      0.12      0.22        16
+
+    accuracy                           0.77        62
+   macro avg       0.88      0.56      0.55        62
+weighted avg       0.83      0.77      0.70        62
+
+
+Logistic Regression:
+  Test Accuracy: 0.8710
+  Classification Report:
+              precision    recall  f1-score   support
+
+        Rest       0.91      0.91      0.91        46
+       Inner       0.75      0.75      0.75        16
+
+    accuracy                           0.87        62
+   macro avg       0.83      0.83      0.83        62
+weighted avg       0.87      0.87      0.87        62
+
+
+K-Nearest Neighbors:
+  Test Accuracy: 0.7419
+  Classification Report:
+              precision    recall  f1-score   support
+
+        Rest       0.81      0.85      0.83        46
+       Inner       0.50      0.44      0.47        16
+
+    accuracy                           0.74        62
+   macro avg       0.66      0.64      0.65        62
+weighted avg       0.73      0.74      0.74        62
+
+
+
+Analyzing feature importance...
+Top 20 most discriminatory features:
+----------------------------------------------------------------------
+ 1. MGFP_2.0-2.5s_Alpha                      Score: 62.3737
+ 2. MGFP_2.0-2.5s_Low_Beta                   Score: 62.3637
+ 3. MGFP_2.0-2.5s_Low_Gamma                  Score: 62.3173
+ 4. MGFP_2.0-2.5s_Mid_Gamma                  Score: 62.2930
+ 5. MGFP_2.0-2.5s_High_Gamma                 Score: 62.2826
+ 6. MGFP_2.0-2.5s_Ultra_Ultra_High_Gamma     Score: 62.2823
+ 7. MGFP_2.0-2.5s_Extreme_Extreme_High_Gamma Score: 62.2822
+ 8. MGFP_2.0-2.5s_Extreme_High_Gamma         Score: 62.2822
+ 9. MGFP_2.0-2.5s_Very_High_Gamma            Score: 62.2821
+10. MGFP_2.0-2.5s_Ultra_High_Gamma           Score: 62.2821
+11. MGFP_2.0-2.5s_High_Beta                  Score: 62.2802
+12. MGFP_2.0-2.5s_Mid_Beta                   Score: 62.2250
+13. FT10_3.0-3.5s_Mid_Beta                   Score: 19.3621
+14. F7_2.5-3.0s_High_Beta                    Score: 19.2349
+15. TP8_2.0-2.5s_High_Beta                   Score: 18.7423
+16. F3_2.0-2.5s_High_Beta                    Score: 18.7090
+17. F1_2.0-2.5s_High_Beta                    Score: 17.2472
+18. PO7_1.0-1.5s_Very_High_Gamma             Score: 16.9152
+19. F5_2.5-3.0s_High_Beta                    Score: 16.5756
+20. FT10_3.0-3.5s_High_Beta                  Score: 16.5120
+
+Frequency band importance (average F-score):
+--------------------------------------------------
+High_Beta                 Avg Score: 4.2467
+Low_Gamma                 Avg Score: 2.9241
+Mid_Gamma                 Avg Score: 2.8010
+Mid_Beta                  Avg Score: 2.7625
+Low_Beta                  Avg Score: 2.6162
+Extreme_High_Gamma        Avg Score: 2.4308
+High_Gamma                Avg Score: 2.3669
+Ultra_Ultra_High_Gamma    Avg Score: 2.3307
+Ultra_High_Gamma          Avg Score: 2.1216
+Very_High_Gamma           Avg Score: 2.1127
+Extreme_Extreme_High_Gamma Avg Score: 2.0401
+Alpha                     Avg Score: 1.9589
+
+Feature importance analysis for best model: Logistic Regression
+Test accuracy: 0.8710
+======================================================================
+
+Top 20 most important features for Logistic Regression:
+----------------------------------------------------------------------
+ 1. MGFP_2.0-2.5s_Low_Beta                             Importance: 0.134699
+ 2. MGFP_2.0-2.5s_Alpha                                Importance: 0.134638
+ 3. MGFP_2.0-2.5s_Low_Gamma                            Importance: 0.134571
+ 4. MGFP_2.0-2.5s_Mid_Gamma                            Importance: 0.134526
+ 5. MGFP_2.0-2.5s_High_Gamma                           Importance: 0.134518
+ 6. MGFP_2.0-2.5s_Very_High_Gamma                      Importance: 0.134512
+ 7. MGFP_2.0-2.5s_Ultra_Ultra_High_Gamma               Importance: 0.134509
+ 8. MGFP_2.0-2.5s_Extreme_Extreme_High_Gamma           Importance: 0.134509
+ 9. MGFP_2.0-2.5s_Extreme_High_Gamma                   Importance: 0.134509
+10. MGFP_2.0-2.5s_Ultra_High_Gamma                     Importance: 0.134508
+11. MGFP_2.0-2.5s_High_Beta                            Importance: 0.134495
+12. MGFP_2.0-2.5s_Mid_Beta                             Importance: 0.134396
+13. O1_3.5-4.0s_Low_Gamma                              Importance: 0.076877
+14. CP3_2.0-2.5s_Mid_Beta                              Importance: 0.074749
+15. P7_3.5-4.0s_High_Beta                              Importance: 0.073137
+16. CP3_2.5-3.0s_Alpha                                 Importance: 0.069331
+17. C1_2.5-3.0s_High_Gamma                             Importance: 0.068648
+18. O1_3.5-4.0s_Mid_Beta                               Importance: 0.068569
+19. P3_3.5-4.0s_Extreme_High_Gamma                     Importance: 0.068521
+20. TP10_1.5-2.0s_Mid_Gamma                            Importance: 0.068344
+
+Frequency band importance for Logistic Regression:
+--------------------------------------------------
+Mid_Beta                  Mean: 0.018797, Sum: 9.473517, Count: 504
+Alpha                     Mean: 0.017524, Sum: 8.832265, Count: 504
+High_Beta                 Mean: 0.016227, Sum: 8.178265, Count: 504
+Low_Beta                  Mean: 0.015405, Sum: 7.764287, Count: 504
+Low_Gamma                 Mean: 0.013178, Sum: 6.641797, Count: 504
+Mid_Gamma                 Mean: 0.013175, Sum: 6.640420, Count: 504
+Extreme_High_Gamma        Mean: 0.012877, Sum: 12.979775, Count: 1008
+Very_High_Gamma           Mean: 0.012814, Sum: 6.458364, Count: 504
+Extreme_Extreme_High_Gamma Mean: 0.012370, Sum: 6.234528, Count: 504
+High_Gamma                Mean: 0.011858, Sum: 35.857981, Count: 3024
+Ultra_High_Gamma          Mean: 0.010021, Sum: 10.100984, Count: 1008
+Ultra_Ultra_High_Gamma    Mean: 0.009229, Sum: 4.651319, Count: 504
+
+Channel importance for Logistic Regression (top 10):
+--------------------------------------------------
+MGFP       Mean importance: 0.021729
+C1         Mean importance: 0.018116
+FT10       Mean importance: 0.018010
+PO7        Mean importance: 0.017550
+O1         Mean importance: 0.017442
+Cz         Mean importance: 0.016952
+FC2        Mean importance: 0.016907
+Fz         Mean importance: 0.016712
+P5         Mean importance: 0.016505
+O2         Mean importance: 0.015916
+
+======================================================================
+SUMMARY
+======================================================================
+
+Best performing classifier (CV):
+  Logistic Regression: 0.8605
+
+Best performing classifier (Test):
+  Logistic Regression: 0.8710
+
+Most discriminatory frequency band:
+  High_Beta: 4.2467

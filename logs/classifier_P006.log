@@ -1,0 +1,33 @@
+Running EEG Classification Pipeline for Subject P006
+======================================================================
+Training data shape: (232, 63, 4001)
+Test data shape: (59, 63, 4001)
+Training labels: Rest=168, Inner=64
+Test labels: Rest=43, Inner=16
+
+Extracting power features...
+Extracted 6048 features
+
+Normalizing features...
+
+Training classifiers...
+Cross-validation results:
+--------------------------------------------------
+Random Forest:
+  CV Accuracy: 0.8534 (+/- 0.0507)
+  CV Scores: [0.89361702 0.82978723 0.84782609 0.86956522 0.82608696]
+
+SVM (RBF):
+  CV Accuracy: 0.7155 (+/- 0.0142)
+  CV Scores: [0.70212766 0.72340426 0.7173913  0.7173913  0.7173913 ]
+
+Logistic Regression:
+  CV Accuracy: 0.8663 (+/- 0.0428)
+  CV Scores: [0.89361702 0.85106383 0.89130435 0.84782609 0.84782609]
+
+K-Nearest Neighbors:
+  CV Accuracy: 0.7893 (+/- 0.1065)
+  CV Scores: [0.74468085 0.72340426 0.86956522 0.82608696 0.7826087 ]
+
+Test set evaluation:
+--------------------------------------------------

@@ -1,0 +1,128 @@
+Running EEG Classification Pipeline for Subject P009
+======================================================================
+Training data shape: (170, 63, 4001)
+Test data shape: (43, 63, 4001)
+Training labels: Rest=106, Inner=64
+Test labels: Rest=27, Inner=16
+
+Extracting power features...
+Extracted 6048 features
+
+Normalizing features...
+
+Training classifiers...
+Cross-validation results:
+--------------------------------------------------
+Random Forest:
+  CV Accuracy: 0.8765 (+/- 0.0780)
+  CV Scores: [0.85294118 0.88235294 0.94117647 0.82352941 0.88235294]
+
+SVM (RBF):
+  CV Accuracy: 0.8471 (+/- 0.0865)
+  CV Scores: [0.79411765 0.88235294 0.91176471 0.82352941 0.82352941]
+
+Logistic Regression:
+  CV Accuracy: 0.8412 (+/- 0.1026)
+  CV Scores: [0.82352941 0.91176471 0.88235294 0.82352941 0.76470588]
+
+K-Nearest Neighbors:
+  CV Accuracy: 0.7353 (+/- 0.0984)
+  CV Scores: [0.73529412 0.73529412 0.79411765 0.76470588 0.64705882]
+
+Test set evaluation:
+--------------------------------------------------
+Random Forest:
+  Test Accuracy: 0.8605
+  Classification Report:
+              precision    recall  f1-score   support
+
+        Rest       0.92      0.85      0.88        27
+       Inner       0.78      0.88      0.82        16
+
+    accuracy                           0.86        43
+   macro avg       0.85      0.86      0.85        43
+weighted avg       0.87      0.86      0.86        43
+
+
+SVM (RBF):
+  Test Accuracy: 0.9070
+  Classification Report:
+              precision    recall  f1-score   support
+
+        Rest       0.96      0.89      0.92        27
+       Inner       0.83      0.94      0.88        16
+
+    accuracy                           0.91        43
+   macro avg       0.90      0.91      0.90        43
+weighted avg       0.91      0.91      0.91        43
+
+
+Logistic Regression:
+  Test Accuracy: 0.8837
+  Classification Report:
+              precision    recall  f1-score   support
+
+        Rest       0.89      0.93      0.91        27
+       Inner       0.87      0.81      0.84        16
+
+    accuracy                           0.88        43
+   macro avg       0.88      0.87      0.87        43
+weighted avg       0.88      0.88      0.88        43
+
+
+K-Nearest Neighbors:
+  Test Accuracy: 0.7907
+  Classification Report:
+              precision    recall  f1-score   support
+
+        Rest       0.95      0.70      0.81        27
+       Inner       0.65      0.94      0.77        16
+
+    accuracy                           0.79        43
+   macro avg       0.80      0.82      0.79        43
+weighted avg       0.84      0.79      0.79        43
+
+
+
+Analyzing feature importance...
+Top 20 most discriminatory features:
+----------------------------------------------------------------------
+ 1. MGFP_0.0-0.5s_Extreme_Extreme_High_Gamma Score: 140.9074
+ 2. MGFP_0.0-0.5s_Ultra_High_Gamma           Score: 140.9074
+ 3. MGFP_0.0-0.5s_Ultra_Ultra_High_Gamma     Score: 140.9074
+ 4. MGFP_0.0-0.5s_High_Beta                  Score: 140.9074
+ 5. MGFP_0.0-0.5s_Low_Gamma                  Score: 140.9074
+ 6. MGFP_0.0-0.5s_High_Gamma                 Score: 140.9074
+ 7. MGFP_0.0-0.5s_Alpha                      Score: 140.9074
+ 8. MGFP_0.0-0.5s_Mid_Beta                   Score: 140.9074
+ 9. MGFP_0.0-0.5s_Low_Beta                   Score: 140.9074
+10. MGFP_0.0-0.5s_Mid_Gamma                  Score: 140.9074
+11. MGFP_0.0-0.5s_Extreme_High_Gamma         Score: 140.9074
+12. MGFP_0.0-0.5s_Very_High_Gamma            Score: 140.9074
+13. Fp2_2.5-3.0s_Ultra_High_Gamma            Score: 74.6722
+14. AF4_2.5-3.0s_Ultra_High_Gamma            Score: 70.7567
+15. AF4_0.5-1.0s_Extreme_High_Gamma          Score: 68.8848
+16. AF4_0.5-1.0s_Ultra_Ultra_High_Gamma      Score: 67.9033
+17. Fp2_2.0-2.5s_Ultra_High_Gamma            Score: 66.9355
+18. AF4_2.0-2.5s_Ultra_High_Gamma            Score: 65.6369
+19. MGFP_1.0-1.5s_Alpha                      Score: 65.6244
+20. MGFP_1.0-1.5s_Low_Gamma                  Score: 64.9979
+
+Frequency band importance (average F-score):
+--------------------------------------------------
+Mid_Gamma                 Avg Score: 15.1522
+Low_Gamma                 Avg Score: 12.3850
+Ultra_High_Gamma          Avg Score: 11.4764
+High_Gamma                Avg Score: 10.8092
+Very_High_Gamma           Avg Score: 10.7765
+Ultra_Ultra_High_Gamma    Avg Score: 9.7474
+Extreme_High_Gamma        Avg Score: 8.2559
+Extreme_Extreme_High_Gamma Avg Score: 7.6648
+High_Beta                 Avg Score: 6.8818
+Low_Beta                  Avg Score: 5.8995
+Mid_Beta                  Avg Score: 5.0069
+Alpha                     Avg Score: 3.8361
+
+Feature importance analysis for best model: SVM (RBF)
+Test accuracy: 0.9070
+======================================================================

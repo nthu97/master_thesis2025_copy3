@@ -1,0 +1,192 @@
+Running EEG Classification Pipeline for Subject P005
+======================================================================
+Training data shape: (88, 63, 4001)
+Test data shape: (22, 63, 4001)
+Training labels: Rest=24, Inner=64
+Test labels: Rest=6, Inner=16
+
+Extracting power features...
+Extracted 6048 features
+
+Normalizing features...
+
+Training classifiers...
+Cross-validation results:
+--------------------------------------------------
+Random Forest:
+  CV Accuracy: 0.7732 (+/- 0.0648)
+  CV Scores: [0.77777778 0.77777778 0.72222222 0.82352941 0.76470588]
+
+SVM (RBF):
+  CV Accuracy: 0.7275 (+/- 0.0393)
+  CV Scores: [0.72222222 0.72222222 0.72222222 0.70588235 0.76470588]
+
+Logistic Regression:
+  CV Accuracy: 0.7608 (+/- 0.1383)
+  CV Scores: [0.72222222 0.77777778 0.83333333 0.82352941 0.64705882]
+
+K-Nearest Neighbors:
+  CV Accuracy: 0.6222 (+/- 0.2070)
+  CV Scores: [0.72222222 0.66666667 0.72222222 0.47058824 0.52941176]
+
+Test set evaluation:
+--------------------------------------------------
+Random Forest:
+  Test Accuracy: 0.7727
+  Classification Report:
+              precision    recall  f1-score   support
+
+        Rest       0.67      0.33      0.44         6
+       Inner       0.79      0.94      0.86        16
+
+    accuracy                           0.77        22
+   macro avg       0.73      0.64      0.65        22
+weighted avg       0.76      0.77      0.74        22
+
+
+SVM (RBF):
+  Test Accuracy: 0.7273
+  Classification Report:
+              precision    recall  f1-score   support
+
+        Rest       0.00      0.00      0.00         6
+       Inner       0.73      1.00      0.84        16
+
+    accuracy                           0.73        22
+   macro avg       0.36      0.50      0.42        22
+weighted avg       0.53      0.73      0.61        22
+
+
+Logistic Regression:
+  Test Accuracy: 0.6364
+  Classification Report:
+              precision    recall  f1-score   support
+
+        Rest       0.25      0.17      0.20         6
+       Inner       0.72      0.81      0.76        16
+
+    accuracy                           0.64        22
+   macro avg       0.49      0.49      0.48        22
+weighted avg       0.59      0.64      0.61        22
+
+
+K-Nearest Neighbors:
+  Test Accuracy: 0.3636
+  Classification Report:
+              precision    recall  f1-score   support
+
+        Rest       0.17      0.33      0.22         6
+       Inner       0.60      0.38      0.46        16
+
+    accuracy                           0.36        22
+   macro avg       0.38      0.35      0.34        22
+weighted avg       0.48      0.36      0.40        22
+
+
+
+Analyzing feature importance...
+Top 20 most discriminatory features:
+----------------------------------------------------------------------
+ 1. FC2_3.5-4.0s_High_Beta                   Score: 11.8914
+ 2. F3_1.5-2.0s_Very_High_Gamma              Score: 11.7779
+ 3. Fpz_0.5-1.0s_High_Beta                   Score: 10.7831
+ 4. F3_2.0-2.5s_Ultra_Ultra_High_Gamma       Score: 10.6470
+ 5. TP10_0.5-1.0s_Mid_Gamma                  Score: 10.4394
+ 6. AF8_2.0-2.5s_Alpha                       Score: 10.3249
+ 7. CPz_1.5-2.0s_Extreme_High_Gamma          Score: 10.1641
+ 8. F3_1.5-2.0s_High_Gamma                   Score: 10.0284
+ 9. F6_3.5-4.0s_High_Beta                    Score: 9.6795
+10. F3_2.5-3.0s_Mid_Gamma                    Score: 9.3932
+11. PO4_1.5-2.0s_Extreme_High_Gamma          Score: 9.3445
+12. F3_2.0-2.5s_Extreme_High_Gamma           Score: 9.2156
+13. Oz_1.5-2.0s_Extreme_High_Gamma           Score: 8.7559
+14. O1_1.5-2.0s_Extreme_High_Gamma           Score: 8.6295
+15. F3_1.5-2.0s_Mid_Gamma                    Score: 8.5599
+16. F3_3.5-4.0s_Mid_Gamma                    Score: 8.4297
+17. AF4_1.5-2.0s_Mid_Beta                    Score: 8.3315
+18. F3_3.0-3.5s_Very_High_Gamma              Score: 8.3077
+19. F3_2.0-2.5s_High_Gamma                   Score: 8.2384
+20. AF4_1.5-2.0s_Low_Beta                    Score: 8.1819
+
+Frequency band importance (average F-score):
+--------------------------------------------------
+Alpha                     Avg Score: 1.0983
+High_Beta                 Avg Score: 1.0737
+Low_Gamma                 Avg Score: 1.0548
+Mid_Beta                  Avg Score: 1.0074
+Low_Beta                  Avg Score: 1.0047
+Mid_Gamma                 Avg Score: 0.9198
+Very_High_Gamma           Avg Score: 0.8139
+High_Gamma                Avg Score: 0.7198
+Extreme_High_Gamma        Avg Score: 0.6851
+Ultra_Ultra_High_Gamma    Avg Score: 0.6841
+Extreme_Extreme_High_Gamma Avg Score: 0.6360
+Ultra_High_Gamma          Avg Score: 0.6307
+
+Feature importance analysis for best model: Random Forest
+Test accuracy: 0.7727
+======================================================================
+
+Top 20 most important features for Random Forest:
+----------------------------------------------------------------------
+ 1. F3_2.0-2.5s_Very_High_Gamma                        Importance: 0.008737
+ 2. Fp1_0.0-0.5s_Mid_Gamma                             Importance: 0.007734
+ 3. F3_1.5-2.0s_Ultra_High_Gamma                       Importance: 0.007033
+ 4. AF7_2.5-3.0s_Extreme_High_Gamma                    Importance: 0.006960
+ 5. AF4_3.5-4.0s_Mid_Gamma                             Importance: 0.006942
+ 6. Fpz_1.5-2.0s_Mid_Gamma                             Importance: 0.006869
+ 7. F3_2.0-2.5s_Low_Gamma                              Importance: 0.006645
+ 8. TP9_2.5-3.0s_Mid_Beta                              Importance: 0.006538
+ 9. P5_1.0-1.5s_Mid_Gamma                              Importance: 0.006319
+10. F3_2.0-2.5s_Extreme_Extreme_High_Gamma             Importance: 0.005651
+11. AF7_3.0-3.5s_High_Beta                             Importance: 0.005414
+12. C2_2.5-3.0s_Low_Beta                               Importance: 0.005392
+13. AF4_2.5-3.0s_Mid_Gamma                             Importance: 0.005251
+14. AF4_1.5-2.0s_Ultra_Ultra_High_Gamma                Importance: 0.005089
+15. F3_1.5-2.0s_Very_High_Gamma                        Importance: 0.005048
+16. AF8_1.0-1.5s_Ultra_High_Gamma                      Importance: 0.004874
+17. AF8_3.0-3.5s_Mid_Gamma                             Importance: 0.004804
+18. F3_1.5-2.0s_Mid_Gamma                              Importance: 0.004768
+19. F8_1.5-2.0s_Low_Gamma                              Importance: 0.004740
+20. F3_0.5-1.0s_Extreme_High_Gamma                     Importance: 0.004670
+
+Frequency band importance for Random Forest:
+--------------------------------------------------
+Mid_Gamma                 Mean: 0.000237, Sum: 0.119531, Count: 504
+Low_Beta                  Mean: 0.000174, Sum: 0.087677, Count: 504
+High_Beta                 Mean: 0.000171, Sum: 0.086178, Count: 504
+Ultra_High_Gamma          Mean: 0.000170, Sum: 0.170950, Count: 1008
+Very_High_Gamma           Mean: 0.000164, Sum: 0.082787, Count: 504
+Alpha                     Mean: 0.000160, Sum: 0.080843, Count: 504
+High_Gamma                Mean: 0.000160, Sum: 0.482969, Count: 3024
+Mid_Beta                  Mean: 0.000149, Sum: 0.075213, Count: 504
+Ultra_Ultra_High_Gamma    Mean: 0.000145, Sum: 0.072925, Count: 504
+Extreme_High_Gamma        Mean: 0.000144, Sum: 0.145567, Count: 1008
+Low_Gamma                 Mean: 0.000134, Sum: 0.067589, Count: 504
+Extreme_Extreme_High_Gamma Mean: 0.000127, Sum: 0.063778, Count: 504
+
+Channel importance for Random Forest (top 10):
+--------------------------------------------------
+F3         Mean importance: 0.001042
+AF4        Mean importance: 0.000455
+Fpz        Mean importance: 0.000380
+AF7        Mean importance: 0.000312
+TP9        Mean importance: 0.000250
+Pz         Mean importance: 0.000233
+P2         Mean importance: 0.000214
+FC6        Mean importance: 0.000214
+F1         Mean importance: 0.000208
+AF8        Mean importance: 0.000208
+
+======================================================================
+SUMMARY
+======================================================================
+
+Best performing classifier (CV):
+  Random Forest: 0.7732
+
+Best performing classifier (Test):
+  Random Forest: 0.7727
+
+Most discriminatory frequency band:
+  Alpha: 1.0983
