@@ -2,7 +2,7 @@ import pandas as pd
 import numpy as np
 
 # Read the data
-df = pd.read_csv('events_P002_n.csv', header=None, names=['timestamp', 'col2', 'event_code'])
+df = pd.read_csv('events_P007_corrected.csv', header=None, names=['timestamp', 'col2', 'event_code'])
 
 # Sort by timestamp to ensure chronological order
 df = df.sort_values('timestamp').reset_index(drop=True)

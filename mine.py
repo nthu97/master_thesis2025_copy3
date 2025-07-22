@@ -14,11 +14,11 @@ mne.cuda.init_cuda(verbose=False)  # idk why, but its the only way that works
 mne.set_config('MNE_PLOT_SHOW', 'false')
 
 # Define a list of subjects to process
-subjects = ["P007", "P005", "P006","P008", "P009","P010", "P002" ]
+subjects = ["P005", "P006","P008", "P009","P010", "P002", "P007" ]
 session_id = "S001"
 task_id = "inner"
 run_id = "001"
-redo_preprocessing = False
+redo_preprocessing = True
 
 # Global variables to store data for each subject
 all_subject_tfrs = []
@@ -44,8 +44,8 @@ for subject_id in subjects:
     print(f"Processing subject: {subject_id}")
     print(f"{'='*50}")
     
-    preprocessing_path = Path("preprocessed_5s_visuals") / f"{subject_id}-{session_id}-{task_id}-{run_id}-epochs.fif"
-    classes_dir = Path("preprocessed_5s_visuals") / "classes"
+    preprocessing_path = Path("preprocessed_4sv3") / f"{subject_id}-{session_id}-{task_id}-{run_id}-epochs.fif"
+    classes_dir = Path("preprocessed_4sv3") / "classes"
     figures_dir = Path("figures") / subject_id
     figures_dir.mkdir(parents=True, exist_ok=True)
     classes_dir.mkdir(parents=True, exist_ok=True)
@@ -56,6 +56,8 @@ for subject_id in subjects:
         raw_eeg = create_raw_eeg(eeg_stream)
         events = create_events(eeg_stream, event_stream)
         events_new = find_clean_windows_and_add_markers(events, window_duration_ms=3000, min_gap_ms=3000)
+        # save events to a CSV file for later analysis
+        np.savetxt(f"events_{subject_id}_corrected.csv", events_new, delimiter=",", fmt="%s")
         events_filtered = filter_events(events)
         # Preprocessing now returns both the raw and epoched data
         raw_eeg, epochs = preprocess_data(raw_eeg, events_new)

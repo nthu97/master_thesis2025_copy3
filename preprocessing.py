@@ -150,20 +150,22 @@ def interpolate_bad_channels_per_epoch(epochs, epoch_bad_channels):
     return epochs_interpolated
 
 
-
-def find_clean_windows_and_add_markers(events, window_duration_ms=4000, min_gap_ms=4000):
+def find_clean_windows_and_add_markers(events, window_duration_ms=4000, min_gap_ms=4000, exclude_end_ms=3500):
     """
-    Find clean windows and add markers (code 800) at the end of each window.
+    Find clean windows WITHIN trials and add markers (code 800) at the end of each window.
+    Avoids placing windows in the last 3.5 seconds of each trial.
     Returns the combined array with original events and new markers, sorted by timestamp.
     
     Parameters:
     -----------
     events : numpy.ndarray
         Array with shape (n_events, 3) where first column is timestamps in milliseconds
-    window_duration_ms : int, default 3000
+    window_duration_ms : int, default 4000
         Duration of the window to search for (in milliseconds)
-    min_gap_ms : int, default 100
+    min_gap_ms : int, default 4000
         Minimum gap between returned windows to avoid overlap (in milliseconds)
+    exclude_end_ms : int, default 3500
+        Exclude this many milliseconds from the end of each trial (in milliseconds)
     
     Returns:
     --------
@@ -171,34 +173,74 @@ def find_clean_windows_and_add_markers(events, window_duration_ms=4000, min_gap_
         Combined array with original events and new markers (code 800), sorted by timestamp
     """
     
-    # Extract timestamps from the first column and sort events by timestamp
+    # Extract timestamps and sort events by timestamp
     sorted_indices = np.argsort(events[:, 0])
     sorted_events = events[sorted_indices]
     timestamps = sorted_events[:, 0]
+    event_codes = sorted_events[:, 2]
+    
+    # Find trial boundaries
+    trial_starts = timestamps[event_codes == 98]  # START events
+    trial_ends = timestamps[event_codes == 99]    # END events
+    
+    print(f"Found {len(trial_starts)} trial starts and {len(trial_ends)} trial ends")
     
     clean_windows = []
     
-    # Check for window before first event
-    if len(timestamps) > 0:
-        first_event_time = timestamps[0]
-        if first_event_time >= window_duration_ms:
-            # We can fit a window before the first event
-            window_start = first_event_time - window_duration_ms
-            window_end = first_event_time
-            clean_windows.append((window_start, window_end))
-    
-    # Find gaps between consecutive events
-    for i in range(len(timestamps) - 1):
-        gap_start = timestamps[i]
-        gap_end = timestamps[i + 1]
-        gap_duration = gap_end - gap_start
-        
-        # If gap is long enough to contain our window
-        if gap_duration >= window_duration_ms:
-            # Place window at the beginning of the gap
-            window_start = gap_start
-            window_end = gap_start + window_duration_ms
-            clean_windows.append((window_start, window_end))
+    # For each trial, look for clean windows within that trial
+    for i in range(len(trial_starts)):
+        if i < len(trial_ends):  # Make sure we have a corresponding end
+            trial_start = trial_starts[i]
+            trial_end = trial_ends[i]
+            
+            # Calculate the effective end time (excluding last 3.5 seconds)
+            effective_trial_end = trial_end - exclude_end_ms
+            
+            # Skip if trial is too short for our window + exclusion period
+            if effective_trial_end - trial_start < window_duration_ms:
+                print(f"Trial {i+1}: Too short for clean window (duration: {trial_end - trial_start}ms)")
+                continue
+            
+            # Get all events within this trial
+            trial_events_mask = (timestamps >= trial_start) & (timestamps <= trial_end)
+            trial_timestamps = timestamps[trial_events_mask]
+            
+            print(f"\nTrial {i+1}: {trial_start} to {trial_end} (effective end: {effective_trial_end})")
+            print(f"  Events in trial: {len(trial_timestamps)}")
+            
+            # Look for gaps within this trial
+            for j in range(len(trial_timestamps) - 1):
+                gap_start = trial_timestamps[j]
+                gap_end = trial_timestamps[j + 1]
+                gap_duration = gap_end - gap_start
+                
+                # Check if gap is long enough for our window
+                if gap_duration >= window_duration_ms:
+                    # Calculate potential window
+                    window_start = gap_start
+                    window_end = gap_start + window_duration_ms
+                    
+                    # Make sure window doesn't extend beyond effective trial end
+                    if window_end <= effective_trial_end:
+                        clean_windows.append((window_start, window_end))
+                        print(f"    Found clean window: {window_start} to {window_end} (gap: {gap_duration}ms)")
+                    else:
+                        print(f"    Rejected window (would extend past effective trial end): {window_start} to {window_end}")
+            
+            # Also check for window at the very beginning of the trial
+            if len(trial_timestamps) > 0:
+                first_event_in_trial = trial_timestamps[0]
+                if first_event_in_trial == trial_start:
+                    # Skip the trial start event and look at the next event
+                    if len(trial_timestamps) > 1:
+                        next_event = trial_timestamps[1]
+                        gap_duration = next_event - trial_start
+                        if gap_duration >= window_duration_ms:
+                            window_start = trial_start
+                            window_end = trial_start + window_duration_ms
+                            if window_end <= effective_trial_end:
+                                clean_windows.append((window_start, window_end))
+                                print(f"    Found clean window at trial start: {window_start} to {window_end}")
     
     # Remove overlapping windows (keep windows that are at least min_gap_ms apart)
     if len(clean_windows) > 1:
@@ -211,6 +253,8 @@ def find_clean_windows_and_add_markers(events, window_duration_ms=4000, min_gap_
             # Check if current window starts at least min_gap_ms after the last added window ends
             if current_window[0] >= last_added[1] + min_gap_ms:
                 filtered_windows.append(current_window)
+            else:
+                print(f"    Removed overlapping window: {current_window[0]} to {current_window[1]}")
         
         clean_windows = filtered_windows
     
@@ -226,7 +270,11 @@ def find_clean_windows_and_add_markers(events, window_duration_ms=4000, min_gap_
         combined_events = np.vstack([events, new_markers_array])
     else:
         combined_events = events.copy()
-    print(F"Added {len(new_markers)} clean window markers (code 800) to the events.")
+    
+    print(f"\n=== SUMMARY ===")
+    print(f"Added {len(new_markers)} clean window markers (code 800) WITHIN trials")
+    print(f"All markers are at least {exclude_end_ms}ms before trial end")
+    
     # Sort the combined array by timestamp
     sorted_indices = np.argsort(combined_events[:, 0])
     final_events = combined_events[sorted_indices]
@@ -304,7 +352,7 @@ def preprocess_data(raw_eeg, events_filtered):
 
     # Create epochs for both event types (99 and 800)
     event_id = {"task": 99, "random": 800}  # Support both original and clean window events
-    epochs = mne.Epochs(raw_eeg, events_filtered, event_id=event_id, tmin=-4, tmax=1, 
+    epochs = mne.Epochs(raw_eeg, events_filtered, event_id=event_id, tmin=-4, tmax=0, 
                         baseline=None, preload=True)
     
     # Detect bad channels per epoch
