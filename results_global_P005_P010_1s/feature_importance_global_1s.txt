@@ -1,0 +1,22 @@
+Top 20 Most Important Features - Global Model 1s Epochs Truncated (P005-P010)
+============================================================
+ 1. FC1_Delta_RelPower                  F-score: nan
+ 2. FC1_Theta_RelPower                  F-score: nan
+ 3. FC1_Alpha_RelPower                  F-score: nan
+ 4. FC1_Theta_Alpha_Ratio               F-score: nan
+ 5. FC2_Delta_Power                     F-score: nan
+ 6. FC6_Theta_Power                     F-score: nan
+ 7. FC2_Theta_Power                     F-score: nan
+ 8. FC2_Delta_RelPower                  F-score: nan
+ 9. FC2_Theta_RelPower                  F-score: nan
+10. FC2_Alpha_RelPower                  F-score: nan
+11. FC2_Theta_Alpha_Ratio               F-score: nan
+12. FC4_Delta_Power                     F-score: nan
+13. FC4_Theta_Power                     F-score: nan
+14. FC4_Alpha_Power                     F-score: nan
+15. FC4_Delta_RelPower                  F-score: nan
+16. FC4_Theta_RelPower                  F-score: nan
+17. FC4_Alpha_RelPower                  F-score: nan
+18. FC4_Theta_Alpha_Ratio               F-score: nan
+19. FC2_Alpha_Power                     F-score: nan
+20. AF7_Delta_Power                     F-score: nan

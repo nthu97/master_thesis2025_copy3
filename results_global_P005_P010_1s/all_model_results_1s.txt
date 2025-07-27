@@ -1,0 +1,15 @@
+Complete Model Evaluation Results - Global Model 1s Epochs
+Subjects: P005 to P010
+============================================================
+
+Feature Config       Classifier      CV Score     Test Acc   Balanced  
+--------------------------------------------------------------------------------
+Best 20 Features     LDA             0.821±0.072  0.831      0.867     
+Best 20 Features     SVM (RBF)       0.823±0.074  0.831      0.867     
+Best 20 Features     Random Forest   0.823±0.074  0.831      0.867     
+Best 50 Features     LDA             0.812±0.088  0.871      0.886     
+Best 50 Features     SVM (RBF)       0.880±0.064  0.858      0.865     
+Best 50 Features     Random Forest   0.876±0.056  0.840      0.843     
+Best 100 Features    LDA             0.792±0.081  0.884      0.893     
+Best 100 Features    SVM (RBF)       0.876±0.081  0.844      0.846     
+Best 100 Features    Random Forest   0.858±0.080  0.862      0.871     

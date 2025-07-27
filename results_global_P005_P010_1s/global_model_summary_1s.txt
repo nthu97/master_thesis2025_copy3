@@ -1,0 +1,47 @@
+Global EEG Classification Model - 1s Epochs Truncated - Subjects P005 to P010
+======================================================================
+
+EPOCH TRUNCATION:
+-----------------
+Original epochs: 4s duration
+Truncated to: 1s duration (first second only)
+Effect: Same number of trials, shorter duration
+
+BEST GLOBAL MODEL CONFIGURATION:
+-----------------------------------
+Method: Simple Features + LDA
+Feature Selection: Best 100 Features
+Number of Features: 100
+Cross-Validation Score: 0.7917 ± 0.0805
+Test Accuracy: 0.8844
+Balanced Accuracy: 0.8935
+Chance Level: 0.6333
+Improvement over chance: 78.7%
+
+CLASSIFICATION REPORT:
+--------------------
+              precision    recall  f1-score   support
+
+        Rest       0.95      0.86      0.90       143
+       Inner       0.79      0.93      0.85        82
+
+    accuracy                           0.88       225
+   macro avg       0.87      0.89      0.88       225
+weighted avg       0.89      0.88      0.89       225
+
+CONFUSION MATRIX:
+----------------
+True\Predicted  Rest     Inner   
+Rest           123      20      
+Inner          6        76      
+
+PER-SUBJECT PERFORMANCE:
+------------------------
+Subject  Accuracy   Balanced   Trials   Rest   Inner 
+------------------------------------------------------------
+P005     0.886      0.895      35       19     16    
+P006     0.791      0.821      43       27     16    
+P007     0.961      0.954      51       35     16    
+P008     1.000      1.000      38       22     16    
+P009     0.907      0.888      43       27     16    
+P010     0.533      0.519      15       13     2     

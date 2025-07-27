@@ -15,6 +15,10 @@ import os
 # Configuration - Global model for subjects P005-P010
 SUBJECT_IDS = ['P005', 'P006', 'P007', 'P008', 'P009', 'P010']
 
+# Trial duration configuration
+TRIAL_DURATION_SECONDS = 1.0  # Use only the first 1 second of each 4-second epoch
+ORIGINAL_TRIAL_DURATION = 4.0  # Original trial duration in the data
+
 # Create results directory
 RESULTS_DIR = 'results_global_P005_P010'
 os.makedirs(RESULTS_DIR, exist_ok=True)
@@ -325,11 +329,43 @@ class SimpleEEGFeatures:
         else:
             return [0.0] * order
 
+def truncate_trials_to_duration(X, original_duration, target_duration, sfreq):
+    """
+    Truncate trials to the specified duration
+    
+    Parameters:
+    X: EEG data (trials x channels x time_points)
+    original_duration: Original trial duration in seconds
+    target_duration: Target trial duration in seconds
+    sfreq: Sampling frequency in Hz
+    
+    Returns:
+    X_truncated: Truncated EEG data
+    """
+    n_trials, n_channels, n_times = X.shape
+    
+    # Calculate number of samples for target duration
+    target_samples = int(target_duration * sfreq)
+    
+    if target_samples > n_times:
+        print(f"Warning: Target duration {target_duration}s requires {target_samples} samples, "
+              f"but data only has {n_times} samples. Using all available data.")
+        return X
+    
+    # Truncate to target duration
+    X_truncated = X[:, :, :target_samples]
+    
+    print(f"Truncated trials from {original_duration}s ({n_times} samples) to "
+          f"{target_duration}s ({target_samples} samples)")
+    
+    return X_truncated
+
 def load_all_subjects_data(subject_ids):
     """
     Load data for all subjects and combine into global dataset
     """
     print(f"Loading data for subjects: {subject_ids}")
+    print(f"Will use first {TRIAL_DURATION_SECONDS} seconds of each {ORIGINAL_TRIAL_DURATION}-second trial")
     
     all_X_train = []
     all_y_train = []
@@ -359,6 +395,20 @@ def load_all_subjects_data(subject_ids):
             inner_test_data = np.load(inner_test_file)
             
             print(f"  Test  - Rest: {rest_test_data.shape}, Inner: {inner_test_data.shape}")
+            
+            # Determine sampling frequency from data shape
+            sfreq = int(rest_train_data.shape[2] / ORIGINAL_TRIAL_DURATION)
+            print(f"  Sampling frequency: {sfreq} Hz")
+            
+            # Truncate trials to target duration
+            rest_train_data = truncate_trials_to_duration(rest_train_data, ORIGINAL_TRIAL_DURATION, 
+                                                         TRIAL_DURATION_SECONDS, sfreq)
+            inner_train_data = truncate_trials_to_duration(inner_train_data, ORIGINAL_TRIAL_DURATION, 
+                                                          TRIAL_DURATION_SECONDS, sfreq)
+            rest_test_data = truncate_trials_to_duration(rest_test_data, ORIGINAL_TRIAL_DURATION, 
+                                                        TRIAL_DURATION_SECONDS, sfreq)
+            inner_test_data = truncate_trials_to_duration(inner_test_data, ORIGINAL_TRIAL_DURATION, 
+                                                         TRIAL_DURATION_SECONDS, sfreq)
             
             # Combine training data for this subject
             X_train_subj = np.concatenate([rest_train_data, inner_train_data], axis=0)
@@ -403,6 +453,7 @@ def load_all_subjects_data(subject_ids):
     
     print(f"\n{'='*60}")
     print(f"GLOBAL DATASET SUMMARY:")
+    print(f"Trial duration: {TRIAL_DURATION_SECONDS} seconds")
     print(f"Training data shape: {X_train_global.shape}")
     print(f"Test data shape: {X_test_global.shape}")
     print(f"Training class distribution: {CLASS_NAMES[0]}={np.sum(y_train_global==0)}, {CLASS_NAMES[1]}={np.sum(y_train_global==1)}")
@@ -450,6 +501,7 @@ def evaluate_global_model(X_train, y_train, X_test, y_test, subject_train_ids, s
     print(f"Training data shape: {X_train.shape}")
     print(f"Test data shape: {X_test.shape}")
     print(f"Sampling frequency: {sfreq} Hz")
+    print(f"Trial duration: {TRIAL_DURATION_SECONDS} seconds")
     
     # Extract features from training data
     feature_extractor = SimpleEEGFeatures(sfreq=sfreq, channel_names=CHANNEL_NAMES)
@@ -576,13 +628,14 @@ def evaluate_global_model(X_train, y_train, X_test, y_test, subject_train_ids, s
         sns.heatmap(cm, annot=True, fmt='d', cmap='viridis', 
                     xticklabels=CLASS_NAMES, yticklabels=CLASS_NAMES)
         plt.title(f'Global Model Confusion Matrix (Subjects {SUBJECT_IDS[0]}-{SUBJECT_IDS[-1]})\n'
-                 f'{best_config["clf_name"]} - Accuracy: {best_config["test_acc"]:.3f}')
+                 f'{best_config["clf_name"]} - Accuracy: {best_config["test_acc"]:.3f}\n'
+                 f'Trial Duration: {TRIAL_DURATION_SECONDS}s')
         plt.ylabel('True Label')
         plt.xlabel('Predicted Label')
         plt.tight_layout()
         
         # Save confusion matrix
-        confusion_path = os.path.join(RESULTS_DIR, 'confusion_matrix_global.png')
+        confusion_path = os.path.join(RESULTS_DIR, f'confusion_matrix_global_{TRIAL_DURATION_SECONDS}s.png')
         plt.savefig(confusion_path, dpi=300, bbox_inches='tight')
         print(f"Confusion matrix saved to: {confusion_path}")
         plt.show()
@@ -643,7 +696,7 @@ def analyze_per_subject_performance(y_test, y_pred, subject_test_ids, subject_id
     plt.axhline(y=0.5, color='red', linestyle='--', alpha=0.7, label='Chance Level')
     plt.ylabel('Balanced Accuracy')
     plt.xlabel('Subject')
-    plt.title('Global Model Performance per Subject')
+    plt.title(f'Global Model Performance per Subject (Trial Duration: {TRIAL_DURATION_SECONDS}s)')
     plt.ylim([0, 1])
     plt.legend()
     
@@ -655,7 +708,7 @@ def analyze_per_subject_performance(y_test, y_pred, subject_test_ids, subject_id
     plt.tight_layout()
     
     # Save plot
-    subject_perf_path = os.path.join(RESULTS_DIR, 'per_subject_performance.png')
+    subject_perf_path = os.path.join(RESULTS_DIR, f'per_subject_performance_{TRIAL_DURATION_SECONDS}s.png')
     plt.savefig(subject_perf_path, dpi=300, bbox_inches='tight')
     print(f"Per-subject performance plot saved to: {subject_perf_path}")
     plt.show()
@@ -693,19 +746,21 @@ def plot_feature_importance(features, y, feature_extractor, top_n=20):
     plt.barh(range(top_n), top_scores)
     plt.yticks(range(top_n), top_names, fontsize=9)
     plt.xlabel('F-score')
-    plt.title(f'Top {top_n} Most Important Features - Global Model ({SUBJECT_IDS[0]}-{SUBJECT_IDS[-1]})')
+    plt.title(f'Top {top_n} Most Important Features - Global Model ({SUBJECT_IDS[0]}-{SUBJECT_IDS[-1]})\n'
+             f'Trial Duration: {TRIAL_DURATION_SECONDS}s')
     plt.tight_layout()
     
     # Save plot
-    feature_plot_path = os.path.join(RESULTS_DIR, 'feature_importance_global.png')
+    feature_plot_path = os.path.join(RESULTS_DIR, f'feature_importance_global_{TRIAL_DURATION_SECONDS}s.png')
     plt.savefig(feature_plot_path, dpi=300, bbox_inches='tight')
     print(f"Feature importance plot saved to: {feature_plot_path}")
     plt.show()
     
     # Save feature importance to text file
-    feature_text_path = os.path.join(RESULTS_DIR, 'feature_importance_global.txt')
+    feature_text_path = os.path.join(RESULTS_DIR, f'feature_importance_global_{TRIAL_DURATION_SECONDS}s.txt')
     with open(feature_text_path, 'w') as f:
         f.write(f"Top {top_n} Most Important Features - Global Model ({SUBJECT_IDS[0]}-{SUBJECT_IDS[-1]})\n")
+        f.write(f"Trial Duration: {TRIAL_DURATION_SECONDS} seconds\n")
         f.write("=" * 60 + "\n")
         
         for i, (name, score) in enumerate(zip(top_names, top_scores)):
@@ -756,19 +811,21 @@ def analyze_channel_contributions(features, y, feature_extractor, top_n=15):
     plt.xticks(range(len(channels)), channels, rotation=45)
     plt.xlabel('EEG Channel')
     plt.ylabel('Mean F-score')
-    plt.title(f'Top {top_n} Most Important Channels - Global Model ({SUBJECT_IDS[0]}-{SUBJECT_IDS[-1]})')
+    plt.title(f'Top {top_n} Most Important Channels - Global Model ({SUBJECT_IDS[0]}-{SUBJECT_IDS[-1]})\n'
+             f'Trial Duration: {TRIAL_DURATION_SECONDS}s')
     plt.tight_layout()
     
     # Save plot
-    channel_plot_path = os.path.join(RESULTS_DIR, 'channel_importance_global.png')
+    channel_plot_path = os.path.join(RESULTS_DIR, f'channel_importance_global_{TRIAL_DURATION_SECONDS}s.png')
     plt.savefig(channel_plot_path, dpi=300, bbox_inches='tight')
     print(f"Channel importance plot saved to: {channel_plot_path}")
     plt.show()
     
     # Save channel importance to text file
-    channel_text_path = os.path.join(RESULTS_DIR, 'channel_importance_global.txt')
+    channel_text_path = os.path.join(RESULTS_DIR, f'channel_importance_global_{TRIAL_DURATION_SECONDS}s.txt')
     with open(channel_text_path, 'w') as f:
         f.write(f"Channel Importance Rankings - Global Model ({SUBJECT_IDS[0]}-{SUBJECT_IDS[-1]})\n")
+        f.write(f"Trial Duration: {TRIAL_DURATION_SECONDS} seconds\n")
         f.write("=" * 50 + "\n")
         
         for i, (channel, score) in enumerate(sorted_channels):
@@ -790,9 +847,10 @@ def save_comprehensive_results(best_config, all_results, per_subject_results, ch
     """
     
     # 1. Main summary file
-    summary_path = os.path.join(RESULTS_DIR, 'global_model_summary.txt')
+    summary_path = os.path.join(RESULTS_DIR, f'global_model_summary_{TRIAL_DURATION_SECONDS}s.txt')
     with open(summary_path, 'w') as f:
         f.write(f"Global EEG Classification Model - Subjects {SUBJECT_IDS[0]} to {SUBJECT_IDS[-1]}\n")
+        f.write(f"Trial Duration: {TRIAL_DURATION_SECONDS} seconds (from {ORIGINAL_TRIAL_DURATION}s original)\n")
         f.write("=" * 70 + "\n\n")
         
         if best_config:
@@ -838,10 +896,11 @@ def save_comprehensive_results(best_config, all_results, per_subject_results, ch
                    f"{result['total_trials']:<8} {result['rest_trials']:<6} {result['inner_trials']:<6}\n")
     
     # 2. Detailed results file
-    detailed_path = os.path.join(RESULTS_DIR, 'all_model_results.txt')
+    detailed_path = os.path.join(RESULTS_DIR, f'all_model_results_{TRIAL_DURATION_SECONDS}s.txt')
     with open(detailed_path, 'w') as f:
         f.write(f"Complete Model Evaluation Results - Global Model\n")
         f.write(f"Subjects: {SUBJECT_IDS[0]} to {SUBJECT_IDS[-1]}\n")
+        f.write(f"Trial Duration: {TRIAL_DURATION_SECONDS} seconds\n")
         f.write("=" * 60 + "\n\n")
         
         f.write(f"{'Feature Config':<20} {'Classifier':<15} {'CV Score':<12} {'Test Acc':<10} {'Balanced':<10}\n")
@@ -853,10 +912,11 @@ def save_comprehensive_results(best_config, all_results, per_subject_results, ch
                    f"{result['test_acc']:<10.3f} {result['balanced_acc']:<10.3f}\n")
     
     # 3. Per-subject detailed results
-    subject_detail_path = os.path.join(RESULTS_DIR, 'per_subject_detailed.txt')
+    subject_detail_path = os.path.join(RESULTS_DIR, f'per_subject_detailed_{TRIAL_DURATION_SECONDS}s.txt')
     with open(subject_detail_path, 'w') as f:
         f.write(f"Per-Subject Detailed Performance - Global Model\n")
         f.write(f"Subjects: {SUBJECT_IDS[0]} to {SUBJECT_IDS[-1]}\n")
+        f.write(f"Trial Duration: {TRIAL_DURATION_SECONDS} seconds\n")
         f.write("=" * 50 + "\n\n")
         
         total_trials = sum(r['total_trials'] for r in per_subject_results)
@@ -890,6 +950,7 @@ def save_comprehensive_results(best_config, all_results, per_subject_results, ch
 def main():
     print(f"Global EEG Classification Model")
     print(f"Subjects: {SUBJECT_IDS[0]} to {SUBJECT_IDS[-1]}")
+    print(f"Trial Duration: {TRIAL_DURATION_SECONDS} seconds (from {ORIGINAL_TRIAL_DURATION}s original)")
     print("="*60)
     print(f"Results will be saved to: {RESULTS_DIR}/")
     
@@ -912,9 +973,8 @@ def main():
     print(f"Global chance level: {chance_level:.3f}")
     
     # Determine sampling frequency
-    trial_length_seconds = 4
-    sfreq = int(X_train.shape[2] / trial_length_seconds)
-    print(f"Estimated sampling frequency: {sfreq} Hz")
+    sfreq = int(X_train.shape[2] / TRIAL_DURATION_SECONDS)
+    print(f"Sampling frequency: {sfreq} Hz")
     
     # Evaluate global model
     result = evaluate_global_model(X_train, y_train, X_test, y_test, 
@@ -946,6 +1006,7 @@ def main():
     print(f"\n{'='*60}")
     print(f"FINAL GLOBAL MODEL SUMMARY")
     print(f"Subjects: {SUBJECT_IDS[0]} to {SUBJECT_IDS[-1]}")
+    print(f"Trial Duration: {TRIAL_DURATION_SECONDS} seconds")
     print(f"Method: Simple Features + {best_config['clf_name']}")
     print(f"Feature Selection: {best_config['feature_config']}")
     print(f"Test Accuracy: {best_config['test_acc']:.3f}")
@@ -963,15 +1024,15 @@ def main():
     
     print(f"\nAll results saved to directory: {RESULTS_DIR}/")
     print("Files created:")
-    print(f"  - confusion_matrix_global.png")
-    print(f"  - per_subject_performance.png") 
-    print(f"  - feature_importance_global.png")
-    print(f"  - feature_importance_global.txt")
-    print(f"  - channel_importance_global.png")
-    print(f"  - channel_importance_global.txt")
-    print(f"  - global_model_summary.txt")
-    print(f"  - all_model_results.txt")
-    print(f"  - per_subject_detailed.txt")
+    print(f"  - confusion_matrix_global_{TRIAL_DURATION_SECONDS}s.png")
+    print(f"  - per_subject_performance_{TRIAL_DURATION_SECONDS}s.png") 
+    print(f"  - feature_importance_global_{TRIAL_DURATION_SECONDS}s.png")
+    print(f"  - feature_importance_global_{TRIAL_DURATION_SECONDS}s.txt")
+    print(f"  - channel_importance_global_{TRIAL_DURATION_SECONDS}s.png")
+    print(f"  - channel_importance_global_{TRIAL_DURATION_SECONDS}s.txt")
+    print(f"  - global_model_summary_{TRIAL_DURATION_SECONDS}s.txt")
+    print(f"  - all_model_results_{TRIAL_DURATION_SECONDS}s.txt")
+    print(f"  - per_subject_detailed_{TRIAL_DURATION_SECONDS}s.txt")
     
     return best_config, features, all_results, per_subject_results
 
