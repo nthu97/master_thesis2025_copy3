@@ -263,7 +263,7 @@ def find_clean_windows_and_add_markers(events, window_duration_ms=4000, min_gap_
     for window_start, window_end in clean_windows:
         # Add marker with code 800 at the end of the window
         new_markers.append([window_end, 0, 800])
-    
+    return new_markers
     # Combine original events with new markers
     if new_markers:
         new_markers_array = np.array(new_markers)
@@ -296,7 +296,7 @@ def filter_events(events_array):
         numpy.ndarray: Filtered events array with modified event types
     """
     # return events_array
-    return events_array[events_array[:, 2] == 99]
+    # return events_array[events_array[:, 2] == 99]
 
     # Make a copy to avoid modifying the original array
     events_copy = events_array.copy()
@@ -351,8 +351,8 @@ def preprocess_data(raw_eeg, events_filtered):
     raw_eeg = ica_removal(raw_eeg)
 
     # Create epochs for both event types (99 and 800)
-    event_id = {"task": 99, "random": 800}  # Support both original and clean window events
-    epochs = mne.Epochs(raw_eeg, events_filtered, event_id=event_id, tmin=-4, tmax=0, 
+    event_id = {"task": 200, "random": 800}  # Support both original and clean window events
+    epochs = mne.Epochs(raw_eeg, events_filtered, event_id=event_id, tmin=-0.3, tmax=0.5, 
                         baseline=None, preload=True)
     
     # Detect bad channels per epoch

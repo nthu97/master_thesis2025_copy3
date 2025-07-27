@@ -41,7 +41,7 @@ def split_epochs_into_classes(epochs, class_selections):
             epoch_labels[idx] = len(class_selections)  # Use next available class index
     
     # Then handle task events (from 99 events) using class_selections
-    task_mask = epochs.events[:, 2] == 99
+    task_mask = epochs.events[:, 2] == 200
     if np.any(task_mask):
         task_indices = np.where(task_mask)[0]
         

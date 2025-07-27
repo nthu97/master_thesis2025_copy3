@@ -44,21 +44,29 @@ for subject_id in subjects:
     print(f"Processing subject: {subject_id}")
     print(f"{'='*50}")
     
-    preprocessing_path = Path("preprocessed_4sv3") / f"{subject_id}-{session_id}-{task_id}-{run_id}-epochs.fif"
-    classes_dir = Path("preprocessed_4sv3") / "classes"
+    preprocessing_path = Path("preprocessed_0.8s_last") / f"{subject_id}-{session_id}-{task_id}-{run_id}-epo.fif"
+    classes_dir = Path("preprocessed_0.8s_last") / "classes"
     figures_dir = Path("figures") / subject_id
     figures_dir.mkdir(parents=True, exist_ok=True)
     classes_dir.mkdir(parents=True, exist_ok=True)
-    
+    print(f"\n{'='*50}")
+
+    print(f"Preprocessing path: {preprocessing_path} exists: {preprocessing_path.exists()}")
+    print(f"\n{'='*50}")
+
     if redo_preprocessing or not preprocessing_path.exists():
         eeg_stream, event_stream, eye_stream = read_streams(subject_id, session_id, task_id, run_id)
 
         raw_eeg = create_raw_eeg(eeg_stream)
         events = create_events(eeg_stream, event_stream)
-        events_new = find_clean_windows_and_add_markers(events, window_duration_ms=3000, min_gap_ms=3000)
         # save events to a CSV file for later analysis
-        np.savetxt(f"events_{subject_id}_corrected.csv", events_new, delimiter=",", fmt="%s")
         events_filtered = filter_events(events)
+        events_new = find_clean_windows_and_add_markers(events, window_duration_ms=500, min_gap_ms=500)
+        
+        # merge two numpy arrays into sorted one, sort by first column
+        events_new = np.concatenate((events_filtered, events_new), axis=0)
+        events_new = events_new[np.argsort(events_new[:, 0])]
+        np.savetxt(f"events_{subject_id}_corrected.csv", events_new, delimiter=",", fmt="%s")
         # Preprocessing now returns both the raw and epoched data
         raw_eeg, epochs = preprocess_data(raw_eeg, events_new)
         
@@ -227,8 +235,8 @@ for subject_id in subjects:
     # Alpha and beta band suppression patterns differ between inner speech and passive viewing
     executive_areas = ['F3', 'Fz', 'F4', 'FC1', 'FC2']
 
-    # visual_areas = ['O1', 'O2', 'Oz'] 
-    visual_areas = CHANNEL_NAMES
+    visual_areas = ['O1', 'O2', 'Oz'] 
+
     p300_areas = ['Pz', "Cpz", "Cz"]  
     
     channel_groups = {
@@ -242,8 +250,8 @@ for subject_id in subjects:
 
     for group_name, group_channels in channel_groups.items():
         print(f"\nProcessing ERP analysis for channel group: {group_name}")
-        if group_name != "visual":
-            continue
+        # if group_name != "motor":
+        #     continue
         # 1. Plot general ERP comparison (average across selected channels)
         print("\n1. Creating general ERP comparison plot...")
         plot_erp_comparison(
