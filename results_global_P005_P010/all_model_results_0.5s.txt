@@ -1,0 +1,13 @@
+Complete Model Evaluation Results - Global Model
+Subjects: P005 to P010
+Trial Duration: 0.5 seconds
+============================================================
+
+Feature Config       Classifier      CV Score     Test Acc   Balanced  
+--------------------------------------------------------------------------------
+Best 20 Features     LDA             0.767±0.076  0.818      0.818     
+Best 20 Features     SVM (RBF)       0.748±0.103  0.822      0.834     
+Best 20 Features     Random Forest   0.750±0.105  0.818      0.810     
+Best 50 Features     LDA             0.723±0.106  0.804      0.802     
+Best 50 Features     SVM (RBF)       0.713±0.101  0.813      0.814     
+Best 50 Features     Random Forest   0.750±0.100  0.844      0.841     

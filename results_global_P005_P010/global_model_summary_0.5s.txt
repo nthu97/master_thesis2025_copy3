@@ -1,0 +1,42 @@
+Global EEG Classification Model - Subjects P005 to P010
+Trial Duration: 0.5 seconds (from 4.0s original)
+======================================================================
+
+BEST GLOBAL MODEL CONFIGURATION:
+-----------------------------------
+Method: Simple Features + Random Forest
+Feature Selection: Best 50 Features
+Number of Features: 50
+Cross-Validation Score: 0.7501 ± 0.1004
+Test Accuracy: 0.8444
+Balanced Accuracy: 0.8412
+Chance Level: 0.6333
+Improvement over chance: 68.2%
+
+CLASSIFICATION REPORT:
+--------------------
+              precision    recall  f1-score   support
+
+        Rest       0.90      0.85      0.87       143
+       Inner       0.76      0.83      0.80        82
+
+    accuracy                           0.84       225
+   macro avg       0.83      0.84      0.83       225
+weighted avg       0.85      0.84      0.85       225
+
+CONFUSION MATRIX:
+----------------
+True\Predicted  Rest     Inner   
+Rest           122      21      
+Inner          14       68      
+
+PER-SUBJECT PERFORMANCE:
+------------------------
+Subject  Accuracy   Balanced   Trials   Rest   Inner 
+------------------------------------------------------------
+P005     0.857      0.863      35       19     16    
+P006     0.767      0.789      43       27     16    
+P007     0.804      0.806      51       35     16    
+P008     0.921      0.906      38       22     16    
+P009     0.907      0.888      43       27     16    
+P010     0.800      0.462      15       13     2     

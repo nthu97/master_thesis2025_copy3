@@ -118,14 +118,14 @@ for subject_id in subjects:
     time_points = np.arange(-5.0, 2.0, 0.1)
 
     # psd in time
-    plot_time_resolved_psd_topomaps(
-        class_epochs=class_epochs,
-        window_size=0.1,  # 100 ms window
-        step_size=0.1,    # 100 ms step
-        output_dir=str(figures_dir / "time_resolved_psd"),
-        filename_prefix=f"psd_time_resolved_{subject_id}_{task_id}_",
-        show=False,
-    )
+    # plot_time_resolved_psd_topomaps(
+    #     class_epochs=class_epochs,
+    #     window_size=0.1,  # 100 ms window
+    #     step_size=0.1,    # 100 ms step
+    #     output_dir=str(figures_dir / "time_resolved_psd"),
+    #     filename_prefix=f"psd_time_resolved_{subject_id}_{task_id}_",
+    #     show=False,
+    # )
     # permutation cluster test for band power differences
     # permutation_cluster_test_psd(
     #     class_epochs=class_epochs,

@@ -16,7 +16,7 @@ import os
 SUBJECT_IDS = ['P005', 'P006', 'P007', 'P008', 'P009', 'P010']
 
 # Trial duration configuration
-TRIAL_DURATION_SECONDS = 1.0  # Use only the first 1 second of each 4-second epoch
+TRIAL_DURATION_SECONDS = 0.25  # Use only the first 1 second of each 4-second epoch
 ORIGINAL_TRIAL_DURATION = 4.0  # Original trial duration in the data
 
 # Create results directory
