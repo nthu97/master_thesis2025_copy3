@@ -134,7 +134,7 @@ def plot_erp_comparison(class_epochs: Dict[str, mne.Epochs],
     return fig
 def plot_channel_erps(class_epochs: Dict[str, mne.Epochs],
                      channels: List[str],
-                     rest_as_baseline: bool = True,
+                     rest_as_baseline: bool = False,
                      title: str = "Channel ERPs",
                      output_dir: str = "figures",
                      filename: str = "channel_erps.png",
@@ -181,7 +181,7 @@ def plot_channel_erps(class_epochs: Dict[str, mne.Epochs],
     # Get evoked responses (average across epochs for each class)
     evokeds = {}
     for class_name, epochs in class_epochs.items():
-        if len(epochs) > 0 and class_name != 'bad':  # Skip empty epoch sets and 'bad' class
+        if len(epochs) > 0 and class_name not in ('bad', 'performed', 'random'):  # Skip empty epoch sets and 'bad' class
             evokeds[class_name] = epochs.average()
     
     # If using rest as baseline and 'rest' is available
