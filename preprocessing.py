@@ -352,7 +352,7 @@ def preprocess_data(raw_eeg, events_filtered):
 
     # Create epochs for both event types (99 and 800)
     event_id = {"task": 200, "random": 800}  # Support both original and clean window events
-    epochs = mne.Epochs(raw_eeg, events_filtered, event_id=event_id, tmin=-0.3, tmax=0.5, 
+    epochs = mne.Epochs(raw_eeg, events_filtered, event_id=99, tmin=-4, tmax=0, 
                         baseline=None, preload=True)
     
     # Detect bad channels per epoch

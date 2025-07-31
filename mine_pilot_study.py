@@ -27,6 +27,38 @@ print(f"{'='*60}")
 print(f"Processing Pilot Study Data - Subject: {subject_id}")
 print(f"{'='*60}")
 
+def parse_pilot_events(events, task):
+    """
+    Parse pilot study events to create class markers.
+    Filter events in range 1-4:
+    - Events 1,3 = 'select' class (code 1)
+    - Events 2,4 = 'no_select' class (code 2)
+    """
+    # Filter events in range 1-4
+    class_events = events[np.isin(events[:, 2], [1, 2, 3, 4])]
+    
+    print(f"Found {len(class_events)} class events in range 1-4")
+    
+    parsed_events = []
+    
+    for event in class_events:
+        sample = event[0]
+        original_code = event[2]
+        
+        # Map events to classes: 1,3 -> select (code 1), 2,4 -> no_select (code 2)
+        if original_code in [1, 3]:
+            event_code = 1  # select
+            class_name = "select"
+        elif original_code in [2, 4]:
+            event_code = 2  # no_select 
+            class_name = "no_select"
+        
+        parsed_events.append([sample, 0, event_code])
+        print(f"Event at sample {sample}: original code {original_code} -> class '{class_name}' (code {event_code})")
+    
+    print(f"Total parsed events: {len(parsed_events)}")
+    return np.array(parsed_events)
+
 # Store epochs from both conditions
 all_epochs = {}
 all_events = {}
@@ -86,27 +118,36 @@ for task, run_id in zip(tasks, run_ids):
         np.savetxt(events_filename, events, delimiter=",", fmt="%s")
         print(f"Saved events to: {events_filename}")
         
-        # Filter events
-        events_filtered = filter_events(events)
-        print(f"Filtered events: {len(events_filtered)} remaining")
+        # Parse pilot study events to create class markers
+        pilot_events = parse_pilot_events(events, task)
+        print(f"Parsed {len(pilot_events)} class events")
         
-        # Add clean window markers if needed
-        events_new = find_clean_windows_and_add_markers(events, window_duration_ms=500, min_gap_ms=500)
-        print(f"Added {len(events_new)} clean window markers")
+        # Save parsed events
+        parsed_events_filename = pilot_output_dir / f"events_{subject_id}_{task}_run_{run_id}_parsed.csv"
+        np.savetxt(parsed_events_filename, pilot_events, delimiter=",", fmt="%s")
+        print(f"Saved parsed events to: {parsed_events_filename}")
         
-        # Combine and sort events
-        all_events_combined = np.concatenate((events_filtered, events_new), axis=0)
-        all_events_combined = all_events_combined[np.argsort(all_events_combined[:, 0])]
-        
-        # Save combined events
-        events_combined_filename = pilot_output_dir / f"events_{subject_id}_{task}_run_{run_id}_combined.csv"
-        np.savetxt(events_combined_filename, all_events_combined, delimiter=",", fmt="%s")
-        print(f"Saved combined events to: {events_combined_filename}")
-        
-        # Apply preprocessing
+        # Apply preprocessing with parsed events
         print(f"Starting preprocessing for {task}...")
         try:
-            raw_eeg_processed, epochs = preprocess_data(raw_eeg, all_events_combined)
+            # Create event_id dictionary for the parsed events
+            event_id = {'select': 1, 'no_select': 2}  # Same mapping for both tasks
+            
+            # Note: preprocess_data function is hardcoded to use event_id=99, so we need to modify our events
+            # Temporarily change event codes to 99 for preprocessing, then change back
+            pilot_events_for_preprocessing = pilot_events.copy()
+            pilot_events_for_preprocessing[:, 2] = 99  # Change all event codes to 99 for preprocess_data
+            
+            raw_eeg, epochs = preprocess_data(raw_eeg, pilot_events_for_preprocessing)
+            
+            # Now manually recreate epochs with our actual event codes and event_id
+            epochs = mne.Epochs(raw_eeg, pilot_events, event_id=event_id, tmin=-0.8, tmax=0, 
+                              baseline=None, preload=True)
+            
+            # Verify we have the expected number of epochs matching events
+            print(f"Events: {len(pilot_events)}, Epochs: {len(epochs)}")
+            if len(pilot_events) != len(epochs):
+                print(f"WARNING: Mismatch between events ({len(pilot_events)}) and epochs ({len(epochs)})")
             print(f"Preprocessing completed. Created {len(epochs)} epochs")
             
             # Save preprocessed epochs
@@ -116,7 +157,7 @@ for task, run_id in zip(tasks, run_ids):
             
             # Store for later processing
             all_epochs[task] = epochs
-            all_events[task] = all_events_combined
+            all_events[task] = pilot_events
             
         except Exception as e:
             print(f"ERROR during preprocessing for {task}: {str(e)}")
@@ -126,58 +167,85 @@ for task, run_id in zip(tasks, run_ids):
         print(f"ERROR loading {task}: {str(e)}")
         continue
 
-# Process epochs into classes
-if len(all_epochs) >= 2:
+# Process epochs into classes for each task separately
+for task, epochs in all_epochs.items():
     print(f"\n{'='*40}")
-    print("Processing epochs into classes")
+    print(f"Processing epochs into classes for {task}")
     print(f"{'='*40}")
     
-    # Create class selections - simple approach: all epochs from each condition
-    class_selections = {}
-    epoch_counter = 0
+    # Create class selections based on event codes in epochs
+    # Get events that were used to create these epochs
+    epoch_events = epochs.events[:, 2]  # Extract event codes
     
+    # Create class selections based on event codes
+    select_indices = [i for i, code in enumerate(epoch_events) if code == 1]
+    no_select_indices = [i for i, code in enumerate(epoch_events) if code == 2]
+    
+    class_selections = {
+        'select': select_indices,
+        'no_select': no_select_indices
+    }
+    
+    print(f"Class 'select': {len(select_indices)} epochs")
+    print(f"Class 'no_select': {len(no_select_indices)} epochs")
+    
+    # Use the split_epochs_into_classes function to properly split epochs
+    class_epochs_dict, epoch_labels = split_epochs_into_classes(epochs, class_selections)
+    
+    # Print class distribution
+    print_class_distribution(class_epochs_dict)
+    
+    # Save class epochs using the proper function
+    task_classes_dir = pilot_classes_dir / task
+    task_classes_dir.mkdir(parents=True, exist_ok=True)
+    
+    save_class_epochs(class_epochs_dict, task_classes_dir, f"pilot_{task}")
+    
+    print(f"Saved class epochs to: {task_classes_dir}")
+
+# Create a combined epochs file for compatibility with training_data structure
+if len(all_epochs) >= 2:
+    print(f"\n{'='*40}")
+    print("Creating combined training data structure")
+    print(f"{'='*40}")
+    
+    # Create training_data directory structure similar to main pipeline
+    training_data_dir = Path("pilot_study") / "training_data"
+    training_data_dir.mkdir(parents=True, exist_ok=True)
+    
+    # For each task, save in training_data format
     for task, epochs in all_epochs.items():
-        condition_name = "inner" if "inner" in task else "performed"
-        class_selections[condition_name] = list(range(epoch_counter, epoch_counter + len(epochs)))
-        epoch_counter += len(epochs)
-        print(f"Class '{condition_name}': {len(epochs)} epochs (indices {class_selections[condition_name][0]}-{class_selections[condition_name][-1]})")
-    
-    # Combine all epochs
-    print("Combining epochs from both conditions...")
-    combined_epochs_list = []
-    for task in ["inner_speech", "performed_speech"]:
-        if task in all_epochs:
-            combined_epochs_list.extend(all_epochs[task])
-    
-    if combined_epochs_list:
-        # Create a combined epochs object
-        # This is a simplified approach - in practice you might want to concatenate differently
-        first_epochs = list(all_epochs.values())[0]
-        combined_epochs = first_epochs.copy()
+        task_name = "inner" if "inner" in task else "performed"
         
-        # For now, let's save each condition separately and create class labels
-        for task, epochs in all_epochs.items():
-            condition_name = "inner" if "inner" in task else "performed"
-            
-            # Save epochs as numpy array for ML classifiers
-            epochs_data = epochs.get_data()  # Shape: (n_epochs, n_channels, n_times)
-            
-            # Split into train/test (simple 80/20 split)
-            n_epochs = len(epochs_data)
-            n_train = int(0.8 * n_epochs)
-            
-            train_data = epochs_data[:n_train]
-            test_data = epochs_data[n_train:]
-            
-            # Save training data
-            train_filename = pilot_classes_dir / f"pilot_{condition_name}_train.npy"
-            test_filename = pilot_classes_dir / f"pilot_{condition_name}_test.npy"
-            
-            np.save(train_filename, train_data)
-            np.save(test_filename, test_data)
-            
-            print(f"Saved {condition_name} training data: {train_data.shape} -> {train_filename}")
-            print(f"Saved {condition_name} test data: {test_data.shape} -> {test_filename}")
+        # Get class epochs
+        epoch_events = epochs.events[:, 2]
+        select_epochs = epochs[epoch_events == 1]
+        no_select_epochs = epochs[epoch_events == 2]
+        
+        # Save select vs no_select data
+        condition_dir = training_data_dir / f"{task_name}_vs_no_select"
+        condition_dir.mkdir(parents=True, exist_ok=True)
+        
+        # Simple train/test split (80/20)
+        select_data = select_epochs.get_data()
+        no_select_data = no_select_epochs.get_data()
+        
+        select_n_train = int(0.8 * len(select_data))
+        no_select_n_train = int(0.8 * len(no_select_data))
+        
+        # Save training data
+        np.save(condition_dir / f"pilot-{task_name}-train.npy", select_data[:select_n_train])
+        np.save(condition_dir / f"pilot-no_select-train.npy", no_select_data[:no_select_n_train])
+        
+        # Save test data  
+        np.save(condition_dir / f"pilot-{task_name}-test.npy", select_data[select_n_train:])
+        np.save(condition_dir / f"pilot-no_select-test.npy", no_select_data[no_select_n_train:])
+        
+        print(f"Saved {task_name} vs no_select training data to: {condition_dir}")
+        print(f"  - {task_name} train: {select_data[:select_n_train].shape}")
+        print(f"  - {task_name} test: {select_data[select_n_train:].shape}")
+        print(f"  - no_select train: {no_select_data[:no_select_n_train].shape}")
+        print(f"  - no_select test: {no_select_data[no_select_n_train:].shape}")
 
 print(f"\n{'='*60}")
 print("Pilot Study Processing Complete!")
@@ -185,4 +253,4 @@ print(f"{'='*60}")
 print(f"Output directory: {pilot_output_dir}")
 print(f"Events saved: Check CSV files for event codes and timestamps")
 print(f"Preprocessed epochs: Check .fif files")
-print(f"ML-ready data: Check classes/ folder for .npy files")
+print(f"Class data: Check classes/ folder for split epochs (.npy files)")
