@@ -11,7 +11,7 @@ import json
 from datetime import datetime
 
 # Configuration
-SUBJECT_IDS = ['P005', 'P006', 'P007', 'P008', 'P009', 'P010']
+SUBJECT_IDS = ['P006']# 'P006', 'P007', 'P008', 'P009', 'P010']
 CHANNEL_NAMES = [
     "O1", "Oz", "O2", "PO7", "PO3", "POz", "PO4", "PO8",
     "P7", "P5", "P3", "P1", "Pz", "P2", "P4", "P6", "P8",
@@ -26,7 +26,7 @@ FREQUENCY_BANDS = {
     'beta': (13, 30), 'gamma': (30, 50), 'high_gamma': (50, 100)
 }
 
-def extract_all_features(X, sfreq=500):
+def extract_all_features(X, sfreq=1000):
     """Extract comprehensive EEG features"""
     n_trials, n_channels, n_times = X.shape
     all_features = []
@@ -153,12 +153,12 @@ def load_data(subject_ids):
     for subject_id in subject_ids:
         try:
             # Load training data
-            rest_train = np.load(f'training_data/inner_vs_random/{subject_id}-rest-train.npy')
-            inner_train = np.load(f'training_data/inner_vs_random/{subject_id}-inner-train.npy')
+            rest_train = np.load(f'training_data_no_bad_channels/inner_vs_random/{subject_id}-rest-train.npy')
+            inner_train = np.load(f'training_data_no_bad_channels/inner_vs_random/{subject_id}-inner-train.npy')
             
             # Load test data  
-            rest_test = np.load(f'training_data/inner_vs_random/{subject_id}-rest-test.npy')
-            inner_test = np.load(f'training_data/inner_vs_random/{subject_id}-inner-test.npy')
+            rest_test = np.load(f'training_data_no_bad_channels/inner_vs_random/{subject_id}-rest-test.npy')
+            inner_test = np.load(f'training_data_no_bad_channels/inner_vs_random/{subject_id}-inner-test.npy')
             
             # Normalize each trial
             def normalize_trials(X):
@@ -246,7 +246,7 @@ def test_30s_epochs(lr_selected, scaler, selector, sfreq=1000):
     
     # Calculate chunk parameters
     chunk_duration = 4  # seconds
-    chunk_samples = chunk_duration * sfreq  # 4s * 500Hz = 2000 samples
+    chunk_samples = chunk_duration * sfreq  # 4s * 1000Hz = 4000 samples
     
     n_epochs, n_channels, n_times = epochs_data.shape
     n_chunks_per_epoch = n_times // chunk_samples
@@ -263,7 +263,9 @@ def test_30s_epochs(lr_selected, scaler, selector, sfreq=1000):
     
     print(f"\nProcessing each 30s epoch:")
     print("-" * 70)
-    
+    import sys
+
+    sys.exit()
     for epoch_idx in range(n_epochs):
         epoch_data = epochs_data[epoch_idx]
         chunk_predictions = []

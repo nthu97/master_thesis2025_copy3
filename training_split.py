@@ -2,10 +2,10 @@ import numpy as np
 from pathlib import Path
 
 # Configuration
-SUBJECT_IDS = ['P007', 'P008', 'P009', 'P010', 'P005', 'P006']
+SUBJECT_IDS = ['P006']# 'P008', 'P009', 'P010', 'P005', 'P006']
 TEST_SIZE = 0.2  # 20% test size
-SOURCE_DIR = Path(r"C:\Users\bartek\GitHub\master_thesis\preprocessed_4sv3\classes")
-OUTPUT_DIR = Path('training_data/inner_vs_rest')
+SOURCE_DIR = Path(r"C:\Users\bartek\GitHub\master_thesis\preprocessed_4s_no_bad_channels\classes")
+OUTPUT_DIR = Path('training_data_no_bad_channels/inner_vs_random')
 
 # Create output directory with parents
 OUTPUT_DIR.mkdir(parents=True, exist_ok=True)
@@ -14,7 +14,7 @@ OUTPUT_DIR.mkdir(parents=True, exist_ok=True)
 for SUBJECT_ID in SUBJECT_IDS:
     # Load data
     inner_data = np.load(SOURCE_DIR / f'{SUBJECT_ID}-S001-inner-001-inner.npy')
-    rest_data = np.load(SOURCE_DIR / f'{SUBJECT_ID}-S001-inner-001-rest.npy')
+    rest_data = np.load(SOURCE_DIR / f'{SUBJECT_ID}-S001-inner-001-random.npy')
     
     # Calculate step size for sampling
     inner_step = int(1 / TEST_SIZE)

@@ -150,10 +150,10 @@ def interpolate_bad_channels_per_epoch(epochs, epoch_bad_channels):
     return epochs_interpolated
 
 
-def find_clean_windows_and_add_markers(events, window_duration_ms=4000, min_gap_ms=4000, exclude_end_ms=3500):
+def find_clean_windows_and_add_markers(events, window_duration_ms=4000, min_gap_ms=4000, exclude_end_ms=4000):
     """
     Find clean windows WITHIN trials and add markers (code 800) at the end of each window.
-    Avoids placing windows in the last 3.5 seconds of each trial.
+    Avoids placing windows in the last 4 seconds of each trial.
     Returns the combined array with original events and new markers, sorted by timestamp.
     
     Parameters:
@@ -164,7 +164,7 @@ def find_clean_windows_and_add_markers(events, window_duration_ms=4000, min_gap_
         Duration of the window to search for (in milliseconds)
     min_gap_ms : int, default 4000
         Minimum gap between returned windows to avoid overlap (in milliseconds)
-    exclude_end_ms : int, default 3500
+    exclude_end_ms : int, default 4000
         Exclude this many milliseconds from the end of each trial (in milliseconds)
     
     Returns:
@@ -296,7 +296,7 @@ def filter_events(events_array):
         numpy.ndarray: Filtered events array with modified event types
     """
     # return events_array
-    # return events_array[events_array[:, 2] == 99]
+    return events_array[events_array[:, 2] == 99]
 
     # Make a copy to avoid modifying the original array
     events_copy = events_array.copy()
@@ -344,21 +344,21 @@ def preprocess_data(raw_eeg, events_filtered):
     """
     # Basic preprocessing
     # raw_eeg.resample(sfreq=250, npad="auto", n_jobs=8)  # Resample to 250 Hz
-    raw_eeg.filter(l_freq=1, h_freq=30, n_jobs=8)
-    raw_eeg.notch_filter(freqs=[50], n_jobs=8)  # power line noise
+    raw_eeg.filter(l_freq=0.5, h_freq=100)
+    raw_eeg.notch_filter(freqs=[50])  # power line noise
     
     # Apply ICA before epoching (moved from after bad channel detection)
     raw_eeg = ica_removal(raw_eeg)
 
     # Create epochs for both event types (99 and 800)
-    event_id = {"task": 200, "random": 800}  # Support both original and clean window events
-    epochs = mne.Epochs(raw_eeg, events_filtered, event_id=99, tmin=-4, tmax=0, 
+    event_id = {"task": 99, "random": 800}  # Support both original and clean window events
+    epochs = mne.Epochs(raw_eeg, events_filtered, event_id=event_id, tmin=-4, tmax=0, 
                         baseline=None, preload=True)
     
-    # Detect bad channels per epoch
-    epoch_bad_channels, bad_channel_stats = detect_bad_channels_per_epoch(epochs)
+    # # Detect bad channels per epoch
+    # epoch_bad_channels, bad_channel_stats = detect_bad_channels_per_epoch(epochs)
     
-    # Interpolate bad channels per epoch
-    epochs_interpolated = interpolate_bad_channels_per_epoch(epochs, epoch_bad_channels)
+    # # Interpolate bad channels per epoch
+    # epochs_interpolated = interpolate_bad_channels_per_epoch(epochs, epoch_bad_channels)
     
-    return raw_eeg, epochs_interpolated
+    return raw_eeg, epochs

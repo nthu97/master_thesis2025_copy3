@@ -14,7 +14,7 @@ mne.cuda.init_cuda(verbose=False)  # idk why, but its the only way that works
 mne.set_config('MNE_PLOT_SHOW', 'false')
 
 # Define a list of subjects to process
-subjects = ["P006","P008", "P009","P010", "P002", "P007","P005" ]
+subjects = ["P006"]#,"P008", "P009","P010", "P002", "P007","P005" ]
 session_id = "S001"
 task_id = "inner"
 run_id = "001"
@@ -44,8 +44,8 @@ for subject_id in subjects:
     print(f"Processing subject: {subject_id}")
     print(f"{'='*50}")
     
-    preprocessing_path = Path("preprocessed_0.8s_1-30") / f"{subject_id}-{session_id}-{task_id}-{run_id}-epo.fif"
-    classes_dir = Path("preprocessed_0.8s_1-30") / "classes"
+    preprocessing_path = Path("preprocessed_4s_no_bad_channels") / f"{subject_id}-{session_id}-{task_id}-{run_id}-epo.fif"
+    classes_dir = Path("preprocessed_4s_no_bad_channels") / "classes"
     figures_dir = Path("figures") / subject_id
     figures_dir.mkdir(parents=True, exist_ok=True)
     classes_dir.mkdir(parents=True, exist_ok=True)
@@ -61,7 +61,7 @@ for subject_id in subjects:
         events = create_events(eeg_stream, event_stream)
         # save events to a CSV file for later analysis
         events_filtered = filter_events(events)
-        events_new = find_clean_windows_and_add_markers(events, window_duration_ms=500, min_gap_ms=500)
+        events_new = find_clean_windows_and_add_markers(events, window_duration_ms=4000, min_gap_ms=500)
         
         # merge two numpy arrays into sorted one, sort by first column
         events_new = np.concatenate((events_filtered, events_new), axis=0)

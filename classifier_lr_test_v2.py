@@ -137,8 +137,8 @@ def load_epochs_from_npy(subject_id, input_dir="test_data_epochs"):
     print(f"Loaded {len(epochs_data)} epochs from {epochs_file}")
     return epochs_data, epochs_info
 
-def chunk_epoch_to_4s(epoch_data, sfreq=500, chunk_duration=4, overlap=0):
-    """Split a variable-length epoch into 4-second chunks with optional overlap"""
+def chunk_epoch_to_4s(epoch_data, sfreq=1000, chunk_duration=1, overlap=0):
+    """Split a variable-length epoch into 1-second chunks with optional overlap"""
     n_channels, n_times = epoch_data.shape
     chunk_size = int(sfreq * chunk_duration)
     step_size = int(chunk_size * (1 - overlap))
@@ -154,7 +154,7 @@ def chunk_epoch_to_4s(epoch_data, sfreq=500, chunk_duration=4, overlap=0):
     
     return np.array(chunks), chunk_times
 
-def extract_features_single_chunk(chunk_data, sfreq=500):
+def extract_features_single_chunk(chunk_data, sfreq=1000):
     """Extract features from a single 4-second chunk (similar to classifier_lr_test.py)"""
     n_channels, n_times = chunk_data.shape
     features = []
@@ -240,8 +240,8 @@ def normalize_chunk(chunk_data):
     return np.nan_to_num(normalized, nan=0.0, posinf=0.0, neginf=0.0)
 
 def continuous_classify_epoch(epoch_data, epoch_info, model_path='models/eeg_classifier.pkl', 
-                            sfreq=500, chunk_duration=4, overlap=0):
-    """Continuously classify an epoch by chunking it into 4s segments"""
+                            sfreq=1000, chunk_duration=1, overlap=0):
+    """Continuously classify an epoch by chunking it into 1s segments"""
     
     # Load the trained model
     print("Loading trained model...")
@@ -437,7 +437,7 @@ def process_subject_complete_pipeline(subject_id, session_id="001", task="inner"
 # Example usage and main execution
 if __name__ == "__main__":
     # Process a complete subject through the pipeline
-    subject_id = "P007"  # Change this to the desired subject
+    subject_id = "P006"  # Change this to the desired subject
     
     # Run the complete pipeline
     results = process_subject_complete_pipeline(
