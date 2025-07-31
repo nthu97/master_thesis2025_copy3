@@ -6,6 +6,9 @@ from sklearn.feature_selection import SelectKBest, f_classif
 from sklearn.metrics import accuracy_score, balanced_accuracy_score, classification_report
 from sklearn.preprocessing import StandardScaler
 import os
+import pickle
+import json
+from datetime import datetime
 
 # Configuration
 SUBJECT_IDS = ['P005', 'P006', 'P007', 'P008', 'P009', 'P010']
@@ -189,6 +192,189 @@ def load_data(subject_ids):
     print(f"Global dataset: Train {X_train.shape}, Test {X_test.shape}")
     return X_train, y_train, X_test, y_test
 
+def save_models(lr_selected, scaler, selector, selected_features, feature_names):
+    """Save essential models and components for inference"""
+    
+    # Create models directory
+    models_dir = 'models'
+    os.makedirs(models_dir, exist_ok=True)
+    
+    # Save everything in a single file for simplicity
+    model_package = {
+        'model': lr_selected,
+        'scaler': scaler,
+        'selector': selector,
+        'selected_features': selected_features,
+        'all_feature_names': feature_names,
+        'channel_names': CHANNEL_NAMES,
+        'frequency_bands': FREQUENCY_BANDS
+    }
+    
+    with open(f'{models_dir}/eeg_classifier.pkl', 'wb') as f:
+        pickle.dump(model_package, f)
+    
+    print(f"Model saved to: models/eeg_classifier.pkl")
+    
+def load_model():
+    """Load saved model package"""
+    with open('models/eeg_classifier.pkl', 'rb') as f:
+        model_package = pickle.load(f)
+    return model_package
+
+def test_30s_epochs(lr_selected, scaler, selector, sfreq=1000):
+    """Test the model on 30-second epochs chunked into 4-second segments"""
+    print("\n5. TESTING ON 30-SECOND EPOCHS:")
+    print("=" * 50)
+    
+    # Load the 30-second epochs file
+    try:
+        epochs_data = np.load('numpy_epochs/P007_S001_inner_001_30.0s_epochs.npy')
+        print(f"Loaded epochs data shape: {epochs_data.shape}")
+    except Exception as e:
+        print(f"Error loading 30s epochs file: {e}")
+        return
+    
+    # Normalize each trial (same as training data)
+    def normalize_trials(X):
+        for trial in range(X.shape[0]):
+            mean_val = np.mean(X[trial], axis=1, keepdims=True)
+            std_val = np.std(X[trial], axis=1, keepdims=True)
+            X[trial] = (X[trial] - mean_val) / (std_val + 1e-8)
+        return np.nan_to_num(X, nan=0.0, posinf=0.0, neginf=0.0)
+    
+    epochs_data = normalize_trials(epochs_data)
+    
+    # Calculate chunk parameters
+    chunk_duration = 4  # seconds
+    chunk_samples = chunk_duration * sfreq  # 4s * 500Hz = 2000 samples
+    
+    n_epochs, n_channels, n_times = epochs_data.shape
+    n_chunks_per_epoch = n_times // chunk_samples
+    
+    print(f"\nChunking parameters:")
+    print(f"  - Chunk duration: {chunk_duration}s ({chunk_samples} samples)")
+    print(f"  - Chunks per epoch: {n_chunks_per_epoch}")
+    print(f"  - Total chunks to test: {n_epochs * n_chunks_per_epoch}")
+    
+    # Store results for each epoch
+    epoch_results = []
+    all_predictions = []
+    all_probabilities = []
+    
+    print(f"\nProcessing each 30s epoch:")
+    print("-" * 70)
+    
+    for epoch_idx in range(n_epochs):
+        epoch_data = epochs_data[epoch_idx]
+        chunk_predictions = []
+        chunk_probabilities = []
+        
+        print(f"\nEpoch {epoch_idx + 1}/{n_epochs}:")
+        
+        # Process each 4-second chunk
+        for chunk_idx in range(n_chunks_per_epoch):
+            start_idx = chunk_idx * chunk_samples
+            end_idx = start_idx + chunk_samples
+            
+            # Extract chunk
+            chunk = epoch_data[:, start_idx:end_idx]
+            chunk_reshaped = chunk.reshape(1, n_channels, chunk_samples)
+            
+            # Extract features
+            chunk_features, _ = extract_all_features(chunk_reshaped, sfreq=sfreq)
+            
+            # Scale features
+            chunk_features_scaled = scaler.transform(chunk_features)
+            
+            # Select features
+            chunk_features_selected = selector.transform(chunk_features_scaled)
+            
+            # Predict
+            prediction = lr_selected.predict(chunk_features_selected)[0]
+            probability = lr_selected.predict_proba(chunk_features_selected)[0]
+            
+            chunk_predictions.append(prediction)
+            chunk_probabilities.append(probability)
+            
+            # Print chunk result
+            class_label = "Inner" if prediction == 1 else "Rest"
+            confidence = probability[int(prediction)]
+            print(f"  Chunk {chunk_idx + 1}: {class_label} (confidence: {confidence:.3f})")
+        
+        # Calculate epoch-level statistics
+        epoch_predictions = np.array(chunk_predictions)
+        epoch_probabilities = np.array(chunk_probabilities)
+        
+        # Majority vote for the epoch
+        majority_vote = 1 if np.sum(epoch_predictions) > n_chunks_per_epoch / 2 else 0
+        avg_inner_prob = np.mean(epoch_probabilities[:, 1])
+        
+        # Store results
+        epoch_result = {
+            'epoch_idx': epoch_idx,
+            'chunk_predictions': chunk_predictions,
+            'chunk_probabilities': chunk_probabilities,
+            'majority_vote': majority_vote,
+            'avg_inner_prob': avg_inner_prob,
+            'inner_chunks': int(np.sum(epoch_predictions)),
+            'rest_chunks': int(n_chunks_per_epoch - np.sum(epoch_predictions))
+        }
+        epoch_results.append(epoch_result)
+        
+        print(f"  Summary: {epoch_result['inner_chunks']} Inner, {epoch_result['rest_chunks']} Rest chunks")
+        print(f"  Majority vote: {'Inner' if majority_vote == 1 else 'Rest'} (avg Inner prob: {avg_inner_prob:.3f})")
+        
+        all_predictions.extend(chunk_predictions)
+        all_probabilities.extend(chunk_probabilities)
+    
+    # Overall statistics
+    print(f"\n{'='*70}")
+    print("OVERALL STATISTICS:")
+    print(f"  - Total chunks analyzed: {len(all_predictions)}")
+    print(f"  - Inner chunks: {np.sum(all_predictions)} ({np.sum(all_predictions)/len(all_predictions)*100:.1f}%)")
+    print(f"  - Rest chunks: {len(all_predictions) - np.sum(all_predictions)} ({(1-np.sum(all_predictions)/len(all_predictions))*100:.1f}%)")
+    
+    # Epoch-level statistics
+    majority_votes = [r['majority_vote'] for r in epoch_results]
+    print(f"\n  - Epochs classified as Inner: {np.sum(majority_votes)} ({np.sum(majority_votes)/len(majority_votes)*100:.1f}%)")
+    print(f"  - Epochs classified as Rest: {len(majority_votes) - np.sum(majority_votes)} ({(1-np.sum(majority_votes)/len(majority_votes))*100:.1f}%)")
+    
+    # Save detailed results
+    os.makedirs('results', exist_ok=True)
+    
+    # Save summary to text file
+    with open('results/30s_epoch_test_results.txt', 'w') as f:
+        f.write("30-Second Epoch Test Results\n")
+        f.write("=" * 50 + "\n\n")
+        
+        for result in epoch_results:
+            f.write(f"Epoch {result['epoch_idx'] + 1}:\n")
+            f.write(f"  Chunk predictions: {result['chunk_predictions']}\n")
+            f.write(f"  Inner chunks: {result['inner_chunks']}, Rest chunks: {result['rest_chunks']}\n")
+            f.write(f"  Majority vote: {'Inner' if result['majority_vote'] == 1 else 'Rest'}\n")
+            f.write(f"  Average Inner probability: {result['avg_inner_prob']:.3f}\n\n")
+        
+        f.write("\nOverall Statistics:\n")
+        f.write(f"  Total chunks: {len(all_predictions)}\n")
+        f.write(f"  Inner chunks: {np.sum(all_predictions)} ({np.sum(all_predictions)/len(all_predictions)*100:.1f}%)\n")
+        f.write(f"  Rest chunks: {len(all_predictions) - np.sum(all_predictions)} ({(1-np.sum(all_predictions)/len(all_predictions))*100:.1f}%)\n")
+        f.write(f"  Epochs as Inner: {np.sum(majority_votes)} ({np.sum(majority_votes)/len(majority_votes)*100:.1f}%)\n")
+        f.write(f"  Epochs as Rest: {len(majority_votes) - np.sum(majority_votes)} ({(1-np.sum(majority_votes)/len(majority_votes))*100:.1f}%)\n")
+    
+    # Save detailed results as pickle
+    with open('results/30s_epoch_detailed_results.pkl', 'wb') as f:
+        pickle.dump({
+            'epoch_results': epoch_results,
+            'all_predictions': all_predictions,
+            'all_probabilities': all_probabilities
+        }, f)
+    
+    print(f"\nDetailed results saved to:")
+    print(f"  - results/30s_epoch_test_results.txt")
+    print(f"  - results/30s_epoch_detailed_results.pkl")
+    
+    return epoch_results
+
 def main():
     print("EEG Feature Selection with Logistic Regression")
     print("=" * 50)
@@ -279,6 +465,16 @@ def main():
             f.write(f"{i+1:2d}. {feat:<40} F-score: {score:.3f}\n")
     
     print(f"\nResults saved to: results/feature_selection_results.txt")
+    
+    # Save models
+    print("\n4. SAVING MODELS:")
+    print("-" * 17)
+    save_models(lr_selected, scaler, selector, selected_features, feature_names)
+    
+    print(f"\nAll models saved successfully!")
+    
+    # Test on 30-second epochs
+    test_30s_epochs(lr_selected, scaler, selector)
     
     return lr_all, lr_selected, selected_features, f_scores
 

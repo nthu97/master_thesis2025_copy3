@@ -1,0 +1,730 @@
+30-Second Epoch Test Results
+==================================================
+
+Epoch 1:
+  Chunk predictions: [1.0, 1.0, 1.0, 0.0, 1.0, 1.0, 1.0]
+  Inner chunks: 6, Rest chunks: 1
+  Majority vote: Inner
+  Average Inner probability: 0.857
+
+Epoch 2:
+  Chunk predictions: [0.0, 0.0, 1.0, 1.0, 1.0, 1.0, 1.0]
+  Inner chunks: 5, Rest chunks: 2
+  Majority vote: Inner
+  Average Inner probability: 0.714
+
+Epoch 3:
+  Chunk predictions: [1.0, 0.0, 0.0, 0.0, 1.0, 1.0, 0.0]
+  Inner chunks: 3, Rest chunks: 4
+  Majority vote: Rest
+  Average Inner probability: 0.429
+
+Epoch 4:
+  Chunk predictions: [1.0, 1.0, 1.0, 0.0, 0.0, 1.0, 1.0]
+  Inner chunks: 5, Rest chunks: 2
+  Majority vote: Inner
+  Average Inner probability: 0.714
+
+Epoch 5:
+  Chunk predictions: [0.0, 1.0, 0.0, 0.0, 0.0, 1.0, 1.0]
+  Inner chunks: 3, Rest chunks: 4
+  Majority vote: Rest
+  Average Inner probability: 0.429
+
+Epoch 6:
+  Chunk predictions: [0.0, 0.0, 1.0, 1.0, 0.0, 0.0, 1.0]
+  Inner chunks: 3, Rest chunks: 4
+  Majority vote: Rest
+  Average Inner probability: 0.429
+
+Epoch 7:
+  Chunk predictions: [0.0, 0.0, 1.0, 1.0, 0.0, 1.0, 0.0]
+  Inner chunks: 3, Rest chunks: 4
+  Majority vote: Rest
+  Average Inner probability: 0.429
+
+Epoch 8:
+  Chunk predictions: [1.0, 1.0, 0.0, 0.0, 1.0, 1.0, 1.0]
+  Inner chunks: 5, Rest chunks: 2
+  Majority vote: Inner
+  Average Inner probability: 0.714
+
+Epoch 9:
+  Chunk predictions: [0.0, 1.0, 0.0, 1.0, 0.0, 0.0, 1.0]
+  Inner chunks: 3, Rest chunks: 4
+  Majority vote: Rest
+  Average Inner probability: 0.429
+
+Epoch 10:
+  Chunk predictions: [0.0, 0.0, 1.0, 1.0, 0.0, 0.0, 1.0]
+  Inner chunks: 3, Rest chunks: 4
+  Majority vote: Rest
+  Average Inner probability: 0.429
+
+Epoch 11:
+  Chunk predictions: [1.0, 0.0, 0.0, 0.0, 1.0, 1.0, 1.0]
+  Inner chunks: 4, Rest chunks: 3
+  Majority vote: Inner
+  Average Inner probability: 0.571
+
+Epoch 12:
+  Chunk predictions: [0.0, 0.0, 1.0, 1.0, 1.0, 1.0, 1.0]
+  Inner chunks: 5, Rest chunks: 2
+  Majority vote: Inner
+  Average Inner probability: 0.714
+
+Epoch 13:
+  Chunk predictions: [1.0, 1.0, 0.0, 0.0, 0.0, 1.0, 0.0]
+  Inner chunks: 3, Rest chunks: 4
+  Majority vote: Rest
+  Average Inner probability: 0.429
+
+Epoch 14:
+  Chunk predictions: [1.0, 1.0, 1.0, 0.0, 0.0, 0.0, 0.0]
+  Inner chunks: 3, Rest chunks: 4
+  Majority vote: Rest
+  Average Inner probability: 0.429
+
+Epoch 15:
+  Chunk predictions: [0.0, 1.0, 1.0, 0.0, 1.0, 0.0, 1.0]
+  Inner chunks: 4, Rest chunks: 3
+  Majority vote: Inner
+  Average Inner probability: 0.571
+
+Epoch 16:
+  Chunk predictions: [0.0, 0.0, 1.0, 1.0, 1.0, 1.0, 1.0]
+  Inner chunks: 5, Rest chunks: 2
+  Majority vote: Inner
+  Average Inner probability: 0.714
+
+Epoch 17:
+  Chunk predictions: [0.0, 0.0, 0.0, 1.0, 1.0, 1.0, 1.0]
+  Inner chunks: 4, Rest chunks: 3
+  Majority vote: Inner
+  Average Inner probability: 0.571
+
+Epoch 18:
+  Chunk predictions: [1.0, 1.0, 0.0, 0.0, 1.0, 1.0, 1.0]
+  Inner chunks: 5, Rest chunks: 2
+  Majority vote: Inner
+  Average Inner probability: 0.714
+
+Epoch 19:
+  Chunk predictions: [0.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0]
+  Inner chunks: 6, Rest chunks: 1
+  Majority vote: Inner
+  Average Inner probability: 0.857
+
+Epoch 20:
+  Chunk predictions: [1.0, 1.0, 1.0, 0.0, 0.0, 0.0, 1.0]
+  Inner chunks: 4, Rest chunks: 3
+  Majority vote: Inner
+  Average Inner probability: 0.571
+
+Epoch 21:
+  Chunk predictions: [0.0, 0.0, 1.0, 0.0, 1.0, 0.0, 0.0]
+  Inner chunks: 2, Rest chunks: 5
+  Majority vote: Rest
+  Average Inner probability: 0.286
+
+Epoch 22:
+  Chunk predictions: [0.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0]
+  Inner chunks: 6, Rest chunks: 1
+  Majority vote: Inner
+  Average Inner probability: 0.857
+
+Epoch 23:
+  Chunk predictions: [0.0, 0.0, 1.0, 1.0, 1.0, 1.0, 1.0]
+  Inner chunks: 5, Rest chunks: 2
+  Majority vote: Inner
+  Average Inner probability: 0.714
+
+Epoch 24:
+  Chunk predictions: [1.0, 1.0, 1.0, 0.0, 0.0, 1.0, 1.0]
+  Inner chunks: 5, Rest chunks: 2
+  Majority vote: Inner
+  Average Inner probability: 0.714
+
+Epoch 25:
+  Chunk predictions: [1.0, 1.0, 0.0, 0.0, 1.0, 1.0, 1.0]
+  Inner chunks: 5, Rest chunks: 2
+  Majority vote: Inner
+  Average Inner probability: 0.714
+
+Epoch 26:
+  Chunk predictions: [1.0, 1.0, 1.0, 0.0, 0.0, 0.0, 1.0]
+  Inner chunks: 4, Rest chunks: 3
+  Majority vote: Inner
+  Average Inner probability: 0.571
+
+Epoch 27:
+  Chunk predictions: [1.0, 1.0, 1.0, 1.0, 0.0, 1.0, 0.0]
+  Inner chunks: 5, Rest chunks: 2
+  Majority vote: Inner
+  Average Inner probability: 0.714
+
+Epoch 28:
+  Chunk predictions: [1.0, 0.0, 0.0, 1.0, 1.0, 1.0, 1.0]
+  Inner chunks: 5, Rest chunks: 2
+  Majority vote: Inner
+  Average Inner probability: 0.714
+
+Epoch 29:
+  Chunk predictions: [1.0, 1.0, 0.0, 0.0, 0.0, 1.0, 1.0]
+  Inner chunks: 4, Rest chunks: 3
+  Majority vote: Inner
+  Average Inner probability: 0.571
+
+Epoch 30:
+  Chunk predictions: [1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 1.0]
+  Inner chunks: 3, Rest chunks: 4
+  Majority vote: Rest
+  Average Inner probability: 0.429
+
+Epoch 31:
+  Chunk predictions: [0.0, 0.0, 1.0, 1.0, 1.0, 1.0, 1.0]
+  Inner chunks: 5, Rest chunks: 2
+  Majority vote: Inner
+  Average Inner probability: 0.714
+
+Epoch 32:
+  Chunk predictions: [1.0, 1.0, 0.0, 0.0, 1.0, 1.0, 1.0]
+  Inner chunks: 5, Rest chunks: 2
+  Majority vote: Inner
+  Average Inner probability: 0.714
+
+Epoch 33:
+  Chunk predictions: [1.0, 1.0, 1.0, 0.0, 0.0, 1.0, 1.0]
+  Inner chunks: 5, Rest chunks: 2
+  Majority vote: Inner
+  Average Inner probability: 0.714
+
+Epoch 34:
+  Chunk predictions: [0.0, 0.0, 1.0, 1.0, 1.0, 1.0, 1.0]
+  Inner chunks: 5, Rest chunks: 2
+  Majority vote: Inner
+  Average Inner probability: 0.714
+
+Epoch 35:
+  Chunk predictions: [1.0, 1.0, 0.0, 0.0, 0.0, 1.0, 1.0]
+  Inner chunks: 4, Rest chunks: 3
+  Majority vote: Inner
+  Average Inner probability: 0.571
+
+Epoch 36:
+  Chunk predictions: [0.0, 1.0, 1.0, 0.0, 0.0, 1.0, 1.0]
+  Inner chunks: 4, Rest chunks: 3
+  Majority vote: Inner
+  Average Inner probability: 0.571
+
+Epoch 37:
+  Chunk predictions: [1.0, 1.0, 1.0, 0.0, 0.0, 1.0, 1.0]
+  Inner chunks: 5, Rest chunks: 2
+  Majority vote: Inner
+  Average Inner probability: 0.714
+
+Epoch 38:
+  Chunk predictions: [1.0, 0.0, 1.0, 0.0, 0.0, 1.0, 1.0]
+  Inner chunks: 4, Rest chunks: 3
+  Majority vote: Inner
+  Average Inner probability: 0.571
+
+Epoch 39:
+  Chunk predictions: [1.0, 0.0, 0.0, 0.0, 0.0, 1.0, 0.0]
+  Inner chunks: 2, Rest chunks: 5
+  Majority vote: Rest
+  Average Inner probability: 0.287
+
+Epoch 40:
+  Chunk predictions: [1.0, 1.0, 0.0, 0.0, 0.0, 1.0, 1.0]
+  Inner chunks: 4, Rest chunks: 3
+  Majority vote: Inner
+  Average Inner probability: 0.571
+
+Epoch 41:
+  Chunk predictions: [1.0, 0.0, 0.0, 0.0, 0.0, 1.0, 0.0]
+  Inner chunks: 2, Rest chunks: 5
+  Majority vote: Rest
+  Average Inner probability: 0.286
+
+Epoch 42:
+  Chunk predictions: [1.0, 1.0, 1.0, 0.0, 0.0, 1.0, 1.0]
+  Inner chunks: 5, Rest chunks: 2
+  Majority vote: Inner
+  Average Inner probability: 0.714
+
+Epoch 43:
+  Chunk predictions: [1.0, 0.0, 0.0, 1.0, 1.0, 1.0, 1.0]
+  Inner chunks: 5, Rest chunks: 2
+  Majority vote: Inner
+  Average Inner probability: 0.714
+
+Epoch 44:
+  Chunk predictions: [0.0, 0.0, 1.0, 1.0, 0.0, 1.0, 1.0]
+  Inner chunks: 4, Rest chunks: 3
+  Majority vote: Inner
+  Average Inner probability: 0.571
+
+Epoch 45:
+  Chunk predictions: [0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0]
+  Inner chunks: 2, Rest chunks: 5
+  Majority vote: Rest
+  Average Inner probability: 0.286
+
+Epoch 46:
+  Chunk predictions: [0.0, 0.0, 1.0, 0.0, 0.0, 1.0, 1.0]
+  Inner chunks: 3, Rest chunks: 4
+  Majority vote: Rest
+  Average Inner probability: 0.429
+
+Epoch 47:
+  Chunk predictions: [0.0, 0.0, 0.0, 0.0, 0.0, 1.0, 1.0]
+  Inner chunks: 2, Rest chunks: 5
+  Majority vote: Rest
+  Average Inner probability: 0.286
+
+Epoch 48:
+  Chunk predictions: [1.0, 0.0, 0.0, 1.0, 1.0, 1.0, 1.0]
+  Inner chunks: 5, Rest chunks: 2
+  Majority vote: Inner
+  Average Inner probability: 0.714
+
+Epoch 49:
+  Chunk predictions: [1.0, 0.0, 0.0, 0.0, 1.0, 1.0, 1.0]
+  Inner chunks: 4, Rest chunks: 3
+  Majority vote: Inner
+  Average Inner probability: 0.571
+
+Epoch 50:
+  Chunk predictions: [0.0, 0.0, 1.0, 1.0, 1.0, 1.0, 1.0]
+  Inner chunks: 5, Rest chunks: 2
+  Majority vote: Inner
+  Average Inner probability: 0.714
+
+Epoch 51:
+  Chunk predictions: [1.0, 0.0, 0.0, 1.0, 1.0, 1.0, 1.0]
+  Inner chunks: 5, Rest chunks: 2
+  Majority vote: Inner
+  Average Inner probability: 0.714
+
+Epoch 52:
+  Chunk predictions: [0.0, 1.0, 0.0, 0.0, 1.0, 1.0, 1.0]
+  Inner chunks: 4, Rest chunks: 3
+  Majority vote: Inner
+  Average Inner probability: 0.571
+
+Epoch 53:
+  Chunk predictions: [0.0, 1.0, 1.0, 1.0, 0.0, 0.0, 1.0]
+  Inner chunks: 4, Rest chunks: 3
+  Majority vote: Inner
+  Average Inner probability: 0.571
+
+Epoch 54:
+  Chunk predictions: [0.0, 0.0, 1.0, 0.0, 0.0, 1.0, 1.0]
+  Inner chunks: 3, Rest chunks: 4
+  Majority vote: Rest
+  Average Inner probability: 0.429
+
+Epoch 55:
+  Chunk predictions: [1.0, 1.0, 0.0, 1.0, 1.0, 1.0, 1.0]
+  Inner chunks: 6, Rest chunks: 1
+  Majority vote: Inner
+  Average Inner probability: 0.857
+
+Epoch 56:
+  Chunk predictions: [0.0, 0.0, 1.0, 1.0, 0.0, 0.0, 0.0]
+  Inner chunks: 2, Rest chunks: 5
+  Majority vote: Rest
+  Average Inner probability: 0.286
+
+Epoch 57:
+  Chunk predictions: [0.0, 0.0, 1.0, 1.0, 1.0, 1.0, 1.0]
+  Inner chunks: 5, Rest chunks: 2
+  Majority vote: Inner
+  Average Inner probability: 0.714
+
+Epoch 58:
+  Chunk predictions: [1.0, 1.0, 1.0, 1.0, 0.0, 0.0, 1.0]
+  Inner chunks: 5, Rest chunks: 2
+  Majority vote: Inner
+  Average Inner probability: 0.714
+
+Epoch 59:
+  Chunk predictions: [0.0, 1.0, 0.0, 0.0, 1.0, 1.0, 1.0]
+  Inner chunks: 4, Rest chunks: 3
+  Majority vote: Inner
+  Average Inner probability: 0.571
+
+Epoch 60:
+  Chunk predictions: [0.0, 0.0, 0.0, 0.0, 0.0, 1.0, 1.0]
+  Inner chunks: 2, Rest chunks: 5
+  Majority vote: Rest
+  Average Inner probability: 0.286
+
+Epoch 61:
+  Chunk predictions: [1.0, 0.0, 0.0, 1.0, 1.0, 1.0, 1.0]
+  Inner chunks: 5, Rest chunks: 2
+  Majority vote: Inner
+  Average Inner probability: 0.714
+
+Epoch 62:
+  Chunk predictions: [1.0, 1.0, 0.0, 0.0, 1.0, 1.0, 1.0]
+  Inner chunks: 5, Rest chunks: 2
+  Majority vote: Inner
+  Average Inner probability: 0.714
+
+Epoch 63:
+  Chunk predictions: [1.0, 0.0, 0.0, 1.0, 1.0, 0.0, 0.0]
+  Inner chunks: 3, Rest chunks: 4
+  Majority vote: Rest
+  Average Inner probability: 0.429
+
+Epoch 64:
+  Chunk predictions: [0.0, 1.0, 1.0, 1.0, 0.0, 0.0, 1.0]
+  Inner chunks: 4, Rest chunks: 3
+  Majority vote: Inner
+  Average Inner probability: 0.571
+
+Epoch 65:
+  Chunk predictions: [0.0, 0.0, 0.0, 0.0, 0.0, 1.0, 1.0]
+  Inner chunks: 2, Rest chunks: 5
+  Majority vote: Rest
+  Average Inner probability: 0.286
+
+Epoch 66:
+  Chunk predictions: [1.0, 1.0, 0.0, 0.0, 1.0, 0.0, 1.0]
+  Inner chunks: 4, Rest chunks: 3
+  Majority vote: Inner
+  Average Inner probability: 0.571
+
+Epoch 67:
+  Chunk predictions: [1.0, 1.0, 1.0, 0.0, 0.0, 1.0, 1.0]
+  Inner chunks: 5, Rest chunks: 2
+  Majority vote: Inner
+  Average Inner probability: 0.714
+
+Epoch 68:
+  Chunk predictions: [0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0]
+  Inner chunks: 2, Rest chunks: 5
+  Majority vote: Rest
+  Average Inner probability: 0.286
+
+Epoch 69:
+  Chunk predictions: [1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0]
+  Inner chunks: 2, Rest chunks: 5
+  Majority vote: Rest
+  Average Inner probability: 0.286
+
+Epoch 70:
+  Chunk predictions: [0.0, 1.0, 0.0, 0.0, 1.0, 1.0, 1.0]
+  Inner chunks: 4, Rest chunks: 3
+  Majority vote: Inner
+  Average Inner probability: 0.571
+
+Epoch 71:
+  Chunk predictions: [1.0, 1.0, 1.0, 0.0, 0.0, 0.0, 1.0]
+  Inner chunks: 4, Rest chunks: 3
+  Majority vote: Inner
+  Average Inner probability: 0.571
+
+Epoch 72:
+  Chunk predictions: [1.0, 0.0, 0.0, 1.0, 1.0, 1.0, 1.0]
+  Inner chunks: 5, Rest chunks: 2
+  Majority vote: Inner
+  Average Inner probability: 0.714
+
+Epoch 73:
+  Chunk predictions: [1.0, 0.0, 1.0, 0.0, 1.0, 0.0, 0.0]
+  Inner chunks: 3, Rest chunks: 4
+  Majority vote: Rest
+  Average Inner probability: 0.429
+
+Epoch 74:
+  Chunk predictions: [0.0, 1.0, 0.0, 0.0, 1.0, 1.0, 1.0]
+  Inner chunks: 4, Rest chunks: 3
+  Majority vote: Inner
+  Average Inner probability: 0.571
+
+Epoch 75:
+  Chunk predictions: [0.0, 0.0, 0.0, 1.0, 1.0, 0.0, 1.0]
+  Inner chunks: 3, Rest chunks: 4
+  Majority vote: Rest
+  Average Inner probability: 0.429
+
+Epoch 76:
+  Chunk predictions: [1.0, 1.0, 1.0, 0.0, 0.0, 1.0, 1.0]
+  Inner chunks: 5, Rest chunks: 2
+  Majority vote: Inner
+  Average Inner probability: 0.714
+
+Epoch 77:
+  Chunk predictions: [0.0, 1.0, 1.0, 0.0, 0.0, 1.0, 1.0]
+  Inner chunks: 4, Rest chunks: 3
+  Majority vote: Inner
+  Average Inner probability: 0.571
+
+Epoch 78:
+  Chunk predictions: [0.0, 0.0, 1.0, 1.0, 0.0, 0.0, 0.0]
+  Inner chunks: 2, Rest chunks: 5
+  Majority vote: Rest
+  Average Inner probability: 0.286
+
+Epoch 79:
+  Chunk predictions: [0.0, 0.0, 0.0, 0.0, 0.0, 1.0, 0.0]
+  Inner chunks: 1, Rest chunks: 6
+  Majority vote: Rest
+  Average Inner probability: 0.143
+
+Epoch 80:
+  Chunk predictions: [0.0, 0.0, 1.0, 1.0, 1.0, 1.0, 1.0]
+  Inner chunks: 5, Rest chunks: 2
+  Majority vote: Inner
+  Average Inner probability: 0.714
+
+Epoch 81:
+  Chunk predictions: [0.0, 0.0, 0.0, 0.0, 1.0, 1.0, 1.0]
+  Inner chunks: 3, Rest chunks: 4
+  Majority vote: Rest
+  Average Inner probability: 0.429
+
+Epoch 82:
+  Chunk predictions: [1.0, 1.0, 0.0, 0.0, 1.0, 0.0, 1.0]
+  Inner chunks: 4, Rest chunks: 3
+  Majority vote: Inner
+  Average Inner probability: 0.571
+
+Epoch 83:
+  Chunk predictions: [0.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0]
+  Inner chunks: 6, Rest chunks: 1
+  Majority vote: Inner
+  Average Inner probability: 0.857
+
+Epoch 84:
+  Chunk predictions: [1.0, 1.0, 1.0, 0.0, 0.0, 1.0, 1.0]
+  Inner chunks: 5, Rest chunks: 2
+  Majority vote: Inner
+  Average Inner probability: 0.714
+
+Epoch 85:
+  Chunk predictions: [0.0, 1.0, 0.0, 1.0, 0.0, 1.0, 0.0]
+  Inner chunks: 3, Rest chunks: 4
+  Majority vote: Rest
+  Average Inner probability: 0.429
+
+Epoch 86:
+  Chunk predictions: [1.0, 1.0, 1.0, 1.0, 0.0, 0.0, 1.0]
+  Inner chunks: 5, Rest chunks: 2
+  Majority vote: Inner
+  Average Inner probability: 0.714
+
+Epoch 87:
+  Chunk predictions: [0.0, 0.0, 1.0, 1.0, 1.0, 1.0, 1.0]
+  Inner chunks: 5, Rest chunks: 2
+  Majority vote: Inner
+  Average Inner probability: 0.714
+
+Epoch 88:
+  Chunk predictions: [0.0, 0.0, 0.0, 1.0, 1.0, 1.0, 1.0]
+  Inner chunks: 4, Rest chunks: 3
+  Majority vote: Inner
+  Average Inner probability: 0.571
+
+Epoch 89:
+  Chunk predictions: [1.0, 1.0, 1.0, 1.0, 0.0, 0.0, 0.0]
+  Inner chunks: 4, Rest chunks: 3
+  Majority vote: Inner
+  Average Inner probability: 0.571
+
+Epoch 90:
+  Chunk predictions: [1.0, 1.0, 1.0, 0.0, 1.0, 1.0, 1.0]
+  Inner chunks: 6, Rest chunks: 1
+  Majority vote: Inner
+  Average Inner probability: 0.857
+
+Epoch 91:
+  Chunk predictions: [1.0, 1.0, 0.0, 0.0, 0.0, 1.0, 0.0]
+  Inner chunks: 3, Rest chunks: 4
+  Majority vote: Rest
+  Average Inner probability: 0.429
+
+Epoch 92:
+  Chunk predictions: [1.0, 1.0, 1.0, 0.0, 0.0, 1.0, 1.0]
+  Inner chunks: 5, Rest chunks: 2
+  Majority vote: Inner
+  Average Inner probability: 0.714
+
+Epoch 93:
+  Chunk predictions: [0.0, 1.0, 0.0, 1.0, 1.0, 0.0, 1.0]
+  Inner chunks: 4, Rest chunks: 3
+  Majority vote: Inner
+  Average Inner probability: 0.571
+
+Epoch 94:
+  Chunk predictions: [0.0, 0.0, 1.0, 0.0, 1.0, 1.0, 1.0]
+  Inner chunks: 4, Rest chunks: 3
+  Majority vote: Inner
+  Average Inner probability: 0.571
+
+Epoch 95:
+  Chunk predictions: [1.0, 1.0, 0.0, 0.0, 0.0, 1.0, 1.0]
+  Inner chunks: 4, Rest chunks: 3
+  Majority vote: Inner
+  Average Inner probability: 0.571
+
+Epoch 96:
+  Chunk predictions: [0.0, 0.0, 1.0, 0.0, 0.0, 1.0, 1.0]
+  Inner chunks: 3, Rest chunks: 4
+  Majority vote: Rest
+  Average Inner probability: 0.429
+
+Epoch 97:
+  Chunk predictions: [1.0, 0.0, 0.0, 0.0, 1.0, 1.0, 1.0]
+  Inner chunks: 4, Rest chunks: 3
+  Majority vote: Inner
+  Average Inner probability: 0.571
+
+Epoch 98:
+  Chunk predictions: [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 1.0]
+  Inner chunks: 1, Rest chunks: 6
+  Majority vote: Rest
+  Average Inner probability: 0.143
+
+Epoch 99:
+  Chunk predictions: [1.0, 0.0, 0.0, 1.0, 0.0, 0.0, 1.0]
+  Inner chunks: 3, Rest chunks: 4
+  Majority vote: Rest
+  Average Inner probability: 0.429
+
+Epoch 100:
+  Chunk predictions: [0.0, 0.0, 1.0, 0.0, 0.0, 1.0, 1.0]
+  Inner chunks: 3, Rest chunks: 4
+  Majority vote: Rest
+  Average Inner probability: 0.429
+
+Epoch 101:
+  Chunk predictions: [0.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0]
+  Inner chunks: 6, Rest chunks: 1
+  Majority vote: Inner
+  Average Inner probability: 0.857
+
+Epoch 102:
+  Chunk predictions: [1.0, 0.0, 1.0, 1.0, 1.0, 1.0, 1.0]
+  Inner chunks: 6, Rest chunks: 1
+  Majority vote: Inner
+  Average Inner probability: 0.857
+
+Epoch 103:
+  Chunk predictions: [1.0, 1.0, 1.0, 0.0, 0.0, 0.0, 1.0]
+  Inner chunks: 4, Rest chunks: 3
+  Majority vote: Inner
+  Average Inner probability: 0.571
+
+Epoch 104:
+  Chunk predictions: [1.0, 1.0, 0.0, 0.0, 1.0, 1.0, 1.0]
+  Inner chunks: 5, Rest chunks: 2
+  Majority vote: Inner
+  Average Inner probability: 0.714
+
+Epoch 105:
+  Chunk predictions: [1.0, 0.0, 0.0, 1.0, 1.0, 1.0, 1.0]
+  Inner chunks: 5, Rest chunks: 2
+  Majority vote: Inner
+  Average Inner probability: 0.714
+
+Epoch 106:
+  Chunk predictions: [0.0, 0.0, 0.0, 0.0, 0.0, 1.0, 1.0]
+  Inner chunks: 2, Rest chunks: 5
+  Majority vote: Rest
+  Average Inner probability: 0.286
+
+Epoch 107:
+  Chunk predictions: [1.0, 1.0, 1.0, 0.0, 0.0, 1.0, 1.0]
+  Inner chunks: 5, Rest chunks: 2
+  Majority vote: Inner
+  Average Inner probability: 0.714
+
+Epoch 108:
+  Chunk predictions: [0.0, 0.0, 1.0, 1.0, 1.0, 1.0, 1.0]
+  Inner chunks: 5, Rest chunks: 2
+  Majority vote: Inner
+  Average Inner probability: 0.714
+
+Epoch 109:
+  Chunk predictions: [1.0, 0.0, 0.0, 1.0, 1.0, 1.0, 1.0]
+  Inner chunks: 5, Rest chunks: 2
+  Majority vote: Inner
+  Average Inner probability: 0.714
+
+Epoch 110:
+  Chunk predictions: [0.0, 1.0, 0.0, 0.0, 0.0, 1.0, 1.0]
+  Inner chunks: 3, Rest chunks: 4
+  Majority vote: Rest
+  Average Inner probability: 0.429
+
+Epoch 111:
+  Chunk predictions: [1.0, 1.0, 0.0, 0.0, 0.0, 0.0, 1.0]
+  Inner chunks: 3, Rest chunks: 4
+  Majority vote: Rest
+  Average Inner probability: 0.429
+
+Epoch 112:
+  Chunk predictions: [1.0, 1.0, 1.0, 0.0, 0.0, 0.0, 1.0]
+  Inner chunks: 4, Rest chunks: 3
+  Majority vote: Inner
+  Average Inner probability: 0.571
+
+Epoch 113:
+  Chunk predictions: [0.0, 0.0, 0.0, 1.0, 1.0, 1.0, 1.0]
+  Inner chunks: 4, Rest chunks: 3
+  Majority vote: Inner
+  Average Inner probability: 0.571
+
+Epoch 114:
+  Chunk predictions: [0.0, 0.0, 1.0, 1.0, 1.0, 1.0, 1.0]
+  Inner chunks: 5, Rest chunks: 2
+  Majority vote: Inner
+  Average Inner probability: 0.714
+
+Epoch 115:
+  Chunk predictions: [1.0, 1.0, 1.0, 1.0, 0.0, 0.0, 1.0]
+  Inner chunks: 5, Rest chunks: 2
+  Majority vote: Inner
+  Average Inner probability: 0.714
+
+Epoch 116:
+  Chunk predictions: [1.0, 0.0, 0.0, 1.0, 1.0, 1.0, 1.0]
+  Inner chunks: 5, Rest chunks: 2
+  Majority vote: Inner
+  Average Inner probability: 0.655
+
+Epoch 117:
+  Chunk predictions: [1.0, 1.0, 1.0, 0.0, 0.0, 1.0, 1.0]
+  Inner chunks: 5, Rest chunks: 2
+  Majority vote: Inner
+  Average Inner probability: 0.714
+
+Epoch 118:
+  Chunk predictions: [0.0, 1.0, 1.0, 1.0, 0.0, 0.0, 1.0]
+  Inner chunks: 4, Rest chunks: 3
+  Majority vote: Inner
+  Average Inner probability: 0.571
+
+Epoch 119:
+  Chunk predictions: [1.0, 1.0, 1.0, 1.0, 0.0, 0.0, 1.0]
+  Inner chunks: 5, Rest chunks: 2
+  Majority vote: Inner
+  Average Inner probability: 0.714
+
+Epoch 120:
+  Chunk predictions: [1.0, 1.0, 1.0, 0.0, 0.0, 1.0, 1.0]
+  Inner chunks: 5, Rest chunks: 2
+  Majority vote: Inner
+  Average Inner probability: 0.714
+
+
+Overall Statistics:
+  Total chunks: 840
+  Inner chunks: 488.0 (58.1%)
+  Rest chunks: 352.0 (41.9%)
+  Epochs as Inner: 84 (70.0%)
+  Epochs as Rest: 36 (30.0%)
