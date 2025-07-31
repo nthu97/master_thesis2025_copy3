@@ -193,13 +193,13 @@ for task, epochs in all_epochs.items():
     class_epochs_dict, epoch_labels = split_epochs_into_classes(epochs, class_selections)
     
     # Print class distribution
-    print_class_distribution(class_epochs_dict)
+    print_class_distribution(epoch_labels, class_selections)
     
     # Save class epochs using the proper function
     task_classes_dir = pilot_classes_dir / task
     task_classes_dir.mkdir(parents=True, exist_ok=True)
     
-    save_class_epochs(class_epochs_dict, task_classes_dir, f"pilot_{task}")
+    save_class_epochs(class_epochs_dict, task_classes_dir, f"pilot_{subject_id}", session_id, task, run_id)
     
     print(f"Saved class epochs to: {task_classes_dir}")
 

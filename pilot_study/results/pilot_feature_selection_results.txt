@@ -1,0 +1,69 @@
+Pilot Study EEG Feature Selection Results - Inner Speech Only
+============================================================
+
+All Features     - Accuracy: 0.479, Balanced: 0.479
+Top 50 Features - Accuracy: 0.521, Balanced: 0.521
+Improvement: +0.042 (Accuracy), +0.042 (Balanced)
+
+Selected Features:
+--------------------
+ 1. O1_Skew                                  F-score: 8.971
+ 2. O1_Gamma_Beta_Ratio                      F-score: 4.665
+ 3. Oz_Skew                                  F-score: 7.939
+ 4. PO7_Skew                                 F-score: 7.251
+ 5. PO4_Std                                  F-score: 4.508
+ 6. PO4_Var                                  F-score: 4.508
+ 7. PO4_RMS                                  F-score: 4.508
+ 8. PO4_Hjorth_Activity                      F-score: 4.508
+ 9. PO8_Beta_Power                           F-score: 4.429
+10. PO8_Beta_Alpha_Ratio                     F-score: 4.429
+11. P7_Skew                                  F-score: 5.210
+12. P7_Beta_RelPower                         F-score: 4.283
+13. P7_AR_Coeff_6                            F-score: 4.277
+14. P2_AR_Coeff_3                            F-score: 4.874
+15. P2_AR_Coeff_4                            F-score: 6.353
+16. P2_AR_Coeff_5                            F-score: 6.606
+17. P2_AR_Coeff_6                            F-score: 6.693
+18. P8_Beta_Power                            F-score: 5.089
+19. P8_Beta_Alpha_Ratio                      F-score: 5.089
+20. P8_Hjorth_Complexity                     F-score: 5.351
+21. TP7_AR_Coeff_2                           F-score: 4.835
+22. CP2_PtP                                  F-score: 4.409
+23. C1_Mean                                  F-score: 4.329
+24. Cz_Dom_Freq                              F-score: 11.114
+25. FC3_PSD_Mean                             F-score: 5.946
+26. FC3_Total_Power                          F-score: 5.983
+27. FC3_Hjorth_Mobility                      F-score: 4.457
+28. FC3_Hjorth_Complexity                    F-score: 6.193
+29. FC4_Mean                                 F-score: 6.696
+30. F1_Beta_RelPower                         F-score: 6.510
+31. F2_Kurt                                  F-score: 5.039
+32. F6_Spect_Entropy                         F-score: 4.746
+33. F8_PtP                                   F-score: 5.212
+34. F8_Spect_Entropy                         F-score: 4.290
+35. AF3_Kurt                                 F-score: 5.334
+36. AF4_Beta_Power                           F-score: 5.071
+37. AF4_Beta_Alpha_Ratio                     F-score: 5.071
+38. Fp1_Std                                  F-score: 4.552
+39. Fp1_Var                                  F-score: 4.550
+40. Fp1_Kurt                                 F-score: 7.545
+41. Fp1_RMS                                  F-score: 4.552
+42. Fp1_PtP                                  F-score: 8.255
+43. Fp1_Spect_Entropy                        F-score: 4.806
+44. Fp1_Beta_Power                           F-score: 9.546
+45. Fp1_Gamma_Power                          F-score: 5.303
+46. Fp1_Beta_Alpha_Ratio                     F-score: 9.546
+47. Fp1_Hjorth_Activity                      F-score: 4.550
+48. Fp1_Hjorth_Mobility                      F-score: 7.446
+49. Fp1_Hjorth_Complexity                    F-score: 4.251
+50. Fp2_Mean                                 F-score: 5.054
+
+Classification Report:
+              precision    recall  f1-score   support
+
+   No_Select       0.53      0.33      0.41        24
+      Select       0.52      0.71      0.60        24
+
+    accuracy                           0.52        48
+   macro avg       0.52      0.52      0.50        48
+weighted avg       0.52      0.52      0.50        48
