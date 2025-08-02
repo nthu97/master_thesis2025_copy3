@@ -27,9 +27,12 @@ all_subject_epochs = []  # Store epochs for grand average PSD analysis
 
 # Define frequency bands
 bands = {
+    'Delta': (0.5, 4),
+    'Theta': (4, 8),
     'Alpha': (8, 12),
     'Beta': (13, 30),
-    'Gamma': (30, 45)
+    'Low Gamma': (30, 60),
+    'High Gamma': (60, 100)
 }
 
 # Define time points to analyze (in seconds)
@@ -45,8 +48,8 @@ for subject_id in subjects:
     print(f"Processing subject: {subject_id}")
     print(f"{'='*50}")
     
-    preprocessing_path = Path("preprocessed_4s_no_bad_channels") / f"{subject_id}-{session_id}-{task_id}-{run_id}-epo.fif"
-    classes_dir = Path("preprocessed_4s_no_bad_channels") / "classes"
+    preprocessing_path = Path("preprocessed_4sv3") / f"{subject_id}-{session_id}-{task_id}-{run_id}-epochs.fif"
+    classes_dir = Path("preprocessed_4sv3") / "classes"
     figures_dir = Path("figures") / subject_id
     figures_dir.mkdir(parents=True, exist_ok=True)
     classes_dir.mkdir(parents=True, exist_ok=True)

@@ -1853,8 +1853,8 @@ def compute_grand_average_psd_differences(all_subject_epochs, bands, output_dir=
                 print(f"Skipping subject {subject_idx + 1} - no epochs for {condition}")
                 continue
                 
-            # Compute PSD using multitaper method for better frequency resolution
-            psd = epochs.compute_psd(method='multitaper', fmin=0, fmax=50, verbose=False)
+            # Compute PSD using Welch method
+            psd = epochs.compute_psd(method='welch', fmin=0, fmax=100, verbose=False)
             condition_psds[condition] = psd.average()  # Average across epochs
         
         # Skip if any condition is missing
@@ -1913,10 +1913,8 @@ def compute_grand_average_psd_differences(all_subject_epochs, bands, output_dir=
     for band_data in grand_avg_performed_rest.values():
         all_values.extend(band_data)
     
-    vmin = np.percentile(all_values, 5)
-    vmax = np.percentile(all_values, 95)
-    v_abs = max(abs(vmin), abs(vmax))
-    vmin, vmax = -v_abs, v_abs
+    # Set fixed scale from -3 to +3 dB as requested
+    vmin, vmax = -3, 3
     
     # Plot each band
     for col_idx, (band_name, (fmin, fmax)) in enumerate(bands.items()):
