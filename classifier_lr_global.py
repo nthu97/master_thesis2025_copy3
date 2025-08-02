@@ -11,7 +11,7 @@ import json
 from datetime import datetime
 
 # Configuration
-SUBJECT_IDS = ['P006']# 'P006', 'P007', 'P008', 'P009', 'P010']
+SUBJECT_IDS = ['P005', 'P006', 'P007', 'P008', 'P009', 'P010']
 CHANNEL_NAMES = [
     "O1", "Oz", "O2", "PO7", "PO3", "POz", "PO4", "PO8",
     "P7", "P5", "P3", "P1", "Pz", "P2", "P4", "P6", "P8",

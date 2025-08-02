@@ -1,59 +1,59 @@
 EEG Feature Selection Results
 ==============================
 
-All Features    - Accuracy: 0.902, Balanced: 0.909
-Top 50 Features - Accuracy: 0.854, Balanced: 0.857
-Improvement: -0.049 (Accuracy), -0.051 (Balanced)
+All Features    - Accuracy: 0.957, Balanced: 0.956
+Top 50 Features - Accuracy: 0.861, Balanced: 0.851
+Improvement: -0.096 (Accuracy), -0.105 (Balanced)
 
 Selected Features:
 --------------------
- 1. O1_Dom_Freq                              F-score: 114.206
- 2. Oz_Dom_Freq                              F-score: 59.974
- 3. PO4_Dom_Freq                             F-score: 58.859
- 4. FT8_Std                                  F-score: 361.956
- 5. FT8_Var                                  F-score: 361.920
- 6. FT8_RMS                                  F-score: 361.956
- 7. FT8_PSD_Mean                             F-score: 149.800
- 8. FT8_PSD_Std                              F-score: 68.916
- 9. FT8_PSD_Max                              F-score: 63.234
-10. FT8_Total_Power                          F-score: 151.915
-11. FT8_Beta_Power                           F-score: 184.656
-12. FT8_Beta_RelPower                        F-score: 83.695
-13. FT8_Beta_Alpha_Ratio                     F-score: 184.656
-14. FT8_Hjorth_Activity                      F-score: 361.920
-15. FT10_Std                                 F-score: 60.079
-16. FT10_Var                                 F-score: 60.072
-17. FT10_RMS                                 F-score: 60.079
-18. FT10_Hjorth_Activity                     F-score: 60.072
-19. F8_Std                                   F-score: 72.823
-20. F8_Var                                   F-score: 72.804
-21. F8_RMS                                   F-score: 72.823
-22. F8_Hjorth_Activity                       F-score: 72.804
-23. AF8_Std                                  F-score: 87.987
-24. AF8_Var                                  F-score: 87.960
-25. AF8_RMS                                  F-score: 87.987
-26. AF8_Gamma_RelPower                       F-score: 63.363
-27. AF8_Gamma_Beta_Ratio                     F-score: 58.995
-28. AF8_Hjorth_Activity                      F-score: 87.960
-29. MGFP_Std                                 F-score: 134.513
-30. MGFP_Var                                 F-score: 134.363
-31. MGFP_Skew                                F-score: 114.462
-32. MGFP_RMS                                 F-score: 134.513
-33. MGFP_PtP                                 F-score: 115.978
-34. MGFP_PSD_Mean                            F-score: 104.237
-35. MGFP_PSD_Std                             F-score: 108.805
-36. MGFP_PSD_Max                             F-score: 108.795
-37. MGFP_Total_Power                         F-score: 101.907
-38. MGFP_Spect_Entropy                       F-score: 115.348
-39. MGFP_Beta_Power                          F-score: 100.532
-40. MGFP_Gamma_Power                         F-score: 100.175
-41. MGFP_Beta_RelPower                       F-score: 118.354
-42. MGFP_Gamma_RelPower                      F-score: 124.679
-43. MGFP_Beta_Alpha_Ratio                    F-score: 100.532
-44. MGFP_Gamma_Beta_Ratio                    F-score: 109.051
-45. MGFP_Hjorth_Activity                     F-score: 134.363
-46. MGFP_Hjorth_Mobility                     F-score: 116.157
-47. MGFP_Hjorth_Complexity                   F-score: 127.255
-48. MGFP_AR_Coeff_1                          F-score: 134.549
-49. MGFP_AR_Coeff_2                          F-score: 116.540
-50. MGFP_AR_Coeff_5                          F-score: 133.749
+ 1. PO7_Dom_Freq                             F-score: 184.268
+ 2. PO3_Dom_Freq                             F-score: 145.851
+ 3. PO4_Dom_Freq                             F-score: 152.451
+ 4. P1_Dom_Freq                              F-score: 151.751
+ 5. TP9_Std                                  F-score: 193.224
+ 6. TP9_Var                                  F-score: 193.216
+ 7. TP9_RMS                                  F-score: 193.224
+ 8. TP9_PSD_Mean                             F-score: 157.457
+ 9. TP9_Total_Power                          F-score: 168.502
+10. TP9_Hjorth_Activity                      F-score: 193.216
+11. TP10_Std                                 F-score: 181.045
+12. TP10_Var                                 F-score: 181.036
+13. TP10_RMS                                 F-score: 181.045
+14. TP10_Hjorth_Activity                     F-score: 181.036
+15. T7_Std                                   F-score: 164.290
+16. T7_Var                                   F-score: 164.279
+17. T7_RMS                                   F-score: 164.290
+18. T7_Hjorth_Activity                       F-score: 164.279
+19. FT8_Std                                  F-score: 144.066
+20. FT8_Var                                  F-score: 144.069
+21. FT8_RMS                                  F-score: 144.066
+22. FT8_Hjorth_Activity                      F-score: 144.069
+23. FT10_Std                                 F-score: 180.380
+24. FT10_Var                                 F-score: 180.389
+25. FT10_RMS                                 F-score: 180.380
+26. FT10_Hjorth_Activity                     F-score: 180.389
+27. F8_Std                                   F-score: 148.447
+28. F8_Var                                   F-score: 148.433
+29. F8_RMS                                   F-score: 148.447
+30. F8_Hjorth_Activity                       F-score: 148.433
+31. MGFP_Std                                 F-score: 485.032
+32. MGFP_Var                                 F-score: 484.225
+33. MGFP_Skew                                F-score: 259.851
+34. MGFP_RMS                                 F-score: 485.032
+35. MGFP_PtP                                 F-score: 281.060
+36. MGFP_PSD_Mean                            F-score: 326.483
+37. MGFP_PSD_Std                             F-score: 344.699
+38. MGFP_PSD_Max                             F-score: 344.737
+39. MGFP_Total_Power                         F-score: 317.396
+40. MGFP_Spect_Entropy                       F-score: 366.304
+41. MGFP_Beta_Power                          F-score: 310.642
+42. MGFP_Gamma_Power                         F-score: 309.588
+43. MGFP_Beta_RelPower                       F-score: 381.874
+44. MGFP_Gamma_RelPower                      F-score: 400.810
+45. MGFP_Beta_Alpha_Ratio                    F-score: 310.642
+46. MGFP_Gamma_Beta_Ratio                    F-score: 304.874
+47. MGFP_Hjorth_Activity                     F-score: 484.225
+48. MGFP_Hjorth_Mobility                     F-score: 268.426
+49. MGFP_Hjorth_Complexity                   F-score: 416.694
+50. MGFP_AR_Coeff_1                          F-score: 480.458

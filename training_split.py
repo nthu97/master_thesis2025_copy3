@@ -2,7 +2,7 @@ import numpy as np
 from pathlib import Path
 
 # Configuration
-SUBJECT_IDS = ['P006']# 'P008', 'P009', 'P010', 'P005', 'P006']
+SUBJECT_IDS = ['P007', 'P008', 'P009', 'P010', 'P005', 'P006']
 TEST_SIZE = 0.2  # 20% test size
 SOURCE_DIR = Path(r"C:\Users\bartek\GitHub\master_thesis\preprocessed_4s_no_bad_channels\classes")
 OUTPUT_DIR = Path('training_data_no_bad_channels/inner_vs_random')

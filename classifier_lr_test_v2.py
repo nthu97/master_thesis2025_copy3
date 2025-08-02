@@ -45,7 +45,7 @@ def load_and_preprocess_eeg(subject_id, session_id="001", task="inner", run_id="
     
     print("Applying filters...")
     # Apply filters
-    raw_eeg.filter(l_freq=1, h_freq=30, n_jobs=8)
+    raw_eeg.filter(l_freq=0.5, h_freq=100, n_jobs=8)
     raw_eeg.notch_filter(freqs=[50], n_jobs=8)  # power line noise
     
     print("Applying ICA...")
@@ -137,7 +137,7 @@ def load_epochs_from_npy(subject_id, input_dir="test_data_epochs"):
     print(f"Loaded {len(epochs_data)} epochs from {epochs_file}")
     return epochs_data, epochs_info
 
-def chunk_epoch_to_4s(epoch_data, sfreq=1000, chunk_duration=1, overlap=0):
+def chunk_epoch_to_4s(epoch_data, sfreq=1000, chunk_duration=4, overlap=0):
     """Split a variable-length epoch into 1-second chunks with optional overlap"""
     n_channels, n_times = epoch_data.shape
     chunk_size = int(sfreq * chunk_duration)
@@ -240,7 +240,7 @@ def normalize_chunk(chunk_data):
     return np.nan_to_num(normalized, nan=0.0, posinf=0.0, neginf=0.0)
 
 def continuous_classify_epoch(epoch_data, epoch_info, model_path='models/eeg_classifier.pkl', 
-                            sfreq=1000, chunk_duration=1, overlap=0):
+                            sfreq=1000, chunk_duration=4, overlap=0):
     """Continuously classify an epoch by chunking it into 1s segments"""
     
     # Load the trained model
