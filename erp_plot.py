@@ -2196,7 +2196,7 @@ def plot_time_resolved_band_power(all_subject_epochs, bands, output_dir="figures
                 
                 # Plot group average only for comparison
                 ax.plot(time_display, stats['mean'], color=colors[condition], 
-                       linewidth=3, label=f'{condition.capitalize()}')
+                       linewidth=3, label=f'{condition_labels[condition]}')
                 
                 # Add confidence interval
                 ax.fill_between(time_display, 
