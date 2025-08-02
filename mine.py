@@ -6,7 +6,7 @@ import numpy as np
 # Import the new functions
 from split_epochs import split_epochs_into_classes, save_class_epochs, print_class_distribution
 from annotation import mark_bad_epochs
-from erp_plot import plot_time_resolved_psd_topomaps, plot_erp_comparison, plot_channel_erps, plot_erp_difference, plot_topo_erps, plot_psd_differences, plot_time_specific_spectrogram_differences, plot_time_averaged_spectrogram_differences, plot_average_spectrogram_differences, compute_grand_average_psd_differences
+from erp_plot import plot_time_resolved_psd_topomaps, plot_erp_comparison, plot_channel_erps, plot_erp_difference, plot_topo_erps, plot_psd_differences, plot_time_specific_spectrogram_differences, plot_time_averaged_spectrogram_differences, plot_average_spectrogram_differences, compute_grand_average_psd_differences, plot_time_resolved_band_power
 # Import the new band PSD functions
 from erp_plot import compute_band_psd_at_timepoints, compute_average_band_psd_across_subjects, plot_average_band_power_topomaps, plot_band_power_difference_topomaps, plot_individual_spectrograms
 # mne.set_config('N_JOBS', '8')
@@ -45,8 +45,8 @@ for subject_id in subjects:
     print(f"Processing subject: {subject_id}")
     print(f"{'='*50}")
     
-    preprocessing_path = Path("preprocessed_4s_no_bad_channels") / f"{subject_id}-{session_id}-{task_id}-{run_id}-epo.fif"
-    classes_dir = Path("preprocessed_4s_no_bad_channels") / "classes"
+    preprocessing_path = Path("preprocessed_3s") / f"{subject_id}-{session_id}-{task_id}-{run_id}-epo.fif"
+    classes_dir = Path("preprocessed_3s") / "classes"
     figures_dir = Path("figures") / subject_id
     figures_dir.mkdir(parents=True, exist_ok=True)
     classes_dir.mkdir(parents=True, exist_ok=True)
@@ -350,13 +350,33 @@ if all_subject_epochs:
     grand_avg_psd_dir.mkdir(parents=True, exist_ok=True)
     
     # Compute grand average PSD differences
-    grand_avg_results = compute_grand_average_psd_differences(
+    # grand_avg_results = compute_grand_average_psd_differences(
+    #     all_subject_epochs=all_subject_epochs,
+    #     bands=bands,
+    #     output_dir=str(grand_avg_psd_dir)
+    # )
+    
+    # print(f"Grand average PSD analysis complete for {grand_avg_results['n_subjects']} subjects!")
+    
+    # NEW: Generate time-resolved band power plots
+    print(f"\n{'='*50}")
+    print(f"Computing time-resolved band power across {len(all_subject_epochs)} subjects")
+    print(f"{'='*50}")
+    
+    # Create directory for time-resolved band power plots
+    time_resolved_dir = group_figures_dir / "time_resolved_band_power"
+    time_resolved_dir.mkdir(parents=True, exist_ok=True)
+    
+    # Compute time-resolved band power
+    time_resolved_results = plot_time_resolved_band_power(
         all_subject_epochs=all_subject_epochs,
         bands=bands,
-        output_dir=str(grand_avg_psd_dir)
+        output_dir=str(time_resolved_dir),
+        duration=3.0,
+        time_resolution=0.05
     )
     
-    print(f"Grand average PSD analysis complete for {grand_avg_results['n_subjects']} subjects!")
+    print(f"Time-resolved band power analysis complete for {time_resolved_results['n_subjects']} subjects!")
 
 print("\nAnalysis complete for all subjects!")
 import sys

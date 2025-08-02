@@ -1965,3 +1965,267 @@ def compute_grand_average_psd_differences(all_subject_epochs, bands, output_dir=
         'n_subjects': n_subjects,
         'info': info
     }
+
+def plot_time_resolved_band_power(all_subject_epochs, bands, output_dir="figures", duration=3.0, time_resolution=0.05):
+    """
+    Plot time-resolved band power (Alpha, Beta, Gamma) over time with individual subject lines
+    and group average in color.
+    
+    Parameters
+    ----------
+    all_subject_epochs : List[Dict[str, mne.Epochs]]
+        List of dictionaries containing epochs for each subject
+    bands : Dict[str, Tuple[float, float]]
+        Dictionary of frequency bands with (fmin, fmax) values in Hz
+    output_dir : str or Path
+        Directory to save the output plots
+    duration : float
+        Duration in seconds to plot (default: 3.0)
+    time_resolution : float
+        Time resolution for sliding window analysis (default: 0.05s = 50ms)
+        
+    Returns
+    -------
+    Dict
+        Dictionary containing the time-resolved band power data
+    """
+    import numpy as np
+    import matplotlib.pyplot as plt
+    import mne
+    from pathlib import Path
+    from mne.time_frequency import tfr_morlet
+    
+    output_dir = Path(output_dir)
+    output_dir.mkdir(parents=True, exist_ok=True)
+    
+    print(f"Computing time-resolved band power for {len(all_subject_epochs)} subjects...")
+    
+    # Filter bands to only include Alpha, Beta, and Gamma
+    target_bands = {
+        'Alpha': bands.get('Alpha', (8, 12)),
+        'Beta': bands.get('Beta', (13, 30)), 
+        'Low Gamma': bands.get('Low Gamma', (30, 60))
+    }
+    
+    # Get time parameters from first subject
+    first_subject = all_subject_epochs[0]
+    first_epochs = next(iter(first_subject.values()))
+    original_times = first_epochs.times
+    
+    # Create time windows for analysis
+    time_start = -3.0  # Start from -3s (3s pre-stimulus baseline)
+    time_end = time_start + duration  # End at duration after start
+    n_time_points = int(duration / time_resolution)
+    time_centers = np.linspace(time_start, time_end, n_time_points)
+    
+    # Create display time axis (shift by +3 so -3s becomes 0s, 0s becomes 3s)
+    time_display = time_centers + 3.0
+    
+    # Storage for all subjects' data
+    all_subjects_data = {}
+    for condition in ['inner', 'performed', 'rest']:
+        all_subjects_data[condition] = {}
+        for band_name in target_bands.keys():
+            all_subjects_data[condition][band_name] = []  # Will store (n_subjects, n_time_points)
+    
+    # Process each subject
+    for subject_idx, subject_epochs in enumerate(all_subject_epochs):
+        print(f"Processing subject {subject_idx + 1}/{len(all_subject_epochs)}...")
+        
+        # Check if all required conditions exist
+        required_conditions = ['inner', 'performed', 'rest']
+        if not all(cond in subject_epochs for cond in required_conditions):
+            print(f"Skipping subject {subject_idx + 1} - missing conditions")
+            continue
+        
+        # Compute TFR for each condition
+        subject_band_power = {}
+        for condition in required_conditions:
+            epochs = subject_epochs[condition]
+            if len(epochs) == 0:
+                print(f"Skipping subject {subject_idx + 1} - no epochs for {condition}")
+                continue
+            
+            # Define frequencies for TFR
+            freqs = np.logspace(np.log10(4), np.log10(100), 50)
+            n_cycles = freqs / 4
+            
+            # Compute time-frequency representation
+            power = epochs.compute_tfr(
+                method="morlet",
+                freqs=freqs, 
+                n_cycles=n_cycles,
+                use_fft=True, 
+                return_itc=False, 
+                decim=2,
+                verbose=False
+            )
+            
+            # Average over epochs
+            power_avg = power.average()
+            subject_band_power[condition] = power_avg
+        
+        # Skip if any condition is missing
+        if len(subject_band_power) < 3:
+            continue
+        
+        # Extract band power over time for each condition
+        tfr_times = subject_band_power['rest'].times
+        
+        for condition in required_conditions:
+            for band_name, (fmin, fmax) in target_bands.items():
+                # Get frequency indices for this band
+                tfr_freqs = subject_band_power[condition].freqs
+                freq_mask = (tfr_freqs >= fmin) & (tfr_freqs <= fmax)
+                
+                # Extract band power (average across channels and frequencies)
+                band_data = subject_band_power[condition].data  # (n_channels, n_freqs, n_times)
+                band_power = np.mean(band_data[:, freq_mask, :], axis=(0, 1))  # Average across channels and freqs
+                
+                # Convert to dB
+                band_power_db = 10 * np.log10(band_power + 1e-12)
+                
+                # Interpolate to our target time points
+                power_interp = np.interp(time_centers, tfr_times, band_power_db)
+                
+                # Store for this subject
+                all_subjects_data[condition][band_name].append(power_interp)
+    
+    # Convert lists to arrays and compute statistics
+    group_stats = {}
+    for condition in required_conditions:
+        group_stats[condition] = {}
+        for band_name in target_bands.keys():
+            if all_subjects_data[condition][band_name]:
+                # Stack all subjects
+                data_array = np.array(all_subjects_data[condition][band_name])  # (n_subjects, n_time_points)
+                
+                group_stats[condition][band_name] = {
+                    'individual': data_array,
+                    'mean': np.mean(data_array, axis=0),
+                    'std': np.std(data_array, axis=0),
+                    'sem': np.std(data_array, axis=0) / np.sqrt(data_array.shape[0])
+                }
+    
+    # Create plots for each band
+    colors = {
+        'inner': 'red',
+        'performed': 'blue', 
+        'rest': 'green'
+    }
+    
+    # Condition labels for display
+    condition_labels = {
+        'inner': 'Inner speech',
+        'performed': 'Performed speech',
+        'rest': 'Observation'
+    }
+    
+    for band_name in target_bands.keys():
+        fig, axes = plt.subplots(1, 3, figsize=(18, 6))
+        
+        for ax_idx, condition in enumerate(required_conditions):
+            ax = axes[ax_idx]
+            
+            if condition in group_stats and band_name in group_stats[condition]:
+                stats = group_stats[condition][band_name]
+                
+                # Plot individual subject lines (semi-transparent)
+                for subject_data in stats['individual']:
+                    ax.plot(time_display, subject_data, color=colors[condition], 
+                           alpha=0.3, linewidth=0.8)
+                
+                # Plot group average (bold, colored line)
+                ax.plot(time_display, stats['mean'], color=colors[condition], 
+                       linewidth=3, label=f'{condition_labels[condition]} (avg)')
+                
+                # Add confidence interval (SEM)
+                ax.fill_between(time_display, 
+                               stats['mean'] - stats['sem'],
+                               stats['mean'] + stats['sem'],
+                               color=colors[condition], alpha=0.2)
+                
+                # Add event onset line (at beginning of plot)
+                ax.axvline(x=0.0, color='black', linestyle='--', alpha=0.7, label='Event Onset')
+                
+                # Add invisible line for legend entry describing individual subjects
+                ax.plot([], [], color=colors[condition], alpha=0.3, linewidth=0.8, 
+                       label='Individual subjects')
+                
+                # Formatting
+                ax.set_xlabel('Time (s)')
+                ax.set_ylabel('Power (dB)')
+                ax.set_title(f'{condition_labels[condition]} - {band_name}')
+                ax.grid(True, alpha=0.3)
+                ax.legend()
+                
+                # Set consistent y-axis limits across conditions
+                if ax_idx == 0:
+                    y_min = stats['mean'].min() - 2 * stats['std'].max()
+                    y_max = stats['mean'].max() + 2 * stats['std'].max()
+                else:
+                    current_min = stats['mean'].min() - 2 * stats['std'].max() 
+                    current_max = stats['mean'].max() + 2 * stats['std'].max()
+                    y_min = min(y_min, current_min)
+                    y_max = max(y_max, current_max)
+        
+        # Set consistent y-axis for all subplots
+        for ax in axes:
+            ax.set_ylim(y_min, y_max)
+        
+        # Overall title
+        n_subjects = len([s for s in all_subject_epochs 
+                         if all(cond in s for cond in required_conditions)])
+        plt.suptitle(f'{band_name} Band Power Over Time (N = {n_subjects} subjects)', fontsize=16)
+        
+        # Save figure
+        plt.tight_layout()
+        fig.savefig(output_dir / f'time_resolved_{band_name.lower().replace(" ", "_")}_power.png', 
+                   dpi=300, bbox_inches='tight')
+        plt.close(fig)
+    
+    # Also create a comparison plot showing all three bands for inner condition
+    fig, axes = plt.subplots(1, 3, figsize=(18, 6))
+    
+    for band_idx, band_name in enumerate(target_bands.keys()):
+        ax = axes[band_idx]
+        
+        for condition in required_conditions:
+            if condition in group_stats and band_name in group_stats[condition]:
+                stats = group_stats[condition][band_name]
+                
+                # Plot group average only for comparison
+                ax.plot(time_display, stats['mean'], color=colors[condition], 
+                       linewidth=3, label=f'{condition.capitalize()}')
+                
+                # Add confidence interval
+                ax.fill_between(time_display, 
+                               stats['mean'] - stats['sem'],
+                               stats['mean'] + stats['sem'],
+                               color=colors[condition], alpha=0.2)
+        
+        # Add event onset line (at beginning of plot)
+        ax.axvline(x=0.0, color='black', linestyle='--', alpha=0.7)
+        
+        # Formatting
+        ax.set_xlabel('Time (s)')
+        ax.set_ylabel('Power (dB)')
+        ax.set_title(f'{band_name} Band')
+        ax.grid(True, alpha=0.3)
+        ax.legend()
+    
+    # Overall title for comparison plot
+    plt.suptitle(f'Band Power Comparison Across Conditions (N = {n_subjects} subjects)', fontsize=16)
+    
+    # Save comparison figure
+    plt.tight_layout()
+    fig.savefig(output_dir / 'band_power_comparison.png', dpi=300, bbox_inches='tight')
+    plt.close(fig)
+    
+    print(f"Time-resolved band power plots saved to {output_dir}")
+    
+    return {
+        'group_stats': group_stats,
+        'time_centers': time_centers,
+        'n_subjects': n_subjects
+    }
