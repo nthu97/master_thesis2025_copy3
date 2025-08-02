@@ -6,7 +6,7 @@ import numpy as np
 # Import the new functions
 from split_epochs import split_epochs_into_classes, save_class_epochs, print_class_distribution
 from annotation import mark_bad_epochs
-from erp_plot import plot_time_resolved_psd_topomaps, plot_erp_comparison, plot_channel_erps, plot_erp_difference, plot_topo_erps, plot_psd_differences, plot_time_specific_spectrogram_differences, plot_time_averaged_spectrogram_differences, plot_average_spectrogram_differences
+from erp_plot import plot_time_resolved_psd_topomaps, plot_erp_comparison, plot_channel_erps, plot_erp_difference, plot_topo_erps, plot_psd_differences, plot_time_specific_spectrogram_differences, plot_time_averaged_spectrogram_differences, plot_average_spectrogram_differences, compute_grand_average_psd_differences
 # Import the new band PSD functions
 from erp_plot import compute_band_psd_at_timepoints, compute_average_band_psd_across_subjects, plot_average_band_power_topomaps, plot_band_power_difference_topomaps, plot_individual_spectrograms
 # mne.set_config('N_JOBS', '8')
@@ -18,11 +18,12 @@ subjects = ["P006","P008", "P009","P010", "P002", "P007","P005" ]
 session_id = "S001"
 task_id = "inner"
 run_id = "001"
-redo_preprocessing = True
+redo_preprocessing = False
 
 # Global variables to store data for each subject
 all_subject_tfrs = []
 all_subject_band_psds = []  # New list to store band PSD data
+all_subject_epochs = []  # Store epochs for grand average PSD analysis
 
 # Define frequency bands
 bands = {
@@ -109,6 +110,9 @@ for subject_id in subjects:
     
     # Print the class distribution
     print_class_distribution(epoch_labels, class_selections)
+    
+    # Add epochs to global list for grand average PSD analysis
+    all_subject_epochs.append(class_epochs)
     
     # Save class epochs to separate files
     file_paths = save_class_epochs(class_epochs, classes_dir, subject_id, session_id, task_id, run_id)
@@ -212,128 +216,147 @@ for subject_id in subjects:
 
 
 
-    # -============================================== erp =========================================-   
+    # # -============================================== erp =========================================-   
 
-    # ====================
-    # ERP Analysis Section
-    # ====================
-    print("\n" + "="*50)
-    print("Starting ERP analysis...")
-    print("="*50)
+    # # ====================
+    # # ERP Analysis Section
+    # # ====================
+    # print("\n" + "="*50)
+    # print("Starting ERP analysis...")
+    # print("="*50)
 
-    # Define channels of interest (modify these based on your montage)
-    # Motor and Pre-motor Areas (C3, C4, Cz)
-    # These will show activity differences between overt speech (stronger motor activation) and inner speech (subtler activation patterns)
-    # Look for μ-rhythm (8-13 Hz) desynchronization during speech preparation
-    motor_areas = ['C3', 'Cz', 'C4', 'C1', 'C2']
-    # Language-related Areas (T7, T8, CP5, CP6)
-    # Left-lateralized activity (T7, CP5) should be prominent during both overt and inner speech
-    # Temporal electrodes capture language processing differences between silent looking and speech conditions
-    language_areas = ['T7', 'CP5', 'CP6', 'T8']
-    # Frontal Executive Areas (F3, F4, Fz, FC1, FC2)
-    # Critical for detecting inner speech, which involves more executive control
-    # Alpha and beta band suppression patterns differ between inner speech and passive viewing
-    executive_areas = ['F3', 'Fz', 'F4', 'FC1', 'FC2']
+    # # Define channels of interest (modify these based on your montage)
+    # # Motor and Pre-motor Areas (C3, C4, Cz)
+    # # These will show activity differences between overt speech (stronger motor activation) and inner speech (subtler activation patterns)
+    # # Look for μ-rhythm (8-13 Hz) desynchronization during speech preparation
+    # motor_areas = ['C3', 'Cz', 'C4', 'C1', 'C2']
+    # # Language-related Areas (T7, T8, CP5, CP6)
+    # # Left-lateralized activity (T7, CP5) should be prominent during both overt and inner speech
+    # # Temporal electrodes capture language processing differences between silent looking and speech conditions
+    # language_areas = ['T7', 'CP5', 'CP6', 'T8']
+    # # Frontal Executive Areas (F3, F4, Fz, FC1, FC2)
+    # # Critical for detecting inner speech, which involves more executive control
+    # # Alpha and beta band suppression patterns differ between inner speech and passive viewing
+    # executive_areas = ['F3', 'Fz', 'F4', 'FC1', 'FC2']
 
-    visual_areas = ['O1', 'O2', 'Oz'] 
+    # visual_areas = ['O1', 'O2', 'Oz'] 
 
-    p300_areas = ['Pz', "Cpz", "Cz"]  
+    # p300_areas = ['Pz', "Cpz", "Cz"]  
     
-    channel_groups = {
-        'motor': motor_areas,
-        'language': language_areas,
-        'executive': executive_areas,
-        'visual': visual_areas,
-        'p300': p300_areas
+    # channel_groups = {
+    #     'motor': motor_areas,
+    #     'language': language_areas,
+    #     'executive': executive_areas,
+    #     'visual': visual_areas,
+    #     'p300': p300_areas
 
-    }
+    # }
 
-    for group_name, group_channels in channel_groups.items():
-        print(f"\nProcessing ERP analysis for channel group: {group_name}")
-        # if group_name != "motor":
-        #     continue
-        # 1. Plot general ERP comparison (average across selected channels)
-        print("\n1. Creating general ERP comparison plot...")
-        plot_erp_comparison(
-            class_epochs, 
-            channels=group_channels,
-            rest_as_baseline=False,
-            title=f"ERP Comparison - Subject {subject_id} - {group_name}",
-            output_dir=str(figures_dir),
-            filename=f"erp_comparison_{subject_id}_{group_name}_{task_id}.png"
-        )
+    # for group_name, group_channels in channel_groups.items():
+    #     print(f"\nProcessing ERP analysis for channel group: {group_name}")
+    #     # if group_name != "motor":
+    #     #     continue
+    #     # 1. Plot general ERP comparison (average across selected channels)
+    #     print("\n1. Creating general ERP comparison plot...")
+    #     plot_erp_comparison(
+    #         class_epochs, 
+    #         channels=group_channels,
+    #         rest_as_baseline=False,
+    #         title=f"ERP Comparison - Subject {subject_id} - {group_name}",
+    #         output_dir=str(figures_dir),
+    #         filename=f"erp_comparison_{subject_id}_{group_name}_{task_id}.png"
+    #     )
 
-        # 2. Plot individual channel ERPs
-        print("\n2. Creating individual channel ERP plots...")
-        plot_channel_erps(
-            class_epochs,
-            channels=group_channels,
-            rest_as_baseline=False,
-            title=f"Channel ERPs - Subject {subject_id} - {group_name}",
-            output_dir=str(figures_dir),
-            filename=f"channel_erps_{subject_id}_{group_name}_{task_id}.png"
-        )
-        # 4. Plot difference between conditions 
-        # (only if we have multiple non-baseline conditions)
-        if "inner" in class_epochs and "performed" in class_epochs:
-            print("\n4. Creating difference ERP plot (inner vs. performed)...")
-            plot_erp_difference(
-                class_epochs,
-                class1="inner",
-                class2="performed",
-                channels=group_channels,  # Focus on central electrodes for speech tasks
-                title=f"Inner vs. Performed Speech - Subject {subject_id} - {group_name}",
-                output_dir=str(figures_dir),
-                filename=f"diff_erp_inner_vs_performed_{subject_id}_{group_name}.png"
-            )
+    #     # 2. Plot individual channel ERPs
+    #     print("\n2. Creating individual channel ERP plots...")
+    #     plot_channel_erps(
+    #         class_epochs,
+    #         channels=group_channels,
+    #         rest_as_baseline=False,
+    #         title=f"Channel ERPs - Subject {subject_id} - {group_name}",
+    #         output_dir=str(figures_dir),
+    #         filename=f"channel_erps_{subject_id}_{group_name}_{task_id}.png"
+    #     )
+    #     # 4. Plot difference between conditions 
+    #     # (only if we have multiple non-baseline conditions)
+    #     if "inner" in class_epochs and "performed" in class_epochs:
+    #         print("\n4. Creating difference ERP plot (inner vs. performed)...")
+    #         plot_erp_difference(
+    #             class_epochs,
+    #             class1="inner",
+    #             class2="performed",
+    #             channels=group_channels,  # Focus on central electrodes for speech tasks
+    #             title=f"Inner vs. Performed Speech - Subject {subject_id} - {group_name}",
+    #             output_dir=str(figures_dir),
+    #             filename=f"diff_erp_inner_vs_performed_{subject_id}_{group_name}.png"
+    #         )
 
 
 
-# After processing all subjects, generate average plots
-if all_subject_tfrs:
-    print(f"\n{'='*50}")
-    print(f"Generating average spectrograms across {len(all_subject_tfrs)} subjects")
-    print(f"{'='*50}")
+# # After processing all subjects, generate average plots
+# if all_subject_tfrs:
+#     print(f"\n{'='*50}")
+#     print(f"Generating average spectrograms across {len(all_subject_tfrs)} subjects")
+#     print(f"{'='*50}")
     
-    avg_tfrs = plot_average_spectrogram_differences(
-        all_subject_tfrs,
-        output_dir=str(group_figures_dir / "avg_spec_diff")
-    )
+#     avg_tfrs = plot_average_spectrogram_differences(
+#         all_subject_tfrs,
+#         output_dir=str(group_figures_dir / "avg_spec_diff")
+#     )
 
 # NEW: Generate average band power topomaps across subjects
-if all_subject_band_psds:
+# if all_subject_band_psds:
+#     print(f"\n{'='*50}")
+#     print(f"Generating average band PSDs across {len(all_subject_band_psds)} subjects")
+#     print(f"{'='*50}")
+    
+#     # Compute average band PSDs across subjects
+#     avg_band_psds = compute_average_band_psd_across_subjects(
+#         all_subject_band_psds=all_subject_band_psds,
+#         bands=bands,
+#         time_points=time_points
+#     )
+    
+#     # Create directory for group-level band PSD plots
+#     group_band_psd_dir = group_figures_dir / "avg_band_psd_topomaps"
+#     group_band_psd_dir.mkdir(parents=True, exist_ok=True)
+    
+#     # Plot average band power topomaps for each condition
+#     print("Plotting average band power topomaps...")
+#     plot_average_band_power_topomaps(
+#         avg_band_psds=avg_band_psds,
+#         bands=bands,
+#         time_points=time_points,
+#         output_dir=str(group_band_psd_dir)
+#     )
+    
+#     # Plot band power difference topomaps (inner - rest, performed - rest)
+#     print("Plotting band power difference topomaps...")
+#     plot_band_power_difference_topomaps(
+#         avg_band_psds=avg_band_psds,
+#         bands=bands,
+#         time_points=time_points,
+#         output_dir=str(group_band_psd_dir)
+#     )
+
+# NEW: Generate grand average PSD differences
+if all_subject_epochs:
     print(f"\n{'='*50}")
-    print(f"Generating average band PSDs across {len(all_subject_band_psds)} subjects")
+    print(f"Computing grand average PSD differences across {len(all_subject_epochs)} subjects")
     print(f"{'='*50}")
     
-    # Compute average band PSDs across subjects
-    avg_band_psds = compute_average_band_psd_across_subjects(
-        all_subject_band_psds=all_subject_band_psds,
+    # Create directory for grand average PSD plots
+    grand_avg_psd_dir = group_figures_dir / "grand_average_psd"
+    grand_avg_psd_dir.mkdir(parents=True, exist_ok=True)
+    
+    # Compute grand average PSD differences
+    grand_avg_results = compute_grand_average_psd_differences(
+        all_subject_epochs=all_subject_epochs,
         bands=bands,
-        time_points=time_points
+        output_dir=str(grand_avg_psd_dir)
     )
     
-    # Create directory for group-level band PSD plots
-    group_band_psd_dir = group_figures_dir / "avg_band_psd_topomaps"
-    group_band_psd_dir.mkdir(parents=True, exist_ok=True)
-    
-    # Plot average band power topomaps for each condition
-    print("Plotting average band power topomaps...")
-    plot_average_band_power_topomaps(
-        avg_band_psds=avg_band_psds,
-        bands=bands,
-        time_points=time_points,
-        output_dir=str(group_band_psd_dir)
-    )
-    
-    # Plot band power difference topomaps (inner - rest, performed - rest)
-    print("Plotting band power difference topomaps...")
-    plot_band_power_difference_topomaps(
-        avg_band_psds=avg_band_psds,
-        bands=bands,
-        time_points=time_points,
-        output_dir=str(group_band_psd_dir)
-    )
+    print(f"Grand average PSD analysis complete for {grand_avg_results['n_subjects']} subjects!")
 
 print("\nAnalysis complete for all subjects!")
 import sys
