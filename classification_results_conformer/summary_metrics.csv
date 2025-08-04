@@ -1,0 +1,3 @@
+Dataset,Duration,Scenario,Class1,Class2,N_Train,N_Val,N_Test,Model_Parameters,Test_Accuracy,Balanced_Accuracy,Best_Val_Accuracy
+preprocessed_3s_ml_nobad,3s,inner_vs_rest,Inner Speech,Visual Selection,542,82,137,185722,0.7153284671532847,0.5308738880167452,0.7682926829268293
+preprocessed_3s_ml_nobad,3s,search_vs_selection,Search,Selection,1303,196,329,185722,0.8936170212765957,0.9011545623836127,0.903061224489796

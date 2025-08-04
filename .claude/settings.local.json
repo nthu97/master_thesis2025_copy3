@@ -4,7 +4,8 @@
       "Bash(python:*)",
       "Bash(workon:*)",
       "Bash(cmd /c:*)",
-      "Bash(py:*)"
+      "Bash(py:*)",
+      "Bash(nvidia-smi:*)"
     ],
     "deny": []
   }
