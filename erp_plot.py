@@ -1966,10 +1966,10 @@ def compute_grand_average_psd_differences(all_subject_epochs, bands, output_dir=
         'info': info
     }
 
-def plot_time_resolved_band_power(all_subject_epochs, bands, output_dir="figures", duration=3.0, time_resolution=0.05):
+def plot_time_resolved_band_power_single_group(all_subject_epochs, bands, output_dir="figures", duration=3.0, time_resolution=0.05, electrode_group=None, group_name="All"):
     """
     Plot time-resolved band power (Alpha, Beta, Gamma) over time with individual subject lines
-    and group average in color.
+    and group average in color for a specific electrode group.
     
     Parameters
     ----------
@@ -1983,6 +1983,10 @@ def plot_time_resolved_band_power(all_subject_epochs, bands, output_dir="figures
         Duration in seconds to plot (default: 3.0)
     time_resolution : float
         Time resolution for sliding window analysis (default: 0.05s = 50ms)
+    electrode_group : List[str], optional
+        List of electrode names to include. If None, uses all electrodes.
+    group_name : str
+        Name of the electrode group for naming files and plots
         
     Returns
     -------
@@ -2078,8 +2082,18 @@ def plot_time_resolved_band_power(all_subject_epochs, bands, output_dir="figures
                 tfr_freqs = subject_band_power[condition].freqs
                 freq_mask = (tfr_freqs >= fmin) & (tfr_freqs <= fmax)
                 
-                # Extract band power (average across channels and frequencies)
+                # Extract band power (average across selected channels and frequencies)
                 band_data = subject_band_power[condition].data  # (n_channels, n_freqs, n_times)
+                
+                # Select channels if electrode group is specified
+                if electrode_group is not None:
+                    ch_names = subject_band_power[condition].ch_names
+                    ch_indices = [i for i, ch in enumerate(ch_names) if ch in electrode_group]
+                    if len(ch_indices) == 0:
+                        print(f"Warning: No channels found for group {group_name} in {condition}")
+                        continue
+                    band_data = band_data[ch_indices, :, :]  # Select only specified channels
+                
                 band_power = np.mean(band_data[:, freq_mask, :], axis=(0, 1))  # Average across channels and freqs
                 
                 # Convert to dB
@@ -2155,7 +2169,7 @@ def plot_time_resolved_band_power(all_subject_epochs, bands, output_dir="figures
                 # Formatting
                 ax.set_xlabel('Time (s)')
                 ax.set_ylabel('Power (dB)')
-                ax.set_title(f'{condition_labels[condition]} - {band_name}')
+                ax.set_title(f'{condition_labels[condition]} - {band_name} ({group_name})')
                 ax.grid(True, alpha=0.3)
                 ax.legend()
                 
@@ -2176,11 +2190,11 @@ def plot_time_resolved_band_power(all_subject_epochs, bands, output_dir="figures
         # Overall title
         n_subjects = len([s for s in all_subject_epochs 
                          if all(cond in s for cond in required_conditions)])
-        plt.suptitle(f'{band_name} Band Power Over Time (N = {n_subjects} subjects)', fontsize=16)
+        plt.suptitle(f'{band_name} Band Power Over Time - {group_name} (N = {n_subjects} subjects)', fontsize=16)
         
         # Save figure
         plt.tight_layout()
-        fig.savefig(output_dir / f'time_resolved_{band_name.lower().replace(" ", "_")}_power.png', 
+        fig.savefig(output_dir / f'time_resolved_{band_name.lower().replace(" ", "_")}_power_{group_name.lower().replace(" ", "_")}.png', 
                    dpi=300, bbox_inches='tight')
         plt.close(fig)
     
@@ -2215,11 +2229,11 @@ def plot_time_resolved_band_power(all_subject_epochs, bands, output_dir="figures
         ax.legend()
     
     # Overall title for comparison plot
-    plt.suptitle(f'Band Power Comparison Across Conditions (N = {n_subjects} subjects)', fontsize=16)
+    plt.suptitle(f'Band Power Comparison Across Conditions - {group_name} (N = {n_subjects} subjects)', fontsize=16)
     
     # Save comparison figure
     plt.tight_layout()
-    fig.savefig(output_dir / 'band_power_comparison.png', dpi=300, bbox_inches='tight')
+    fig.savefig(output_dir / f'band_power_comparison_{group_name.lower().replace(" ", "_")}.png', dpi=300, bbox_inches='tight')
     plt.close(fig)
     
     print(f"Time-resolved band power plots saved to {output_dir}")
@@ -2229,3 +2243,69 @@ def plot_time_resolved_band_power(all_subject_epochs, bands, output_dir="figures
         'time_centers': time_centers,
         'n_subjects': n_subjects
     }
+
+def plot_time_resolved_band_power(all_subject_epochs, bands, output_dir="figures", duration=3.0, time_resolution=0.05):
+    """
+    Plot time-resolved band power (Alpha, Beta, Gamma) over time for multiple electrode groups:
+    - Central electrodes (C1, C2, Cz)
+    - Parietal electrodes (P1, P2, Pz) 
+    - All electrodes (original behavior)
+    
+    Parameters
+    ----------
+    all_subject_epochs : List[Dict[str, mne.Epochs]]
+        List of dictionaries containing epochs for each subject
+    bands : Dict[str, Tuple[float, float]]
+        Dictionary of frequency bands with (fmin, fmax) values in Hz
+    output_dir : str or Path
+        Directory to save the output plots
+    duration : float
+        Duration in seconds to plot (default: 3.0)
+    time_resolution : float
+        Time resolution for sliding window analysis (default: 0.05s = 50ms)
+        
+    Returns
+    -------
+    Dict
+        Dictionary containing the time-resolved band power data for all electrode groups
+    """
+    from pathlib import Path
+    
+    output_dir = Path(output_dir)
+    output_dir.mkdir(parents=True, exist_ok=True)
+    
+    # Define electrode groups
+    electrode_groups = {
+        'Central': ['C1', 'C2', 'Cz'],
+        'Parietal': ['P1', 'P2', 'Pz'],
+        'All': None  # None means use all electrodes
+    }
+    
+    results = {}
+    
+    # Call the single group function for each electrode group
+    for group_name, electrode_list in electrode_groups.items():
+        print(f"\n{'='*60}")
+        print(f"Processing electrode group: {group_name}")
+        if electrode_list:
+            print(f"Electrodes: {electrode_list}")
+        else:
+            print("Electrodes: All channels")
+        print(f"{'='*60}")
+        
+        group_results = plot_time_resolved_band_power_single_group(
+            all_subject_epochs=all_subject_epochs,
+            bands=bands,
+            output_dir=output_dir,
+            duration=duration,
+            time_resolution=time_resolution,
+            electrode_group=electrode_list,
+            group_name=group_name
+        )
+        
+        results[group_name] = group_results
+    
+    print(f"\nCompleted time-resolved band power analysis for all electrode groups!")
+    print(f"Results saved to: {output_dir}")
+    
+    return results
