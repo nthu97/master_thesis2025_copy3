@@ -6,7 +6,7 @@ import numpy as np
 # Import the new functions
 from split_epochs import split_epochs_into_classes, save_class_epochs, print_class_distribution
 from annotation import mark_bad_epochs
-from erp_plot import plot_time_resolved_psd_topomaps, plot_erp_comparison, plot_channel_erps, plot_erp_difference, plot_topo_erps, plot_psd_differences, plot_time_specific_spectrogram_differences, plot_time_averaged_spectrogram_differences, plot_average_spectrogram_differences
+from erp_plot import plot_time_resolved_psd_topomaps, plot_erp_comparison, plot_channel_erps, plot_erp_difference, plot_topo_erps, plot_psd_differences, plot_time_specific_spectrogram_differences, plot_time_averaged_spectrogram_differences, plot_average_spectrogram_differences, compute_grand_average_psd_differences, plot_grand_average_erps
 # Import the new band PSD functions
 from erp_plot import compute_band_psd_at_timepoints, compute_average_band_psd_across_subjects, plot_average_band_power_topomaps, plot_band_power_difference_topomaps, plot_individual_spectrograms
 # mne.set_config('N_JOBS', '8')
@@ -18,12 +18,12 @@ subjects = ["P006","P008", "P009","P010", "P002", "P007","P005" ]
 session_id = "S001"
 task_id = "inner"
 run_id = "001"
-redo_preprocessing = True
+redo_preprocessing = False
 
 # Global variables to store data for each subject
 all_subject_tfrs = []
 all_subject_band_psds = []  # New list to store band PSD data
-
+all_subject_epochs = []
 # Define frequency bands
 bands = {
     'Alpha': (8, 12),
@@ -44,7 +44,7 @@ for subject_id in subjects:
     print(f"Processing subject: {subject_id}")
     print(f"{'='*50}")
     
-    preprocessing_path = Path("preprocessed_0.8s_1-30") / f"{subject_id}-{session_id}-{task_id}-{run_id}-epo.fif"
+    preprocessing_path = Path("preprocessed_0.8s_1-30_v2") / f"{subject_id}-{session_id}-{task_id}-{run_id}-epo.fif"
     classes_dir = Path("preprocessed_0.8s_1-30") / "classes"
     figures_dir = Path("figures") / subject_id
     figures_dir.mkdir(parents=True, exist_ok=True)
@@ -110,6 +110,7 @@ for subject_id in subjects:
     # Print the class distribution
     print_class_distribution(epoch_labels, class_selections)
     
+    all_subject_epochs.append(class_epochs)
     # Save class epochs to separate files
     file_paths = save_class_epochs(class_epochs, classes_dir, subject_id, session_id, task_id, run_id)
     
@@ -289,51 +290,88 @@ for subject_id in subjects:
 
 
 
-# After processing all subjects, generate average plots
-if all_subject_tfrs:
-    print(f"\n{'='*50}")
-    print(f"Generating average spectrograms across {len(all_subject_tfrs)} subjects")
-    print(f"{'='*50}")
+# # After processing all subjects, generate average plots
+# if all_subject_tfrs:
+#     print(f"\n{'='*50}")
+#     print(f"Generating average spectrograms across {len(all_subject_tfrs)} subjects")
+#     print(f"{'='*50}")
     
-    avg_tfrs = plot_average_spectrogram_differences(
-        all_subject_tfrs,
-        output_dir=str(group_figures_dir / "avg_spec_diff")
-    )
+#     avg_tfrs = plot_average_spectrogram_differences(
+#         all_subject_tfrs,
+#         output_dir=str(group_figures_dir / "avg_spec_diff")
+#     )
 
 # NEW: Generate average band power topomaps across subjects
-if all_subject_band_psds:
+# if all_subject_band_psds:
+#     print(f"\n{'='*50}")
+#     print(f"Generating average band PSDs across {len(all_subject_band_psds)} subjects")
+#     print(f"{'='*50}")
+    
+#     # Compute average band PSDs across subjects
+#     avg_band_psds = compute_average_band_psd_across_subjects(
+#         all_subject_band_psds=all_subject_band_psds,
+#         bands=bands,
+#         time_points=time_points
+#     )
+    
+#     # Create directory for group-level band PSD plots
+#     group_band_psd_dir = group_figures_dir / "avg_band_psd_topomaps"
+#     group_band_psd_dir.mkdir(parents=True, exist_ok=True)
+    
+#     # Plot average band power topomaps for each condition
+#     print("Plotting average band power topomaps...")
+#     plot_average_band_power_topomaps(
+#         avg_band_psds=avg_band_psds,
+#         bands=bands,
+#         time_points=time_points,
+#         output_dir=str(group_band_psd_dir)
+#     )
+    
+#     # Plot band power difference topomaps (inner - rest, performed - rest)
+#     print("Plotting band power difference topomaps...")
+#     plot_band_power_difference_topomaps(
+#         avg_band_psds=avg_band_psds,
+#         bands=bands,
+#         time_points=time_points,
+#         output_dir=str(group_band_psd_dir)
+#     )
+
+# NEW: Generate grand average PSD differences
+if all_subject_epochs:
+#     print(f"\n{'='*50}")
+#     print(f"Computing grand average PSD differences across {len(all_subject_epochs)} subjects")
+#     print(f"{'='*50}")
+    
+#     # Create directory for grand average PSD plots
+#     grand_avg_psd_dir = group_figures_dir / "grand_average_psd"
+#     grand_avg_psd_dir.mkdir(parents=True, exist_ok=True)
+    
+#     # Compute grand average PSD differences
+#     grand_avg_results = compute_grand_average_psd_differences(
+#         all_subject_epochs=all_subject_epochs,
+#         bands=bands,
+#         output_dir=str(grand_avg_psd_dir)
+#     )
+    
+# print(f"Grand average PSD analysis complete for {grand_avg_results['n_subjects']} subjects!")
+    
+    # NEW: Generate grand average ERPs for occipital channels
     print(f"\n{'='*50}")
-    print(f"Generating average band PSDs across {len(all_subject_band_psds)} subjects")
+    print(f"Computing grand average ERPs across {len(all_subject_epochs)} subjects")
     print(f"{'='*50}")
     
-    # Compute average band PSDs across subjects
-    avg_band_psds = compute_average_band_psd_across_subjects(
-        all_subject_band_psds=all_subject_band_psds,
-        bands=bands,
-        time_points=time_points
+    # Create directory for grand average ERP plots
+    grand_avg_erp_dir = group_figures_dir / "grand_average_erps"
+    grand_avg_erp_dir.mkdir(parents=True, exist_ok=True)
+    
+    # Compute grand average ERPs for occipital channels
+    erp_results = plot_grand_average_erps(
+        all_subject_epochs=all_subject_epochs,
+        channels=['O1', 'O2', 'Oz'],
+        output_dir=str(grand_avg_erp_dir)
     )
     
-    # Create directory for group-level band PSD plots
-    group_band_psd_dir = group_figures_dir / "avg_band_psd_topomaps"
-    group_band_psd_dir.mkdir(parents=True, exist_ok=True)
-    
-    # Plot average band power topomaps for each condition
-    print("Plotting average band power topomaps...")
-    plot_average_band_power_topomaps(
-        avg_band_psds=avg_band_psds,
-        bands=bands,
-        time_points=time_points,
-        output_dir=str(group_band_psd_dir)
-    )
-    
-    # Plot band power difference topomaps (inner - rest, performed - rest)
-    print("Plotting band power difference topomaps...")
-    plot_band_power_difference_topomaps(
-        avg_band_psds=avg_band_psds,
-        bands=bands,
-        time_points=time_points,
-        output_dir=str(group_band_psd_dir)
-    )
+    print(f"Grand average ERP analysis complete for {erp_results['n_subjects']} subjects!")
 
 print("\nAnalysis complete for all subjects!")
 import sys

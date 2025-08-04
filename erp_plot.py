@@ -1796,3 +1796,310 @@ def plot_time_resolved_psd_topomaps(class_epochs: Dict[str, mne.Epochs],
             plt.close(fig)
     
     return figures
+
+def compute_grand_average_psd_differences(all_subject_epochs, bands, output_dir="figures"):
+    """
+    Compute grand average PSDs for specific frequency bands comparing inner-rest and performed-rest.
+    First subtract conditions in decibel space, then average across subjects.
+    
+    Parameters
+    ----------
+    all_subject_epochs : List[Dict[str, mne.Epochs]]
+        List of dictionaries containing epochs for each subject, with keys 'inner', 'performed', 'rest'
+    bands : Dict[str, Tuple[float, float]]
+        Dictionary of frequency bands with (fmin, fmax) values in Hz
+    output_dir : str or Path
+        Directory to save the output plots
+        
+    Returns
+    -------
+    Dict
+        Dictionary containing the grand average difference data and plots
+    """
+    import numpy as np
+    import matplotlib.pyplot as plt
+    import mne
+    from pathlib import Path
+    
+    output_dir = Path(output_dir)
+    output_dir.mkdir(parents=True, exist_ok=True)
+    
+    print(f"Computing grand average PSD differences for {len(all_subject_epochs)} subjects...")
+    
+    # Initialize storage for differences in dB space
+    all_inner_rest_diffs = {band: [] for band in bands.keys()}
+    all_performed_rest_diffs = {band: [] for band in bands.keys()}
+    
+    # Get channel info from first subject
+    first_subject = all_subject_epochs[0]
+    first_epochs = next(iter(first_subject.values()))
+    info = first_epochs.info
+    
+    # Process each subject
+    for subject_idx, subject_epochs in enumerate(all_subject_epochs):
+        print(f"Processing subject {subject_idx + 1}/{len(all_subject_epochs)}...")
+        
+        # Check if all required conditions exist
+        required_conditions = ['inner', 'performed', 'rest']
+        if not all(cond in subject_epochs for cond in required_conditions):
+            print(f"Skipping subject {subject_idx + 1} - missing conditions")
+            continue
+            
+        # Compute PSDs for each condition
+        condition_psds = {}
+        for condition in required_conditions:
+            epochs = subject_epochs[condition]
+            if len(epochs) == 0:
+                print(f"Skipping subject {subject_idx + 1} - no epochs for {condition}")
+                continue
+                
+            # Compute PSD using multitaper method for better frequency resolution
+            psd = epochs.compute_psd(method='multitaper', fmin=0, fmax=50, verbose=False)
+            condition_psds[condition] = psd.average()  # Average across epochs
+        
+        # Skip if any condition is missing
+        if len(condition_psds) < 3:
+            continue
+            
+        # Calculate band power for each condition
+        freqs = condition_psds['rest'].freqs
+        
+        for band_name, (fmin, fmax) in bands.items():
+            # Get frequency indices for this band
+            freq_mask = (freqs >= fmin) & (freqs <= fmax)
+            
+            # Calculate mean power in band for each condition and convert to dB
+            rest_power = np.mean(condition_psds['rest'].get_data()[:, freq_mask], axis=1)
+            inner_power = np.mean(condition_psds['inner'].get_data()[:, freq_mask], axis=1)
+            performed_power = np.mean(condition_psds['performed'].get_data()[:, freq_mask], axis=1)
+            
+            # Convert to dB
+            rest_db = 10 * np.log10(rest_power + 1e-12)  # Add small epsilon to avoid log(0)
+            inner_db = 10 * np.log10(inner_power + 1e-12)
+            performed_db = 10 * np.log10(performed_power + 1e-12)
+            
+            # Calculate differences in dB space
+            inner_rest_diff = inner_db - rest_db
+            performed_rest_diff = performed_db - rest_db
+            
+            # Store differences for this subject
+            all_inner_rest_diffs[band_name].append(inner_rest_diff)
+            all_performed_rest_diffs[band_name].append(performed_rest_diff)
+    
+    # Calculate grand averages across subjects
+    grand_avg_inner_rest = {}
+    grand_avg_performed_rest = {}
+    
+    for band_name in bands.keys():
+        if all_inner_rest_diffs[band_name]:  # Check if we have data
+            # Stack data from all subjects and average
+            inner_stack = np.stack(all_inner_rest_diffs[band_name], axis=0)  # (n_subjects, n_channels)
+            performed_stack = np.stack(all_performed_rest_diffs[band_name], axis=0)
+            
+            grand_avg_inner_rest[band_name] = np.mean(inner_stack, axis=0)
+            grand_avg_performed_rest[band_name] = np.mean(performed_stack, axis=0)
+    
+    # Plot grand average topomaps
+    n_bands = len(bands)
+    fig, axes = plt.subplots(2, n_bands, figsize=(4 * n_bands, 8))
+    
+    if n_bands == 1:
+        axes = axes.reshape(2, 1)
+    
+    # Find global min/max for consistent scaling
+    all_values = []
+    for band_data in grand_avg_inner_rest.values():
+        all_values.extend(band_data)
+    for band_data in grand_avg_performed_rest.values():
+        all_values.extend(band_data)
+    
+    vmin = np.percentile(all_values, 5)
+    vmax = np.percentile(all_values, 95)
+    v_abs = max(abs(vmin), abs(vmax))
+    vmin, vmax = -v_abs, v_abs
+    
+    # Plot each band
+    for col_idx, (band_name, (fmin, fmax)) in enumerate(bands.items()):
+        if band_name in grand_avg_inner_rest:
+            # Inner - Rest
+            im1, _ = mne.viz.plot_topomap(
+                grand_avg_inner_rest[band_name], info, axes=axes[0, col_idx],
+                vlim=(vmin, vmax), cmap='RdBu_r', show=False,
+                contours=6
+            )
+            axes[0, col_idx].set_title(f'Inner - Rest\n{band_name} ({fmin}-{fmax} Hz)')
+            
+            # Performed - Rest
+            im2, _ = mne.viz.plot_topomap(
+                grand_avg_performed_rest[band_name], info, axes=axes[1, col_idx],
+                vlim=(vmin, vmax), cmap='RdBu_r', show=False,
+                contours=6
+            )
+            axes[1, col_idx].set_title(f'Performed - Rest\n{band_name} ({fmin}-{fmax} Hz)')
+        else:
+            # No data for this band
+            axes[0, col_idx].text(0.5, 0.5, 'No data', ha='center', va='center')
+            axes[1, col_idx].text(0.5, 0.5, 'No data', ha='center', va='center')
+            axes[0, col_idx].set_title(f'{band_name} ({fmin}-{fmax} Hz)')
+            axes[1, col_idx].set_title(f'{band_name} ({fmin}-{fmax} Hz)')
+    
+    # Add colorbar
+    cbar_ax = fig.add_axes([0.92, 0.15, 0.02, 0.7])
+    cbar = plt.colorbar(im1, cax=cbar_ax)
+    cbar.set_label('Power Difference (dB)')
+    
+    # Set overall title
+    n_subjects = len([s for s in all_subject_epochs if all(cond in s for cond in ['inner', 'performed', 'rest'])])
+    plt.suptitle(f'Grand Average PSD Differences\n(N = {n_subjects} subjects)', fontsize=16)
+    
+    # Adjust layout and save
+    plt.tight_layout(rect=[0, 0, 0.9, 0.95])
+    fig.savefig(output_dir / 'grand_average_psd_differences.png', dpi=300, bbox_inches='tight')
+    plt.close(fig)
+    
+    print(f"Grand average PSD difference plots saved to {output_dir}")
+    
+    return {
+        'grand_avg_inner_rest': grand_avg_inner_rest,
+        'grand_avg_performed_rest': grand_avg_performed_rest,
+        'n_subjects': n_subjects,
+        'info': info
+    }
+
+def plot_grand_average_erps(all_subject_epochs, channels=['O1', 'O2', 'Oz'], output_dir="figures"):
+    """
+    Plot grand average ERPs across subjects for specified channels.
+    
+    Parameters
+    ----------
+    all_subject_epochs : List[Dict[str, mne.Epochs]]
+        List of dictionaries containing epochs for each subject
+    channels : List[str]
+        List of channel names to average (default: occipital channels O1, O2, Oz)
+    output_dir : str or Path
+        Directory to save the output plots
+        
+    Returns
+    -------
+    Dict
+        Dictionary containing the grand average evoked data
+    """
+    import numpy as np
+    import matplotlib.pyplot as plt
+    import mne
+    from pathlib import Path
+    
+    output_dir = Path(output_dir)
+    output_dir.mkdir(parents=True, exist_ok=True)
+    
+    print(f"Computing grand average ERPs for {len(all_subject_epochs)} subjects...")
+    print(f"Channels: {channels}")
+    
+    # Initialize storage for evoked data
+    all_evokeds = {}
+    for condition in ['inner', 'rest']:
+        all_evokeds[condition] = []
+    
+    # Get channel info from first subject
+    first_subject = all_subject_epochs[0]
+    first_epochs = next(iter(first_subject.values()))
+    info = first_epochs.info
+    
+    # Process each subject
+    for subject_idx, subject_epochs in enumerate(all_subject_epochs):
+        print(f"Processing subject {subject_idx + 1}/{len(all_subject_epochs)}...")
+        
+        # Check if all required conditions exist
+        required_conditions = ['inner', 'rest']
+        if not all(cond in subject_epochs for cond in required_conditions):
+            print(f"Skipping subject {subject_idx + 1} - missing conditions")
+            continue
+        
+        # Process each condition
+        for condition in required_conditions:
+            epochs = subject_epochs[condition]
+            if len(epochs) == 0:
+                print(f"Skipping subject {subject_idx + 1} - no epochs for {condition}")
+                continue
+            
+            # Get evoked response (average across epochs for this subject)
+            evoked = epochs.average()
+            
+            # Check if the required channels exist
+            available_channels = [ch for ch in channels if ch in evoked.ch_names]
+            if not available_channels:
+                print(f"Warning: None of the channels {channels} found in subject {subject_idx + 1}")
+                continue
+            
+            # Pick only the specified channels
+            evoked_picked = evoked.pick_channels(available_channels, ordered=True)
+            
+            # Store this subject's evoked data
+            all_evokeds[condition].append(evoked_picked)
+    
+    # Compute grand averages
+    grand_avg_evokeds = {}
+    for condition in required_conditions:
+        if all_evokeds[condition]:
+            # Combine all subjects for this condition
+            grand_avg_evokeds[condition] = mne.grand_average(all_evokeds[condition])
+            print(f"Grand average {condition}: {len(all_evokeds[condition])} subjects")
+        else:
+            print(f"No data for condition: {condition}")
+    
+    # Create the plot
+    fig, ax = plt.subplots(figsize=(12, 8))
+    
+    # Colors for different conditions
+    colors = {
+        'inner': 'red',
+        'rest': 'green'
+    }
+    
+    # Condition labels for display
+    condition_labels = {
+        'inner': 'Inner speech',
+        'rest': 'Observation'
+    }
+    
+    # Plot each condition
+    for condition in required_conditions:
+        if condition in grand_avg_evokeds:
+            evoked = grand_avg_evokeds[condition]
+            
+            # Average data across the specified channels
+            data = evoked.data.mean(axis=0)  # Average across channels
+            times = evoked.times
+            
+            # Apply time shift to display times starting from 0
+            times_shifted = times + 4.0  # Shift so -4s becomes 0s
+            
+            # Plot the ERP
+            ax.plot(times_shifted, data * 1e6, label=condition_labels[condition], 
+                   color=colors[condition], linewidth=2)
+    
+    # Add event onset line
+    ax.axvline(x=4.0, color='black', linestyle='--', alpha=0.7, label='Event Onset')
+    
+    # Add horizontal line at amplitude=0
+    ax.axhline(y=0, color='black', linestyle='-', alpha=0.3)
+    
+    # Formatting
+    ax.set_xlabel('Time (s)', fontsize=12)
+    ax.set_ylabel('Amplitude (µV)', fontsize=12)
+    ax.set_title(f'Grand Average ERPs - Occipital Channels ({", ".join(channels)})\n'
+                f'N = {len(all_subject_epochs)} subjects', fontsize=14)
+    ax.legend(fontsize=10)
+    ax.grid(True, alpha=0.3)
+    
+    # Save figure
+    fig.savefig(output_dir / 'grand_average_erps_occipital.png', dpi=300, bbox_inches='tight')
+    plt.close(fig)
+    
+    print(f"Grand average ERP plot saved to {output_dir}")
+    
+    return {
+        'grand_avg_evokeds': grand_avg_evokeds,
+        'n_subjects': len([s for s in all_subject_epochs if all(cond in s for cond in required_conditions)]),
+        'channels': channels
+    }
