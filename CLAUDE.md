@@ -99,3 +99,9 @@ mine.py generates:
 - Bad epoch detection can be enabled/disabled
 - Most visualization functions are commented out by default for faster processing
 - Results are extensively logged and saved for reproducibility
+
+## Memory Notes
+
+- There are two cases of the classes:
+  1. Inner speech vs performed speech vs visual selection. In the code, the "visual selection" is mistakenly marked as "rest", inner speech is marked as "inner" and performed speech as "performed". However, in the graphs, remember to always use proper name (especially visual selection).
+  2. Selection vs search. The search is denoted as "random", while "selection" is combination of inner, performed and visual selection.

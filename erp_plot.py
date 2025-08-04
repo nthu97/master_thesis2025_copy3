@@ -2096,11 +2096,10 @@ def plot_time_resolved_band_power_single_group(all_subject_epochs, bands, output
                 
                 band_power = np.mean(band_data[:, freq_mask, :], axis=(0, 1))  # Average across channels and freqs
                 
-                # Convert to dB
-                band_power_db = 10 * np.log10(band_power + 1e-12)
+                # Keep power in original units (no dB conversion)
                 
                 # Interpolate to our target time points
-                power_interp = np.interp(time_centers, tfr_times, band_power_db)
+                power_interp = np.interp(time_centers, tfr_times, band_power)
                 
                 # Store for this subject
                 all_subjects_data[condition][band_name].append(power_interp)
@@ -2168,7 +2167,7 @@ def plot_time_resolved_band_power_single_group(all_subject_epochs, bands, output
                 
                 # Formatting
                 ax.set_xlabel('Time (s)')
-                ax.set_ylabel('Power (dB)')
+                ax.set_ylabel('Band Power (μV²)')
                 ax.set_title(f'{condition_labels[condition]} - {band_name} ({group_name})')
                 ax.grid(True, alpha=0.3)
                 ax.legend()
@@ -2223,7 +2222,7 @@ def plot_time_resolved_band_power_single_group(all_subject_epochs, bands, output
         
         # Formatting
         ax.set_xlabel('Time (s)')
-        ax.set_ylabel('Power (dB)')
+        ax.set_ylabel('Band Power (μV²)')
         ax.set_title(f'{band_name} Band')
         ax.grid(True, alpha=0.3)
         ax.legend()
