@@ -49,8 +49,8 @@ def load_and_preprocess_eeg(subject_id, session_id="001", task="inner", run_id="
     raw_eeg.notch_filter(freqs=[50], n_jobs=8)  # power line noise
     
     print("Applying ICA...")
-    # Apply ICA
-    raw_eeg = ica_removal(raw_eeg)
+    # Apply ICA with subject-specific caching
+    raw_eeg = ica_removal(raw_eeg, subject_id=subject_id)
     
     return raw_eeg, events
 
@@ -358,7 +358,7 @@ def visualize_continuous_classification(predictions, probabilities, chunk_times,
     plot_filename = f'continuous_classification_epoch_{epoch_info["duration_seconds"]:.1f}s.png'
     plt.savefig(plot_filename, dpi=300, bbox_inches='tight')
     print(f"Visualization saved as: {plot_filename}")
-    plt.show()
+    # plt.show()
 
 def process_subject_complete_pipeline(subject_id, session_id="001", task="inner", run_id="001"):
     """Complete pipeline: load EEG, extract variable epochs, chunk and classify"""
@@ -420,17 +420,67 @@ def process_subject_complete_pipeline(subject_id, session_id="001", task="inner"
         print(f"Total chunks analyzed: {total_chunks}")
         print(f"Overall Inner classification: {total_inner}/{total_chunks} ({total_inner/total_chunks*100:.1f}%)")
         
+        # Additional statistics: Analyze last epochs pattern
+        num_last_epochs_inner = 2  # Assume last 2 epochs are always "inner"
+        false_positives_count = 0  # Count of rest chunks classified as inner
+        
+        print(f"\n{'='*70}")
+        print("ADDITIONAL STATISTICS")
+        print(f"{'='*70}")
+        
+        # Analyze each epoch to understand the pattern
+        print(f"Assuming last {num_last_epochs_inner} epochs are 'inner' trials:")
+        
+        for r in all_results:
+            epoch_idx = r['epoch_idx']
+            predictions = r['predictions']
+            n_epochs = len(all_results)
+            
+            # Determine if this epoch should be "rest" or "inner"
+            # Assume: first (n_epochs - num_last_epochs_inner) epochs are "rest"
+            # and last num_last_epochs_inner epochs are "inner"
+            is_inner_epoch = epoch_idx >= (n_epochs - num_last_epochs_inner)
+            
+            if not is_inner_epoch:  # This should be a "rest" epoch
+                # Count how many chunks were classified as "inner" (false positives)
+                false_positives_in_epoch = np.sum(predictions)
+                false_positives_count += false_positives_in_epoch
+                
+                if false_positives_in_epoch > 0:
+                    print(f"  Epoch {epoch_idx + 1} (should be REST): {false_positives_in_epoch} chunks classified as INNER (false positives)")
+        
+        # Calculate total rest chunks that should exist
+        num_rest_epochs = len(all_results) - num_last_epochs_inner
+        total_rest_chunks = sum(len(r['predictions']) for i, r in enumerate(all_results) 
+                               if i < num_rest_epochs)
+        
         # Per-epoch summary
         print("\nPer-epoch summary:")
-        print("Epoch | Duration (s) | Chunks | Inner | Inner %")
-        print("-" * 50)
+        print("Epoch | Duration (s) | Chunks | Inner | Inner % | Expected")
+        print("-" * 65)
         for r in all_results:
             n_chunks = len(r['predictions'])
             n_inner = np.sum(r['predictions'])
             duration = r['epoch_info']['duration_seconds']
             inner_pct = n_inner / n_chunks * 100 if n_chunks > 0 else 0
+            epoch_idx = r['epoch_idx']
+            expected = "INNER" if epoch_idx >= (len(all_results) - num_last_epochs_inner) else "REST"
             print(f"{r['epoch_idx']+1:5d} | {duration:11.1f} | {n_chunks:6d} | "
-                  f"{n_inner:5d} | {inner_pct:7.1f}")
+                  f"{n_inner:5d} | {inner_pct:7.1f} | {expected:8s}")
+        
+        print(f"\n{'='*70}")
+        print("FINAL STATISTICS")
+        print(f"{'='*70}")
+        print(f"Number of last epochs assumed to be 'inner': {num_last_epochs_inner}")
+        print(f"Total epochs: {len(all_results)}")
+        print(f"Expected 'rest' epochs: {len(all_results) - num_last_epochs_inner}")
+        print(f"Expected 'inner' epochs: {num_last_epochs_inner}")
+        print(f"Total chunks in 'rest' epochs: {total_rest_chunks}")
+        print(f"False positives (rest classified as inner): {false_positives_count}")
+        if total_rest_chunks > 0:
+            print(f"False positive rate: {false_positives_count}/{total_rest_chunks} ({false_positives_count/total_rest_chunks*100:.2f}%)")
+        else:
+            print("False positive rate: N/A (no rest chunks)")
     
     return all_results
 

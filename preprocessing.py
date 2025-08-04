@@ -9,39 +9,107 @@ import matplotlib.pyplot as plt
 import pandas as pd
 from pathlib import Path
 
-def ica_removal(raw_eeg):
-    """Apply ICA to remove artifacts from the raw EEG data"""
-    ica = mne.preprocessing.ICA(n_components=20, random_state=97, max_iter=800)
-    ica.fit(raw_eeg)
+def ica_removal(raw_eeg, subject_id=None, ica_dir="ica_cache"):
+    """
+    Apply ICA to remove artifacts from the raw EEG data.
+    Saves ICA results to file and loads from file if it exists.
     
-    # Create and save the components plot to file
-    fig = ica.plot_components(inst=raw_eeg, picks=range(20), show=False)
+    Parameters:
+    -----------
+    raw_eeg : mne.io.Raw
+        Raw EEG data
+    subject_id : str, optional
+        Subject identifier for caching ICA results
+    ica_dir : str, optional
+        Directory to store ICA cache files
+        
+    Returns:
+    --------
+    mne.io.Raw
+        Raw EEG data with ICA artifacts removed
+    """
+    # Create ICA cache directory
+    ica_cache_path = Path(ica_dir)
+    ica_cache_path.mkdir(exist_ok=True)
     
-    # Save the figure to a file (png, pdf, svg, etc.)
-    fig_path = f"figures/ica_components.png"
-    fig.savefig(fig_path, dpi=300, bbox_inches='tight')
-    plt.close(fig)  # Close the figure to free memory
+    # Generate cache filename based on subject_id or use generic name
+    if subject_id:
+        ica_file = ica_cache_path / f"{subject_id}_ica.fif"
+        exclude_file = ica_cache_path / f"{subject_id}_ica_exclude.txt"
+        components_plot = f"figures/ica_components_{subject_id}.png"
+    else:
+        ica_file = ica_cache_path / "ica.fif"
+        exclude_file = ica_cache_path / "ica_exclude.txt"
+        components_plot = "figures/ica_components.png"
     
-    print(f"ICA components plot saved to {fig_path}")
+    # Check if ICA results already exist
+    if ica_file.exists() and exclude_file.exists():
+        print(f"Loading existing ICA results from {ica_file}")
+        
+        # Load the ICA object
+        ica = mne.preprocessing.read_ica(ica_file)
+        
+        # Load the exclude list
+        try:
+            with open(exclude_file, 'r') as f:
+                exclude_list = f.read().strip()
+                if exclude_list:
+                    ica.exclude = [int(comp.strip()) for comp in exclude_list.split(',') if comp.strip()]
+                else:
+                    ica.exclude = []
+            print(f"Loaded excluded components: {ica.exclude}")
+        except (FileNotFoundError, ValueError) as e:
+            print(f"Error loading exclude list: {e}")
+            ica.exclude = []
+        
+        # Apply the ICA correction
+        raw_eeg = ica.apply(raw_eeg)
+        
+        return raw_eeg
     
-    # Ask the user which components to exclude
-    print("\nPlease view the ICA components plot and decide which components to exclude.")
-    print("Components are numbered from 0-19.")
-    user_input = input("Enter the component numbers to exclude (comma-separated, e.g., '3,6'): ")
-    
-    # Parse user input
-    try:
-        # Split by comma and convert to integers
-        ica.exclude = [int(comp.strip()) for comp in user_input.split(',') if comp.strip()]
-        print(f"Excluding ICA components: {ica.exclude}")
-    except ValueError:
-        print("Invalid input format. Using no components for exclusion.")
-        ica.exclude = []
-    
-    # Apply the ICA correction
-    raw_eeg = ica.apply(raw_eeg)
-    
-    return raw_eeg
+    else:
+        print("Computing new ICA...")
+        # Perform ICA computation
+        ica = mne.preprocessing.ICA(n_components=20, random_state=97, max_iter=800)
+        ica.fit(raw_eeg)
+        
+        # Save the ICA object
+        ica.save(ica_file, overwrite=True)
+        print(f"ICA object saved to {ica_file}")
+        
+        # Create and save the components plot to file
+        fig = ica.plot_components(inst=raw_eeg, picks=range(20), show=False)
+        
+        # Ensure figures directory exists
+        Path("figures").mkdir(exist_ok=True)
+        fig.savefig(components_plot, dpi=300, bbox_inches='tight')
+        plt.close(fig)  # Close the figure to free memory
+        
+        print(f"ICA components plot saved to {components_plot}")
+        
+        # Ask the user which components to exclude
+        print("\nPlease view the ICA components plot and decide which components to exclude.")
+        print("Components are numbered from 0-19.")
+        user_input = input("Enter the component numbers to exclude (comma-separated, e.g., '3,6'): ")
+        
+        # Parse user input
+        try:
+            # Split by comma and convert to integers
+            ica.exclude = [int(comp.strip()) for comp in user_input.split(',') if comp.strip()]
+            print(f"Excluding ICA components: {ica.exclude}")
+        except ValueError:
+            print("Invalid input format. Using no components for exclusion.")
+            ica.exclude = []
+        
+        # Save the exclude list to file
+        with open(exclude_file, 'w') as f:
+            f.write(','.join(map(str, ica.exclude)))
+        print(f"Excluded components saved to {exclude_file}")
+        
+        # Apply the ICA correction
+        raw_eeg = ica.apply(raw_eeg)
+        
+        return raw_eeg
 
 def detect_bad_channels_per_epoch(epochs):
     """
@@ -330,7 +398,7 @@ def filter_events(events_array):
     
     return filtered_events
 
-def preprocess_data(raw_eeg, events_filtered):
+def preprocess_data(raw_eeg, events_filtered, subject_id=None):
     """
     Preprocess the raw EEG data.
     The function now applies ICA before creating epochs and detecting bad channels.
@@ -338,6 +406,7 @@ def preprocess_data(raw_eeg, events_filtered):
     Args:
         raw_eeg (mne.io.Raw): Raw EEG data
         events_filtered: Events array (can include both 99 and 800 event codes)
+        subject_id (str, optional): Subject identifier for caching ICA results
         
     Returns:
         tuple: (preprocessed raw data, epoched data with interpolated bad channels)
@@ -348,11 +417,11 @@ def preprocess_data(raw_eeg, events_filtered):
     raw_eeg.notch_filter(freqs=[50])  # power line noise
     
     # Apply ICA before epoching (moved from after bad channel detection)
-    raw_eeg = ica_removal(raw_eeg)
+    raw_eeg = ica_removal(raw_eeg, subject_id=subject_id)
 
     # Create epochs for both event types (99 and 800)
     event_id = {"task": 99, "random": 800}  # Support both original and clean window events
-    epochs = mne.Epochs(raw_eeg, events_filtered, event_id=event_id, tmin=-4, tmax=0, 
+    epochs = mne.Epochs(raw_eeg, events_filtered, event_id=event_id, tmin=-3, tmax=-2, 
                         baseline=None, preload=True)
     
     # # Detect bad channels per epoch

@@ -30,7 +30,7 @@ def get_variable_length_events(events_array):
     print(f"Created {len(epoch_events)} variable-length epochs from event 98 to 99")
     return np.array(epoch_events, dtype=int)
 
-def preprocess_and_save_variable_epochs_numpy(raw_eeg, events_array, save_path):
+def preprocess_and_save_variable_epochs_numpy(raw_eeg, events_array, save_path, subject_id=None):
     """
     Preprocess EEG data and save variable-length epochs from event 98 to 99 as numpy arrays.
     
@@ -38,6 +38,7 @@ def preprocess_and_save_variable_epochs_numpy(raw_eeg, events_array, save_path):
         raw_eeg (mne.io.Raw): Raw EEG data
         events_array (numpy.ndarray): Events array (should contain event 98 and 99)
         save_path (str or Path): Path to save the .npy file
+        subject_id (str, optional): Subject identifier for ICA caching
         
     Returns:
         numpy.ndarray: Epoch data array with shape (n_epochs, n_channels, n_times)
@@ -50,7 +51,7 @@ def preprocess_and_save_variable_epochs_numpy(raw_eeg, events_array, save_path):
     raw_eeg.notch_filter(freqs=[50], n_jobs=8)
     
     print("Applying ICA...")
-    raw_eeg = ica_removal(raw_eeg)
+    raw_eeg = ica_removal(raw_eeg, subject_id=subject_id)
     
     # Create events for variable-length epochs
     epoch_events = get_variable_length_events(events_array)
@@ -137,7 +138,7 @@ def process_subject_save_numpy(subject_id, session_id="S001", task_id="inner",
         
         # Preprocess and save variable-length epochs as numpy
         epoch_data = preprocess_and_save_variable_epochs_numpy(
-            raw_eeg, events, numpy_path
+            raw_eeg, events, numpy_path, subject_id=subject_id
         )
         
     else:
