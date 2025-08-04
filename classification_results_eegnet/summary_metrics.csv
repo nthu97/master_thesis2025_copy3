@@ -1,0 +1,5 @@
+Dataset,Duration,Scenario,Class1,Class2,Augmentation,N_Train,N_Val,N_Test,Model_Parameters,Test_Accuracy,Balanced_Accuracy,Best_Val_Accuracy
+preprocessed_3s_ml_nobad,3s,inner_vs_rest,Inner Speech,Visual Selection,No,542,82,137,3314,0.6423357664233577,0.49529042386185246,0.7195121951219512
+preprocessed_3s_ml_nobad,3s,inner_vs_rest,Inner Speech,Visual Selection,Yes,542,82,137,3314,0.6131386861313869,0.4748822605965463,0.6951219512195123
+preprocessed_3s_ml_nobad,3s,search_vs_selection,Search,Selection,No,1303,196,329,3314,0.8996960486322189,0.8986405959031658,0.9183673469387754
+preprocessed_3s_ml_nobad,3s,search_vs_selection,Search,Selection,Yes,1303,196,329,3314,0.9027355623100304,0.9052141527001862,0.9438775510204082

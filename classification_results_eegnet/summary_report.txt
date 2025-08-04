@@ -1,0 +1,43 @@
+EEG EEGNet Classification Summary Report
+==================================================
+Generated: 2025-08-05 01:23:41
+
+Dataset: preprocessed_3s_ml_nobad (3s)
+Scenarios: 2
+Subjects: 7
+Augmentation variants: 2 (with and without)
+
+inner_vs_rest:
+  WITHOUT augmentation:
+    Classes: Inner Speech vs Visual Selection
+    Data: Train=542, Val=82, Test=137
+    Model Parameters: 3,314
+    Test Accuracy: 0.642
+    Balanced Accuracy: 0.495
+    Best Val Accuracy: 0.720
+
+  WITH augmentation:
+    Classes: Inner Speech vs Visual Selection
+    Data: Train=542, Val=82, Test=137
+    Model Parameters: 3,314
+    Test Accuracy: 0.613
+    Balanced Accuracy: 0.475
+    Best Val Accuracy: 0.695
+
+search_vs_selection:
+  WITHOUT augmentation:
+    Classes: Search vs Selection
+    Data: Train=1303, Val=196, Test=329
+    Model Parameters: 3,314
+    Test Accuracy: 0.900
+    Balanced Accuracy: 0.899
+    Best Val Accuracy: 0.918
+
+  WITH augmentation:
+    Classes: Search vs Selection
+    Data: Train=1303, Val=196, Test=329
+    Model Parameters: 3,314
+    Test Accuracy: 0.903
+    Balanced Accuracy: 0.905
+    Best Val Accuracy: 0.944
+
