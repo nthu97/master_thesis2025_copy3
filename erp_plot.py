@@ -2132,7 +2132,7 @@ def plot_time_resolved_band_power_single_group(all_subject_epochs, bands, output
     condition_labels = {
         'inner': 'Inner speech',
         'performed': 'Performed speech',
-        'rest': 'Observation'
+        'rest': 'Visual Selection'
     }
     
     for band_name in target_bands.keys():
