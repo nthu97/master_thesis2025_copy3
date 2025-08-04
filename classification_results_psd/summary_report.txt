@@ -1,0 +1,61 @@
+EEG PSD Classification Summary Report
+==================================================
+Generated: 2025-08-04 23:45:28
+
+Total Models Trained: 64
+Datasets: 4
+Scenarios: 2
+Subjects: 7
+
+
+preprocessed_4s_ml_nobad (4s):
+----------------------------------------
+  inner_vs_rest:
+    All Features (Logistic Regression): Acc=0.686, Bal_Acc=0.580
+    Top 50 (Random Forest):       Acc=0.715, Bal_Acc=0.562
+    Improvement:  Acc=+0.029, Bal_Acc=-0.018
+
+  search_vs_selection:
+    All Features (Logistic Regression): Acc=0.900, Bal_Acc=0.900
+    Top 50 (Random Forest):       Acc=0.827, Bal_Acc=0.827
+    Improvement:  Acc=-0.073, Bal_Acc=-0.073
+
+
+preprocessed_3s_ml_nobad (3s):
+----------------------------------------
+  inner_vs_rest:
+    All Features (Logistic Regression): Acc=0.715, Bal_Acc=0.608
+    Top 50 (Logistic Regression):       Acc=0.708, Bal_Acc=0.580
+    Improvement:  Acc=-0.007, Bal_Acc=-0.028
+
+  search_vs_selection:
+    All Features (Random Forest): Acc=0.897, Bal_Acc=0.901
+    Top 50 (Random Forest):       Acc=0.833, Bal_Acc=0.836
+    Improvement:  Acc=-0.064, Bal_Acc=-0.065
+
+
+preprocessed_1s_ml_nobad_all (1s):
+----------------------------------------
+  inner_vs_rest:
+    All Features (Logistic Regression): Acc=0.681, Bal_Acc=0.588
+    Top 50 (K-Nearest Neighbors):       Acc=0.728, Bal_Acc=0.576
+    Improvement:  Acc=+0.047, Bal_Acc=-0.012
+
+  search_vs_selection:
+    All Features (SVM (RBF)): Acc=0.854, Bal_Acc=0.834
+    Top 50 (Random Forest):       Acc=0.756, Bal_Acc=0.721
+    Improvement:  Acc=-0.099, Bal_Acc=-0.113
+
+
+preprocessed_0.5s_ml_nobad_all (0.5s):
+----------------------------------------
+  inner_vs_rest:
+    All Features (Logistic Regression): Acc=0.673, Bal_Acc=0.589
+    Top 50 (Random Forest):       Acc=0.746, Bal_Acc=0.562
+    Improvement:  Acc=+0.073, Bal_Acc=-0.027
+
+  search_vs_selection:
+    All Features (Random Forest): Acc=0.816, Bal_Acc=0.797
+    Top 50 (Random Forest):       Acc=0.786, Bal_Acc=0.765
+    Improvement:  Acc=-0.030, Bal_Acc=-0.032
+
