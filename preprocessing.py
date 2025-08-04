@@ -350,6 +350,62 @@ def find_clean_windows_and_add_markers(events, window_duration_ms=4000, min_gap_
     return final_events
 
 
+def add_pre_events(events_array, sampling_rate=1000):
+    """
+    For each event 99, add two additional events with code 99 at 1s and 2s before it.
+    This creates a sequence of 3 consecutive event 99s: [2s before, 1s before, original event 99]
+    
+    Args:
+        events_array (numpy.ndarray): NumPy array containing event data
+                                     Format: each row is an event
+                                     Column 0: timestamp (in samples)
+                                     Column 1: duration (usually 0)
+                                     Column 2: event_type
+        sampling_rate (int): Sampling rate in Hz (default: 1000)
+        
+    Returns:
+        numpy.ndarray: Events array with additional pre-events added
+    """
+    # Make a copy to avoid modifying the original array
+    events_copy = events_array.copy()
+    
+    # Find all event 99 occurrences
+    event_99_mask = events_copy[:, 2] == 99
+    event_99_timestamps = events_copy[event_99_mask, 0]
+    
+    print(f"Found {len(event_99_timestamps)} events with code 99")
+    
+    # Create new events for 1s and 2s before each event 99
+    new_events = []
+    
+    for timestamp in event_99_timestamps:
+        # Add event 2 seconds before (also event code 99)
+        timestamp_2s_before = timestamp - (2 * sampling_rate)
+        if timestamp_2s_before > 0:  # Ensure timestamp is positive
+            new_events.append([timestamp_2s_before, 0, 99])
+        
+        # Add event 1 second before (also event code 99) 
+        timestamp_1s_before = timestamp - (1 * sampling_rate)
+        if timestamp_1s_before > 0:  # Ensure timestamp is positive
+            new_events.append([timestamp_1s_before, 0, 99])
+    
+    print(f"Adding {len(new_events)} pre-events (all code 99)")
+    
+    # Combine original events with new events
+    if new_events:
+        new_events_array = np.array(new_events, dtype=events_copy.dtype)
+        combined_events = np.vstack([events_copy, new_events_array])
+    else:
+        combined_events = events_copy
+    
+    # Sort by timestamp
+    sorted_indices = np.argsort(combined_events[:, 0])
+    final_events = combined_events[sorted_indices]
+    
+    print(f"Total events after adding pre-events: {len(final_events)}")
+    
+    return final_events
+
 def filter_events(events_array):
     """Filter the events array to only keep the 6 events before each termination event (99)
     and mark them as event type 200.
@@ -421,7 +477,7 @@ def preprocess_data(raw_eeg, events_filtered, subject_id=None):
 
     # Create epochs for both event types (99 and 800)
     event_id = {"task": 99, "random": 800}  # Support both original and clean window events
-    epochs = mne.Epochs(raw_eeg, events_filtered, event_id=event_id, tmin=-3, tmax=-2, 
+    epochs = mne.Epochs(raw_eeg, events_filtered, event_id=event_id, tmin=-0.5, tmax=-0, 
                         baseline=None, preload=True)
     
     # # Detect bad channels per epoch

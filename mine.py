@@ -1,6 +1,6 @@
 import mne
 from load_data import read_streams, create_raw_eeg, create_events, parse_speech_log, CHANNEL_NAMES
-from preprocessing import preprocess_data, filter_events, find_clean_windows_and_add_markers
+from preprocessing import preprocess_data, filter_events, find_clean_windows_and_add_markers, add_pre_events
 from pathlib import Path
 import numpy as np
 # Import the new functions
@@ -18,7 +18,7 @@ subjects = ["P006","P008", "P009","P010", "P002", "P007","P005" ]
 session_id = "S001"
 task_id = "inner"
 run_id = "001"
-redo_preprocessing = False
+redo_preprocessing = True
 
 # Global variables to store data for each subject
 all_subject_tfrs = []
@@ -45,8 +45,8 @@ for subject_id in subjects:
     print(f"Processing subject: {subject_id}")
     print(f"{'='*50}")
     
-    preprocessing_path = Path("preprocessed_1s_no_bad_channels") / f"{subject_id}-{session_id}-{task_id}-{run_id}-epo.fif"
-    classes_dir = Path("preprocessed_1s_no_bad_channels") / "classes"
+    preprocessing_path = Path("preprocessed_0.5s_ml_nobad") / f"{subject_id}-{session_id}-{task_id}-{run_id}-epo.fif"
+    classes_dir = Path("preprocessed_0.5s_ml_nobad") / "classes"
     figures_dir = Path("figures") / subject_id
     figures_dir.mkdir(parents=True, exist_ok=True)
     classes_dir.mkdir(parents=True, exist_ok=True)
@@ -60,9 +60,13 @@ for subject_id in subjects:
 
         raw_eeg = create_raw_eeg(eeg_stream)
         events = create_events(eeg_stream, event_stream)
+        
+        # Add pre-events (1s and 2s before each event 99)
+        events_with_pre = add_pre_events(events, sampling_rate=1000)
+        
         # save events to a CSV file for later analysis
-        events_filtered = filter_events(events)
-        events_new = find_clean_windows_and_add_markers(events, window_duration_ms=4000, min_gap_ms=500)
+        events_filtered = filter_events(events_with_pre)
+        events_new = find_clean_windows_and_add_markers(events_with_pre, window_duration_ms=500, min_gap_ms=500)
         
         # merge two numpy arrays into sorted one, sort by first column
         events_new = np.concatenate((events_filtered, events_new), axis=0)
@@ -292,7 +296,8 @@ for subject_id in subjects:
     #         )
 
 
-
+import sys
+sys.exit(0)
 # # After processing all subjects, generate average plots
 # if all_subject_tfrs:
 #     print(f"\n{'='*50}")
@@ -359,8 +364,7 @@ if all_subject_epochs:
     print(f"Grand average PSD analysis complete for {grand_avg_results['n_subjects']} subjects!")
 
 print("\nAnalysis complete for all subjects!")
-import sys
-sys.exit(0)
+
 # Plot events and epochs
 # mne.viz.plot_events(events_filtered, sfreq=sampling_rate)
 

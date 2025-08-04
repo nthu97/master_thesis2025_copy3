@@ -97,7 +97,7 @@ def create_events(eeg_stream, event_stream):
 def parse_speech_log(subj_id, sess_id, task_id, run_id):
     """
     Parse speech log content and extract indices for different speech types.
-    For each index found, append 6 consecutive indices (the original plus 5 more).
+    For each session found, create 3 consecutive indices to match the tripled events.
     
     Args:
         subj_id: Subject ID
@@ -106,7 +106,7 @@ def parse_speech_log(subj_id, sess_id, task_id, run_id):
         run_id: Run ID
     
     Returns:
-        dict: Dictionary containing lists of indices for each speech type
+        dict: Dictionary containing lists of indices for each speech type (tripled)
     """
     log_path = f"data/{subj_id}/sub-{subj_id}_ses-{sess_id}_task-{task_id}_run-{run_id}.log"
     with open(log_path, 'r') as f:
@@ -120,27 +120,27 @@ def parse_speech_log(subj_id, sess_id, task_id, run_id):
     # Split the log content into lines
     lines = log_content.split('\n')
     
-    # Counter for session lines
-    current_index = 0
+    # Counter for epoch indices (will be tripled)
+    current_epoch_index = 0
     
     # Process each line
     for line in lines:
         if 'session' not in line:
             continue
             
-        # Base index for the block of 6 indices
-        base_index = current_index * 6
-        indices_block = list(range(base_index, base_index + 6))
+        # Create 3 consecutive indices for this session (to match tripled events)
+        tripled_indices = [current_epoch_index, current_epoch_index + 1, current_epoch_index + 2]
             
-        # Determine the type of speech and append the block of indices
+        # Determine the type of speech and append the tripled indices
         if 'inner_speech_session' in line:
-            inner_speech_indices.append(current_index)
+            inner_speech_indices.extend(tripled_indices)
         elif 'performed_speech_session' in line:
-            performed_speech_indices.append(current_index)
+            performed_speech_indices.extend(tripled_indices)
         elif 'rest_session' in line:
-            rest_indices.append(current_index)
+            rest_indices.extend(tripled_indices)
             
-        current_index += 1
+        # Move to next set of 3 indices
+        current_epoch_index += 3
     
     return {
         'inner': inner_speech_indices,
