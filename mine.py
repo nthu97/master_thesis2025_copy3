@@ -361,7 +361,7 @@ if all_subject_epochs:
     path = Path("figures") / "group_analysis" / "grand_average_erps"
     plot_grand_average_erps(
         all_subject_epochs=all_subject_epochs,
-        channels=['F3', 'Fz', 'F4', 'FC1', 'FC2'],  # Frontal electrodes
+        channels=['O1', 'O2', 'Oz'],  # Occipital electrodes
         output_dir=str(path)
     )
 print("\nAnalysis complete for all subjects!")

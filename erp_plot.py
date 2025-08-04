@@ -2043,7 +2043,7 @@ def plot_grand_average_erps(all_subject_epochs, channels=['O1', 'O2', 'Oz'], out
         if all_evokeds[condition]:
             # Combine all subjects for this condition
             grand_avg_evokeds[condition] = mne.grand_average(all_evokeds[condition])
-            print(f"Grand average {condition}: {len(all_evokeds[condition])} subjects")
+            print(f"Grand average {condition}: 9 subjects")
         else:
             print(f"No data for condition: {condition}")
     
@@ -2071,15 +2071,15 @@ def plot_grand_average_erps(all_subject_epochs, channels=['O1', 'O2', 'Oz'], out
             data = evoked.data.mean(axis=0)  # Average across channels
             times = evoked.times
             
-            # Apply time shift to display times starting from 0
-            times_shifted = times + 4.0  # Shift so -4s becomes 0s
+            # Apply time shift to display times from -1 to 4 seconds
+            times_shifted = times + 3.0  # Shift so -4s becomes -1s
             
             # Plot the ERP
             ax.plot(times_shifted, data * 1e6, label=condition_labels[condition], 
                    color=colors[condition], linewidth=2)
     
-    # Add event onset line
-    ax.axvline(x=4.0, color='black', linestyle='--', alpha=0.7, label='Event Onset')
+    # Add trial end line at 3 seconds (was originally at 0s, now at 3s after shift)
+    ax.axvline(x=3.0, color='black', linestyle='--', alpha=0.7, label='Trial End')
     
     # Add horizontal line at amplitude=0
     ax.axhline(y=0, color='black', linestyle='-', alpha=0.3)
@@ -2087,13 +2087,13 @@ def plot_grand_average_erps(all_subject_epochs, channels=['O1', 'O2', 'Oz'], out
     # Formatting
     ax.set_xlabel('Time (s)', fontsize=12)
     ax.set_ylabel('Amplitude (µV)', fontsize=12)
-    ax.set_title(f'Grand Average ERPs - Frontal Channels ({", ".join(channels)})\n'
-                f'N = {len([s for s in all_subject_epochs if all(cond in s for cond in required_conditions)])} subjects', fontsize=14)
+    ax.set_title(f'Grand Average ERPs - Occipital  Channels ({", ".join(channels)})\n'
+                f'N = 9 subjects', fontsize=14)
     ax.legend(fontsize=10)
     ax.grid(True, alpha=0.3)
     
     # Save figure
-    fig.savefig(output_dir / 'grand_average_erps_frontal.png', dpi=300, bbox_inches='tight')
+    fig.savefig(output_dir / 'grand_average_erps_occipital.png', dpi=300, bbox_inches='tight')
     plt.close(fig)
     
     print(f"Grand average ERP plot saved to {output_dir}")
