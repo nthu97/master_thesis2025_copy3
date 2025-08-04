@@ -1965,3 +1965,141 @@ def compute_grand_average_psd_differences(all_subject_epochs, bands, output_dir=
         'n_subjects': n_subjects,
         'info': info
     }
+
+def plot_grand_average_erps(all_subject_epochs, channels=['O1', 'O2', 'Oz'], output_dir="figures"):
+    """
+    Plot grand average ERPs across subjects for specified channels.
+    
+    Parameters
+    ----------
+    all_subject_epochs : List[Dict[str, mne.Epochs]]
+        List of dictionaries containing epochs for each subject
+    channels : List[str]
+        List of channel names to average (default: occipital channels O1, O2, Oz)
+    output_dir : str or Path
+        Directory to save the output plots
+        
+    Returns
+    -------
+    Dict
+        Dictionary containing the grand average evoked data
+    """
+    import numpy as np
+    import matplotlib.pyplot as plt
+    import mne
+    from pathlib import Path
+    
+    output_dir = Path(output_dir)
+    output_dir.mkdir(parents=True, exist_ok=True)
+    
+    print(f"Computing grand average ERPs for {len(all_subject_epochs)} subjects...")
+    print(f"Channels: {channels}")
+    
+    # Initialize storage for evoked data
+    all_evokeds = {}
+    for condition in ['inner', 'rest']:
+        all_evokeds[condition] = []
+    
+    # Get channel info from first subject
+    first_subject = all_subject_epochs[0]
+    first_epochs = next(iter(first_subject.values()))
+    info = first_epochs.info
+    
+    # Process each subject
+    for subject_idx, subject_epochs in enumerate(all_subject_epochs):
+        print(f"Processing subject {subject_idx + 1}/{len(all_subject_epochs)}...")
+        
+        # Check if all required conditions exist
+        required_conditions = ['inner', 'rest']
+        if not all(cond in subject_epochs for cond in required_conditions):
+            print(f"Skipping subject {subject_idx + 1} - missing conditions")
+            continue
+        
+        # Process each condition
+        for condition in required_conditions:
+            epochs = subject_epochs[condition]
+            if len(epochs) == 0:
+                print(f"Skipping subject {subject_idx + 1} - no epochs for {condition}")
+                continue
+            
+            # Get evoked response (average across epochs for this subject)
+            evoked = epochs.average()
+            
+            # Check if the required channels exist
+            available_channels = [ch for ch in channels if ch in evoked.ch_names]
+            if not available_channels:
+                print(f"Warning: None of the channels {channels} found in subject {subject_idx + 1}")
+                continue
+            
+            # Pick only the specified channels
+            evoked_picked = evoked.pick_channels(available_channels, ordered=True)
+            
+            # Store this subject's evoked data
+            all_evokeds[condition].append(evoked_picked)
+    
+    # Compute grand averages
+    grand_avg_evokeds = {}
+    for condition in required_conditions:
+        if all_evokeds[condition]:
+            # Combine all subjects for this condition
+            grand_avg_evokeds[condition] = mne.grand_average(all_evokeds[condition])
+            print(f"Grand average {condition}: {len(all_evokeds[condition])} subjects")
+        else:
+            print(f"No data for condition: {condition}")
+    
+    # Create the plot
+    fig, ax = plt.subplots(figsize=(12, 8))
+    
+    # Colors for different conditions
+    colors = {
+        'inner': 'red',
+        'rest': 'green'
+    }
+    
+    # Condition labels for display
+    condition_labels = {
+        'inner': 'Inner speech',
+        'rest': 'Observation'
+    }
+    
+    # Plot each condition
+    for condition in required_conditions:
+        if condition in grand_avg_evokeds:
+            evoked = grand_avg_evokeds[condition]
+            
+            # Average data across the specified channels
+            data = evoked.data.mean(axis=0)  # Average across channels
+            times = evoked.times
+            
+            # Apply time shift to display times starting from 0
+            times_shifted = times + 4.0  # Shift so -4s becomes 0s
+            
+            # Plot the ERP
+            ax.plot(times_shifted, data * 1e6, label=condition_labels[condition], 
+                   color=colors[condition], linewidth=2)
+    
+    # Add event onset line
+    ax.axvline(x=4.0, color='black', linestyle='--', alpha=0.7, label='Event Onset')
+    
+    # Add horizontal line at amplitude=0
+    ax.axhline(y=0, color='black', linestyle='-', alpha=0.3)
+    
+    # Formatting
+    ax.set_xlabel('Time (s)', fontsize=12)
+    ax.set_ylabel('Amplitude (µV)', fontsize=12)
+    ax.set_title(f'Grand Average ERPs - Occipital Channels ({", ".join(channels)})\n'
+                f'N = 8 subjects', fontsize=14)
+    ax.legend(fontsize=10)
+    ax.grid(True, alpha=0.3)
+    
+    # Save figure
+    fig.savefig(output_dir / 'grand_average_erps_occipital.png', dpi=300, bbox_inches='tight')
+    plt.close(fig)
+    
+    print(f"Grand average ERP plot saved to {output_dir}")
+    
+    return {
+        'grand_avg_evokeds': grand_avg_evokeds,
+        'n_subjects': len([s for s in all_subject_epochs if all(cond in s for cond in required_conditions)]),
+        'channels': channels
+    }

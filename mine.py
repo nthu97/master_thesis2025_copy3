@@ -8,13 +8,13 @@ from split_epochs import split_epochs_into_classes, save_class_epochs, print_cla
 from annotation import mark_bad_epochs
 from erp_plot import plot_time_resolved_psd_topomaps, plot_erp_comparison, plot_channel_erps, plot_erp_difference, plot_topo_erps, plot_psd_differences, plot_time_specific_spectrogram_differences, plot_time_averaged_spectrogram_differences, plot_average_spectrogram_differences, compute_grand_average_psd_differences
 # Import the new band PSD functions
-from erp_plot import compute_band_psd_at_timepoints, compute_average_band_psd_across_subjects, plot_average_band_power_topomaps, plot_band_power_difference_topomaps, plot_individual_spectrograms
+from erp_plot import compute_band_psd_at_timepoints, compute_average_band_psd_across_subjects, plot_average_band_power_topomaps, plot_band_power_difference_topomaps, plot_individual_spectrograms, plot_grand_average_erps
 # mne.set_config('N_JOBS', '8')
 mne.cuda.init_cuda(verbose=False)  # idk why, but its the only way that works
 mne.set_config('MNE_PLOT_SHOW', 'false')
 
 # Define a list of subjects to process
-subjects = ["P006","P008", "P009","P010", "P002", "P007","P005" ]
+subjects = ["P006","P008", "P009","P010", "P007" ]
 session_id = "S001"
 task_id = "inner"
 run_id = "001"
@@ -45,8 +45,8 @@ for subject_id in subjects:
     print(f"Processing subject: {subject_id}")
     print(f"{'='*50}")
     
-    preprocessing_path = Path("preprocessed_4s_no_bad_channels") / f"{subject_id}-{session_id}-{task_id}-{run_id}-epo.fif"
-    classes_dir = Path("preprocessed_4s_no_bad_channels") / "classes"
+    preprocessing_path = Path("preprocessed_5s_visuals") / f"{subject_id}-{session_id}-{task_id}-{run_id}-epochs.fif"
+    classes_dir = Path("preprocessed_5s_visuals") / "classes"
     figures_dir = Path("figures") / subject_id
     figures_dir.mkdir(parents=True, exist_ok=True)
     classes_dir.mkdir(parents=True, exist_ok=True)
@@ -341,23 +341,28 @@ for subject_id in subjects:
 
 # NEW: Generate grand average PSD differences
 if all_subject_epochs:
-    print(f"\n{'='*50}")
-    print(f"Computing grand average PSD differences across {len(all_subject_epochs)} subjects")
-    print(f"{'='*50}")
+    # print(f"\n{'='*50}")
+    # print(f"Computing grand average PSD differences across {len(all_subject_epochs)} subjects")
+    # print(f"{'='*50}")
     
-    # Create directory for grand average PSD plots
-    grand_avg_psd_dir = group_figures_dir / "grand_average_psd"
-    grand_avg_psd_dir.mkdir(parents=True, exist_ok=True)
+    # # Create directory for grand average PSD plots
+    # grand_avg_psd_dir = group_figures_dir / "grand_average_psd"
+    # grand_avg_psd_dir.mkdir(parents=True, exist_ok=True)
     
-    # Compute grand average PSD differences
-    grand_avg_results = compute_grand_average_psd_differences(
+    # # Compute grand average PSD differences
+    # grand_avg_results = compute_grand_average_psd_differences(
+    #     all_subject_epochs=all_subject_epochs,
+    #     bands=bands,
+    #     output_dir=str(grand_avg_psd_dir)
+    # )
+    
+    # print(f"Grand average PSD analysis complete for {grand_avg_results['n_subjects']} subjects!")
+    #path: figures\group_analysis\grand_average_erps\grand_average_erps_occipital.png
+    path = Path("figures") / "group_analysis" / "grand_average_erps"
+    plot_grand_average_erps(
         all_subject_epochs=all_subject_epochs,
-        bands=bands,
-        output_dir=str(grand_avg_psd_dir)
+        output_dir=str(path)
     )
-    
-    print(f"Grand average PSD analysis complete for {grand_avg_results['n_subjects']} subjects!")
-
 print("\nAnalysis complete for all subjects!")
 import sys
 sys.exit(0)
