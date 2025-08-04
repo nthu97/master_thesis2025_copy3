@@ -14,7 +14,7 @@ mne.cuda.init_cuda(verbose=False)  # idk why, but its the only way that works
 mne.set_config('MNE_PLOT_SHOW', 'false')
 
 # Define a list of subjects to process
-subjects = ["P006", "P009","P010", "P002", "P007","P005" ]
+subjects = ["P006", "P009","P010", "P002", "P007","P005", "P008"]
 session_id = "S001"
 task_id = "inner"
 run_id = "001"
