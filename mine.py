@@ -8,7 +8,7 @@ from split_epochs import split_epochs_into_classes, save_class_epochs, print_cla
 from annotation import mark_bad_epochs
 from erp_plot import plot_time_resolved_psd_topomaps, plot_erp_comparison, plot_channel_erps, plot_erp_difference, plot_topo_erps, plot_psd_differences, plot_time_specific_spectrogram_differences, plot_time_averaged_spectrogram_differences, plot_average_spectrogram_differences, compute_grand_average_psd_differences, plot_time_resolved_band_power
 # Import the new band PSD functions
-from erp_plot import compute_band_psd_at_timepoints, compute_average_band_psd_across_subjects, plot_average_band_power_topomaps, plot_band_power_difference_topomaps, plot_individual_spectrograms
+from erp_plot import compute_band_psd_at_timepoints, compute_average_band_psd_across_subjects, plot_average_band_power_topomaps, plot_band_power_difference_topomaps, plot_individual_spectrograms, plot_inner_rest_psd_differences
 # mne.set_config('N_JOBS', '8')
 mne.cuda.init_cuda(verbose=False)  # idk why, but its the only way that works
 mne.set_config('MNE_PLOT_SHOW', 'false')
@@ -377,6 +377,24 @@ if all_subject_epochs:
     )
     
     print(f"Time-resolved band power analysis complete for {time_resolved_results['n_subjects']} subjects!")
+    
+    # NEW: Generate INNER-REST PSD difference topoplots
+    print(f"\n{'='*50}")
+    print(f"Computing INNER-REST PSD differences across {len(all_subject_epochs)} subjects")
+    print(f"{'='*50}")
+    
+    # Create directory for INNER-REST PSD difference plots
+    inner_rest_dir = group_figures_dir / "inner_rest_psd_differences"
+    inner_rest_dir.mkdir(parents=True, exist_ok=True)
+    
+    # Compute INNER-REST PSD differences
+    inner_rest_results = plot_inner_rest_psd_differences(
+        all_subject_epochs=all_subject_epochs,
+        subject_ids=subjects,  # Pass the actual subject IDs
+        output_dir=str(inner_rest_dir)
+    )
+    
+    print(f"INNER-REST PSD difference analysis complete for {inner_rest_results['n_subjects']} subjects!")
 
 print("\nAnalysis complete for all subjects!")
 import sys

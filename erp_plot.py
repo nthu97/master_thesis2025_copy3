@@ -1659,6 +1659,177 @@ def plot_band_power_difference_topomaps(avg_band_psds, bands, time_points, outpu
         
     print(f"Band power difference topomap plots saved to {output_dir}")
 
+def plot_inner_rest_psd_differences(all_subject_epochs, subject_ids=None, output_dir="figures"):
+    """
+    Plot PSD differences (INNER - REST) for multiple frequency bands.
+    Creates a single figure with bands as columns.
+    
+    Parameters
+    ----------
+    all_subject_epochs : List[Dict[str, mne.Epochs]]
+        List of dictionaries containing epochs for each subject
+    output_dir : str or Path
+        Directory to save the output plots
+    """
+    import numpy as np
+    import matplotlib.pyplot as plt
+    import mne
+    from pathlib import Path
+    
+    output_dir = Path(output_dir)
+    output_dir.mkdir(parents=True, exist_ok=True)
+    
+    print(f"Computing INNER-REST PSD differences for {len(all_subject_epochs)} subjects...")
+    
+    # Define frequency bands
+    bands = {
+        'Delta': (0, 4), 
+        'Theta': (4, 8),
+        'Alpha': (8, 12), 
+        'Beta': (12, 30),
+        'Gamma': (30, 45)
+    }
+    
+    # Initialize storage for differences
+    band_differences = {band: [] for band in bands.keys()}
+    
+    # Get channel info from first subject
+    first_subject = all_subject_epochs[0]
+    first_epochs = next(iter(first_subject.values()))
+    info = first_epochs.info
+    
+    # Store subject IDs for later use
+    processed_subject_ids = []
+    
+    # Process each subject
+    for subject_idx, subject_epochs in enumerate(all_subject_epochs):
+        print(f"Processing subject {subject_idx + 1}/{len(all_subject_epochs)}...")
+        
+        # Check if both required conditions exist
+        if 'inner' not in subject_epochs or 'rest' not in subject_epochs:
+            print(f"Skipping subject {subject_idx + 1} - missing inner or rest condition")
+            continue
+            
+        if len(subject_epochs['inner']) == 0 or len(subject_epochs['rest']) == 0:
+            print(f"Skipping subject {subject_idx + 1} - no epochs for inner or rest")
+            continue
+        
+        # Store the subject ID (get from subjects list in mine.py)
+        # We'll use the index to map back to the original subject ID
+        processed_subject_ids.append(subject_idx)
+        
+        # Compute PSDs for each condition
+        inner_psd = subject_epochs['inner'].compute_psd(method='multitaper', fmin=0, fmax=50, verbose=False)
+        rest_psd = subject_epochs['rest'].compute_psd(method='multitaper', fmin=0, fmax=50, verbose=False)
+        
+        # Average across epochs
+        inner_psd_avg = inner_psd.average()
+        rest_psd_avg = rest_psd.average()
+        
+        # Get frequency axis
+        freqs = inner_psd_avg.freqs
+        
+        # Calculate band power differences for each band
+        for band_name, (fmin, fmax) in bands.items():
+            # Get frequency indices for this band
+            freq_mask = (freqs >= fmin) & (freqs <= fmax)
+            
+            # Calculate mean power in band for each condition
+            inner_power = np.mean(inner_psd_avg.get_data()[:, freq_mask], axis=1)
+            rest_power = np.mean(rest_psd_avg.get_data()[:, freq_mask], axis=1)
+            
+            # Convert to dB and calculate difference
+            inner_db = 10 * np.log10(inner_power + 1e-12)
+            rest_db = 10 * np.log10(rest_power + 1e-12)
+            diff_db = inner_db - rest_db
+            
+            # Store difference for this subject
+            band_differences[band_name].append(diff_db)
+    
+    # Organize data by subject for plotting - keep individual subjects
+    valid_subjects = []
+    
+    # Use actual subject IDs from the processing
+    for i, subject_idx in enumerate(processed_subject_ids):
+        if subject_ids is not None and subject_idx < len(subject_ids):
+            # Use the actual subject ID from mine.py
+            valid_subjects.append(subject_ids[subject_idx])
+        else:
+            # Fallback to generic naming
+            valid_subjects.append(f"Subject {subject_idx + 1}")
+    
+    # Create the plot - subjects as rows, bands as columns
+    n_subjects = len(valid_subjects)
+    n_bands = len(bands)
+    
+    if n_subjects == 0:
+        print("No valid subjects found with both inner and rest conditions")
+        return {'subject_data': {}, 'n_subjects': 0, 'bands': bands}
+    
+    fig, axes = plt.subplots(n_subjects, n_bands, figsize=(4 * n_bands, 3 * n_subjects))
+    
+    # Handle single subject or single band cases
+    if n_subjects == 1 and n_bands == 1:
+        axes = [[axes]]
+    elif n_subjects == 1:
+        axes = [axes]
+    elif n_bands == 1:
+        axes = [[ax] for ax in axes]
+    
+    # Use fixed color scale from -3 to 3 dB
+    vmin, vmax = -3, 3
+    
+    # Plot each subject and band combination
+    for row_idx, subject_name in enumerate(valid_subjects):
+        for col_idx, (band_name, (fmin, fmax)) in enumerate(bands.items()):
+            ax = axes[row_idx][col_idx]
+            
+            # Get data for this subject and band
+            if band_name in band_differences and len(band_differences[band_name]) > row_idx:
+                data = band_differences[band_name][row_idx]
+                
+                # Plot topomap for this subject and band
+                im, _ = mne.viz.plot_topomap(
+                    data, info, axes=ax,
+                    vlim=(vmin, vmax), cmap='RdBu_r', show=False,
+                    contours=6
+                )
+                
+                # Add titles
+                if row_idx == 0:  # First row - add band titles
+                    ax.set_title(f'{band_name}\n({fmin}-{fmax} Hz)', fontsize=10)
+                if col_idx == 0:  # First column - add subject labels
+                    ax.set_ylabel(subject_name, fontsize=10, rotation=90, labelpad=20)
+            else:
+                # No data for this combination
+                ax.text(0.5, 0.5, 'No data', ha='center', va='center')
+                if row_idx == 0:
+                    ax.set_title(f'{band_name}\n({fmin}-{fmax} Hz)', fontsize=10)
+                if col_idx == 0:
+                    ax.set_ylabel(subject_name, fontsize=10, rotation=90, labelpad=20)
+    
+    # Add colorbar
+    cbar_ax = fig.add_axes([0.92, 0.15, 0.02, 0.7])
+    if 'im' in locals():
+        cbar = plt.colorbar(im, cax=cbar_ax)
+        cbar.set_label('Power Difference (dB)')
+    
+    # Set overall title
+    plt.suptitle(f'Inner Speech - Rest: PSD Differences by Subject\nN = {n_subjects} subjects', fontsize=16)
+    
+    # Adjust layout and save
+    plt.tight_layout(rect=[0, 0, 0.9, 0.95])
+    fig.savefig(output_dir / 'inner_rest_psd_differences_by_subject.png', dpi=300, bbox_inches='tight')
+    plt.close(fig)
+    
+    print(f"INNER-REST PSD difference plot (by subject) saved to {output_dir}")
+    
+    return {
+        'n_subjects': n_subjects,
+        'bands': bands,
+        'valid_subjects': valid_subjects
+    }
+
 def plot_time_resolved_psd_topomaps(class_epochs: Dict[str, mne.Epochs],
                                    window_size: float = 0.1,
                                    step_size: float = 0.1,
