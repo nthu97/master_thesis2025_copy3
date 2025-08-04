@@ -2087,13 +2087,13 @@ def plot_grand_average_erps(all_subject_epochs, channels=['O1', 'O2', 'Oz'], out
     # Formatting
     ax.set_xlabel('Time (s)', fontsize=12)
     ax.set_ylabel('Amplitude (µV)', fontsize=12)
-    ax.set_title(f'Grand Average ERPs - Occipital Channels ({", ".join(channels)})\n'
-                f'N = 8 subjects', fontsize=14)
+    ax.set_title(f'Grand Average ERPs - Central Channels ({", ".join(channels)})\n'
+                f'N = {len([s for s in all_subject_epochs if all(cond in s for cond in required_conditions)])} subjects', fontsize=14)
     ax.legend(fontsize=10)
     ax.grid(True, alpha=0.3)
     
     # Save figure
-    fig.savefig(output_dir / 'grand_average_erps_occipital.png', dpi=300, bbox_inches='tight')
+    fig.savefig(output_dir / 'grand_average_erps_central.png', dpi=300, bbox_inches='tight')
     plt.close(fig)
     
     print(f"Grand average ERP plot saved to {output_dir}")
