@@ -352,8 +352,8 @@ def find_clean_windows_and_add_markers(events, window_duration_ms=4000, min_gap_
 
 def add_pre_events(events_array, sampling_rate=1000):
     """
-    For each event 99, add two additional events with code 99 at 1s and 2s before it.
-    This creates a sequence of 3 consecutive event 99s: [2s before, 1s before, original event 99]
+    For each event 99, add five additional events with code 99 at regular intervals before it.
+    This creates a sequence of 6 consecutive event 99s: [2.5s, 2s, 1.5s, 1s, 0.5s before, original event 99]
     
     Args:
         events_array (numpy.ndarray): NumPy array containing event data
@@ -375,21 +375,17 @@ def add_pre_events(events_array, sampling_rate=1000):
     
     print(f"Found {len(event_99_timestamps)} events with code 99")
     
-    # Create new events for 1s and 2s before each event 99
+    # Create new events at 0.5s intervals before each event 99
     new_events = []
+    intervals = [2.5, 2.0, 1.5, 1.0, 0.5]  # seconds before the original event
     
     for timestamp in event_99_timestamps:
-        # Add event 2 seconds before (also event code 99)
-        timestamp_2s_before = timestamp - (2 * sampling_rate)
-        if timestamp_2s_before > 0:  # Ensure timestamp is positive
-            new_events.append([timestamp_2s_before, 0, 99])
-        
-        # Add event 1 second before (also event code 99) 
-        timestamp_1s_before = timestamp - (1 * sampling_rate)
-        if timestamp_1s_before > 0:  # Ensure timestamp is positive
-            new_events.append([timestamp_1s_before, 0, 99])
+        for interval in intervals:
+            timestamp_before = timestamp - (interval * sampling_rate)
+            if timestamp_before > 0:  # Ensure timestamp is positive
+                new_events.append([int(timestamp_before), 0, 99])
     
-    print(f"Adding {len(new_events)} pre-events (all code 99)")
+    print(f"Adding {len(new_events)} pre-events (all code 99) at intervals: {intervals}")
     
     # Combine original events with new events
     if new_events:
