@@ -1,0 +1,9 @@
+Dataset,Duration,Scenario,Class1,Class2,N_Train,N_Test,N_Configs_Tested,Best_Accuracy,Best_Accuracy_Model,Best_Balanced_Acc,Best_Balanced_Model,Best_CV_Score,Best_CV_Model
+preprocessed_4s_ml_nobad,4s,inner_vs_rest,Inner Speech,Visual Selection,542,137,3,0.7372262773722628,LDA_{'n_components': 4},0.597723704866562,LDA_{'n_components': 8},0.6283622828784119,LDA_{'n_components': 8}
+preprocessed_4s_ml_nobad,4s,search_vs_selection,Search,Selection,1183,300,3,0.8566666666666667,LDA_{'n_components': 4},0.8566666666666667,LDA_{'n_components': 4},0.8589949773012655,LDA_{'n_components': 8}
+preprocessed_3s_ml_nobad,3s,inner_vs_rest,Inner Speech,Visual Selection,542,137,3,0.7153284671532847,LDA_{'n_components': 6},0.574699110413396,LDA_{'n_components': 8},0.6966253101736972,LDA_{'n_components': 8}
+preprocessed_3s_ml_nobad,3s,search_vs_selection,Search,Selection,1303,329,3,0.878419452887538,LDA_{'n_components': 8},0.8839478584729981,LDA_{'n_components': 8},0.874006347219739,LDA_{'n_components': 8}
+preprocessed_1s_ml_nobad_all,1s,inner_vs_rest,Inner Speech,Visual Selection,1629,408,3,0.7279411764705882,LDA_{'n_components': 4},0.5438047188010091,LDA_{'n_components': 4},0.5986349240234532,LDA_{'n_components': 8}
+preprocessed_1s_ml_nobad_all,1s,search_vs_selection,Search,Selection,2944,741,3,0.7800269905533064,LDA_{'n_components': 8},0.7484650630011455,LDA_{'n_components': 8},0.7595576152961419,LDA_{'n_components': 8}
+preprocessed_0.5s_ml_nobad_all,0.5s,inner_vs_rest,Inner Speech,Visual Selection,1699,425,3,0.7388235294117647,LDA_{'n_components': 8},0.5812937062937062,LDA_{'n_components': 8},0.6162400146824417,LDA_{'n_components': 8}
+preprocessed_0.5s_ml_nobad_all,0.5s,search_vs_selection,Search,Selection,3318,833,3,0.8199279711884754,LDA_{'n_components': 8},0.8057183978656931,LDA_{'n_components': 8},0.794729164551475,LDA_{'n_components': 8}

@@ -1,0 +1,69 @@
+EEG CSP Classification Summary Report
+==================================================
+Generated: 2025-08-05 00:32:13
+
+Total Model Configurations Tested: 24
+Datasets: 4
+Scenarios: 2
+Subjects: 7
+
+
+preprocessed_4s_ml_nobad (4s):
+----------------------------------------
+  inner_vs_rest:
+    Best Accuracy: 0.737 (LDA_{'n_components': 4})
+    Best Balanced: 0.598 (LDA_{'n_components': 8})
+    Best CV Score: 0.628 (LDA_{'n_components': 8})
+    Configurations Tested: 3
+
+  search_vs_selection:
+    Best Accuracy: 0.857 (LDA_{'n_components': 4})
+    Best Balanced: 0.857 (LDA_{'n_components': 4})
+    Best CV Score: 0.859 (LDA_{'n_components': 8})
+    Configurations Tested: 3
+
+
+preprocessed_3s_ml_nobad (3s):
+----------------------------------------
+  inner_vs_rest:
+    Best Accuracy: 0.715 (LDA_{'n_components': 6})
+    Best Balanced: 0.575 (LDA_{'n_components': 8})
+    Best CV Score: 0.697 (LDA_{'n_components': 8})
+    Configurations Tested: 3
+
+  search_vs_selection:
+    Best Accuracy: 0.878 (LDA_{'n_components': 8})
+    Best Balanced: 0.884 (LDA_{'n_components': 8})
+    Best CV Score: 0.874 (LDA_{'n_components': 8})
+    Configurations Tested: 3
+
+
+preprocessed_1s_ml_nobad_all (1s):
+----------------------------------------
+  inner_vs_rest:
+    Best Accuracy: 0.728 (LDA_{'n_components': 4})
+    Best Balanced: 0.544 (LDA_{'n_components': 4})
+    Best CV Score: 0.599 (LDA_{'n_components': 8})
+    Configurations Tested: 3
+
+  search_vs_selection:
+    Best Accuracy: 0.780 (LDA_{'n_components': 8})
+    Best Balanced: 0.748 (LDA_{'n_components': 8})
+    Best CV Score: 0.760 (LDA_{'n_components': 8})
+    Configurations Tested: 3
+
+
+preprocessed_0.5s_ml_nobad_all (0.5s):
+----------------------------------------
+  inner_vs_rest:
+    Best Accuracy: 0.739 (LDA_{'n_components': 8})
+    Best Balanced: 0.581 (LDA_{'n_components': 8})
+    Best CV Score: 0.616 (LDA_{'n_components': 8})
+    Configurations Tested: 3
+
+  search_vs_selection:
+    Best Accuracy: 0.820 (LDA_{'n_components': 8})
+    Best Balanced: 0.806 (LDA_{'n_components': 8})
+    Best CV Score: 0.795 (LDA_{'n_components': 8})
+    Configurations Tested: 3
+
