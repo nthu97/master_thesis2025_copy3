@@ -32,8 +32,11 @@ def plot_selection_share(csv_file='bucket_predictions_top50_features_thresh0.20.
     df_sorted = df.sort_values('bucket_int', ascending=False)
     
     # Calculate time axis (each bucket represents 3 seconds)
-    # Now buckets are naturally ordered: 1018 at 0s, 1017 at 3s, ..., 1001 at the end
-    time_points = [i * 3 for i in range(len(df_sorted))]
+    # Last bucket (1001) spans 0-3s, so centered at 1.5s
+    # Second to last (1002) spans -3 to 0s, so centered at -1.5s
+    # Third to last (1003) spans -6 to -3s, so centered at -4.5s, etc.
+    nr_buckets = len(df_sorted)
+    time_points = [-(nr_buckets - 1 - i) * 3 + 1.5 for i in range(nr_buckets)]
     
     # Create colors: red for bucket 1001, light blue for others
     colors = ['red' if bucket == 1001 else 'lightblue' for bucket in df_sorted['bucket_int']]
@@ -61,6 +64,9 @@ def plot_selection_share(csv_file='bucket_predictions_top50_features_thresh0.20.
                       Patch(facecolor='lightblue', alpha=0.7, label='Search')]
     plt.legend(handles=legend_elements, fontsize=12, loc='upper right')
     
+    # Add vertical dashed line at x=0
+    plt.axvline(x=0, color='black', linestyle='--', alpha=0.7, linewidth=2)
+    
     # Add grid for better readability
     plt.grid(True, alpha=0.3, axis='y')
     
@@ -68,10 +74,17 @@ def plot_selection_share(csv_file='bucket_predictions_top50_features_thresh0.20.
     plt.ylim(0, 1)
     
     # Set x-axis limits and ticks
-    plt.xlim(-1, max(time_points) + 1)
+    plt.xlim(min(time_points) - 1, max(time_points) + 1)
     
-    # Add x-axis ticks at reasonable intervals
-    x_ticks = range(0, max(time_points) + 1, 6)  # Every 6 seconds
+    # Set custom x-axis ticks: 0, -3, -9, -15, -21, -27, etc.
+    # Start with 0, then go in steps of -6 starting from -3
+    x_ticks = [3, 0]
+    current_tick = -3
+    x_min = int(min(time_points))
+    while current_tick >= x_min:
+        x_ticks.append(current_tick)
+        current_tick -= 3
+    x_ticks.sort()
     plt.xticks(x_ticks)
     
     # Adjust layout
@@ -102,8 +115,8 @@ def plot_selection_share(csv_file='bucket_predictions_top50_features_thresh0.20.
     print(f"Other buckets (Search) - Mean: {other_buckets_mean:.3f} ± {other_buckets_std:.3f}")
     
     # Show time range
-    print(f"Time range: 0s to {max(time_points)}s")
-    print(f"Total duration: {max(time_points)} seconds ({max(time_points)/60:.1f} minutes)")
+    print(f"Time range: {min(time_points)}s to {max(time_points)}s")
+    print(f"Total duration: {max(time_points) - min(time_points)} seconds ({(max(time_points) - min(time_points))/60:.1f} minutes)")
     
     # Show the plot
     plt.close()  # Close to avoid hanging
