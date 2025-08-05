@@ -244,7 +244,7 @@ def compare_preprocessing_methods(subject_id, session_id="S001", task_id="inner"
 
 def main():
     """Run the comparison for a test subject"""
-    subject_id = "P006"  # Change this to test different subjects
+    subject_id = "P003"  # Change this to test different subjects
     
     print("Preprocessing Methods Comparison")
     print("=" * 70)

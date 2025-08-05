@@ -317,7 +317,7 @@ def test_model_accuracy(model, epochs, epoch_type, device='cuda'):
     
     return predictions, probabilities, accuracy
 
-def save_validation_epochs(mine_epochs, variable_epochs, subject_id="P006"):
+def save_validation_epochs(mine_epochs, variable_epochs, subject_id="P003"):
     """Save the validation epochs for future use"""
     
     validation_dir = Path("validation_epochs")
@@ -339,7 +339,7 @@ def save_validation_epochs(mine_epochs, variable_epochs, subject_id="P006"):
 def main():
     """Run the complete validation"""
     
-    subject_id = "P006"
+    subject_id = "P003"
     
     print("MiRepNet Selection Epochs Accuracy Validation")
     print("=" * 70)
@@ -407,9 +407,9 @@ def main():
     print(f"Accuracy difference:                       {abs(mine_accuracy - var_accuracy):.1f}%")
     
     if abs(mine_accuracy - var_accuracy) < 5:
-        print("✅ Both approaches give similar accuracy - correlation difference is negligible!")
+        print("SUCCESS: Both approaches give similar accuracy - correlation difference is negligible!")
     else:
-        print("⚠️  Significant accuracy difference - correlation matters for this model")
+        print("WARNING: Significant accuracy difference - correlation matters for this model")
     
     # Save validation epochs
     mine_file_saved, var_file_saved = save_validation_epochs(mine_epochs, variable_selection, subject_id)
