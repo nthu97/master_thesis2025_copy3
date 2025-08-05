@@ -15,7 +15,7 @@ import warnings
 warnings.filterwarnings('ignore')
 
 # Configuration - match the training exactly
-SUBJECT_IDS = ['P005', 'P006', 'P007', 'P008', 'P009', 'P010', 'P002']
+SUBJECT_IDS = ['P005']
 DATASET_CONFIG = {
     'name': 'preprocessed_3s_ml_nobad',
     'duration': '3s',
@@ -23,13 +23,13 @@ DATASET_CONFIG = {
 }
 
 CLASSIFICATION_SCENARIOS = [
-    {
-        'name': 'inner_vs_rest',
-        'class1': 'inner',
-        'class2': 'rest',
-        'class1_label': 'Inner Speech',
-        'class2_label': 'Visual Selection'
-    },
+    # {
+    #     'name': 'inner_vs_rest',
+    #     'class1': 'inner',
+    #     'class2': 'rest',
+    #     'class1_label': 'Inner Speech',
+    #     'class2_label': 'Visual Selection'
+    # },
     {
         'name': 'search_vs_selection', 
         'class1': 'search',
