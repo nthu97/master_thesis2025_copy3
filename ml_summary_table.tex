@@ -1,0 +1,140 @@
+\documentclass[11pt]{article}
+\usepackage[utf8]{inputenc}
+\usepackage[margin=0.5in]{geometry}
+\usepackage{amsmath}
+\usepackage{amsfonts}
+\usepackage{amssymb}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{hyperref}
+\usepackage{xcolor}
+\usepackage{rotating}
+\usepackage{array}
+\usepackage{multirow}
+\usepackage{longtable}
+
+\title{Machine Learning Summary Tables:\\
+EEG-Based Inner Speech Detection}
+\author{Model Performance Comparison}
+\date{\today}
+
+\begin{document}
+
+\maketitle
+
+\section{Neural Network Performance Summary (3s Dataset)}
+
+\begin{table}[h!]
+\centering
+\caption{Neural Network Models Performance on 3s Dataset}
+\begin{tabular}{lllcccc}
+\toprule
+\textbf{Model} & \textbf{Scenario} & \textbf{Augmentation} & \textbf{Parameters} & \textbf{Test Acc} & \textbf{Bal Acc} & \textbf{Best Val Acc} \\
+\midrule
+\multirow{2}{*}{Conformer} & Inner vs Rest & - & \multirow{2}{*}{185,722} & 0.715 & 0.531 & 0.768 \\
+& Search vs Selection & - & & \textbf{0.894} & \textbf{0.901} & 0.903 \\
+\midrule
+\multirow{4}{*}{EEGNet} & Inner vs Rest & No & \multirow{4}{*}{3,314} & 0.642 & 0.495 & 0.720 \\
+& Inner vs Rest & Yes & & 0.613 & 0.475 & 0.695 \\
+& Search vs Selection & No & & 0.900 & 0.899 & 0.918 \\
+& Search vs Selection & Yes & & 0.903 & 0.905 & \textbf{0.944} \\
+\midrule
+\multirow{2}{*}{MIRepNet} & Inner vs Rest & - & \multirow{2}{*}{1,180,546} & 0.715 & 0.523 & 0.732 \\
+& Search vs Selection & - & & \textbf{0.930} & \textbf{0.929} & \textbf{0.969} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\section{Classical ML Performance - Inner vs Rest Classification}
+
+\begin{table}[h!]
+\centering
+\caption{Classical ML Models Performance - Inner vs Rest (Variable Epoch Lengths)}
+\resizebox{\textwidth}{!}{
+\begin{tabular}{lllcccccc}
+\toprule
+\textbf{Model Type} & \textbf{Duration} & \textbf{Best Model} & \textbf{N\\_Train} & \textbf{N\\_Test} & \textbf{Features} & \textbf{Test Acc} & \textbf{Bal Acc} & \textbf{Config} \\
+\midrule
+\multirow{4}{*}{Linear Regression} & 4s & Top-50 Features & 542 & 137 & 2331 & 0.620 & 0.480 & Feature selection \\
+& 3s & All Features & 542 & 137 & 2331 & \textbf{0.686} & \textbf{0.603} & All features \\
+& 1s & Top-50 Features & 1629 & 408 & 2331 & 0.723 & 0.546 & Feature selection \\
+& 0.5s & Top-50 Features & 1699 & 425 & 2331 & \textbf{0.746} & 0.552 & Feature selection \\
+\midrule
+\multirow{4}{*}{PSD-Based} & 4s & Logistic Regression & 542 & 137 & 6048 & \textbf{0.686} & 0.580 & All features \\
+& 3s & Logistic Regression & 542 & 137 & 4536 & \textbf{0.715} & \textbf{0.608} & All features \\
+& 1s & Logistic Regression & 1629 & 408 & 1512 & 0.681 & 0.588 & All features \\
+& 0.5s & Logistic Regression & 1699 & 425 & 1512 & 0.673 & 0.589 & All features \\
+\midrule
+\multirow{4}{*}{CSP+LDA} & 4s & LDA (4 components) & 542 & 137 & - & \textbf{0.737} & 0.598 & 4 components \\
+& 3s & LDA (6 components) & 542 & 137 & - & \textbf{0.715} & 0.575 & 6 components \\
+& 1s & LDA (4 components) & 1629 & 408 & - & \textbf{0.728} & 0.544 & 4 components \\
+& 0.5s & LDA (8 components) & 1699 & 425 & - & \textbf{0.739} & 0.581 & 8 components \\
+\bottomrule
+\end{tabular}
+}
+\end{table}
+
+\section{Classical ML Performance - Search vs Selection Classification}
+
+\begin{table}[h!]
+\centering
+\caption{Classical ML Models Performance - Search vs Selection (Variable Epoch Lengths)}
+\resizebox{\textwidth}{!}{
+\begin{tabular}{lllcccccc}
+\toprule
+\textbf{Model Type} & \textbf{Duration} & \textbf{Best Model} & \textbf{N\\_Train} & \textbf{N\\_Test} & \textbf{Features} & \textbf{Test Acc} & \textbf{Bal Acc} & \textbf{Config} \\
+\midrule
+\multirow{4}{*}{Linear Regression} & 4s & All Features & 1183 & 300 & 2331 & \textbf{0.953} & \textbf{0.953} & All features \\
+& 3s & All Features & 1303 & 329 & 2331 & \textbf{0.921} & \textbf{0.919} & All features \\
+& 1s & All Features & 2944 & 741 & 2331 & \textbf{0.877} & \textbf{0.870} & All features \\
+& 0.5s & Top-50 Features & 3318 & 833 & 2331 & 0.836 & 0.823 & Feature selection \\
+\midrule
+\multirow{4}{*}{PSD-Based} & 4s & Logistic Regression & 1183 & 300 & 6048 & \textbf{0.900} & \textbf{0.900} & All features \\
+& 3s & Random Forest & 1303 & 329 & 4536 & \textbf{0.897} & \textbf{0.901} & All features \\
+& 1s & SVM (RBF) & 2944 & 741 & 1512 & \textbf{0.854} & \textbf{0.834} & All features \\
+& 0.5s & Random Forest & 3318 & 833 & 1512 & \textbf{0.816} & \textbf{0.797} & All features \\
+\midrule
+\multirow{4}{*}{CSP+LDA} & 4s & LDA (4 components) & 1183 & 300 & - & \textbf{0.857} & \textbf{0.857} & 4 components \\
+& 3s & LDA (8 components) & 1303 & 329 & - & 0.878 & \textbf{0.884} & 8 components \\
+& 1s & LDA (8 components) & 2944 & 741 & - & \textbf{0.780} & 0.748 & 8 components \\
+& 0.5s & LDA (8 components) & 3318 & 833 & - & \textbf{0.820} & 0.806 & 8 components \\
+\bottomrule
+\end{tabular}
+}
+\end{table}
+
+\section{Key Observations}
+
+\subsection{Neural Networks (3s Dataset)}
+\begin{itemize}
+    \item \textbf{Best Overall}: MIRepNet achieves highest performance on Search vs Selection (93.0\% accuracy)
+    \item \textbf{Most Efficient}: EEGNet with only 3,314 parameters performs competitively
+    \item \textbf{Augmentation Effect}: Helps Search vs Selection (+0.3\%) but hurts Inner vs Rest (-2.9\%)
+    \item \textbf{Transfer Learning}: MIRepNet benefits from pretrained weights despite large parameter count
+\end{itemize}
+
+\subsection{Classical ML - Inner vs Rest}
+\begin{itemize}
+    \item \textbf{Best Performance}: Linear Regression and PSD-Based models tie at 74.6\% (0.5s)
+    \item \textbf{Epoch Duration}: Shorter epochs (0.5s-1s) generally perform better
+    \item \textbf{Feature Selection}: Benefits Linear Regression on shorter epochs
+    \item \textbf{CSP Performance}: Competitive with 73.9\% accuracy using minimal features
+\end{itemize}
+
+\subsection{Classical ML - Search vs Selection}
+\begin{itemize}
+    \item \textbf{Exceptional Performance}: Linear Regression achieves 95.3\% accuracy (4s)
+    \item \textbf{Epoch Duration}: Longer epochs (3s-4s) preferred for this task
+    \item \textbf{All Models Effective}: All approaches exceed 80\% accuracy
+    \item \textbf{Feature Strategy}: All features generally outperform feature selection
+\end{itemize}
+
+\subsection{Model Complexity vs Performance}
+\begin{itemize}
+    \item \textbf{Parameter Efficiency}: CSP+LDA achieves strong results with minimal parameters
+    \item \textbf{Traditional ML Advantage}: Often outperforms deep learning with fewer parameters
+    \item \textbf{Task Dependency}: Search vs Selection easier to classify than Inner vs Rest
+    \item \textbf{Overfitting Risk}: Deep learning models show validation-test performance gaps
+\end{itemize}
+
+\end{document}

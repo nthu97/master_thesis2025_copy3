@@ -1,0 +1,427 @@
+\documentclass[11pt]{article}
+\usepackage[utf8]{inputenc}
+\usepackage[margin=1in]{geometry}
+\usepackage{amsmath}
+\usepackage{amsfonts}
+\usepackage{amssymb}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{hyperref}
+\usepackage{xcolor}
+\usepackage{listings}
+\usepackage{multicol}
+\usepackage{array}
+
+\title{Neural Network Classifiers for EEG-Based Inner Speech Detection:\\
+A Comprehensive Implementation Report}
+\author{Deep Learning Pipeline Analysis}
+\date{\today}
+
+\begin{document}
+
+\maketitle
+
+\begin{abstract}
+This report provides a comprehensive overview of three state-of-the-art neural network architectures implemented for EEG-based inner speech detection: Conformer, EEGNet, and MIRepNet. We detail the complete pipeline from data preprocessing to model evaluation, including specific adaptations made for inner speech classification and anti-overfitting strategies employed to handle the challenging nature of EEG data with limited sample sizes.
+\end{abstract}
+
+\section{Introduction}
+
+EEG-based inner speech detection presents unique challenges due to the subtle nature of neural signals associated with imagined speech, high dimensionality of EEG data, and typically limited sample sizes. This report documents the implementation of three neural network architectures specifically adapted for this task:
+
+\begin{itemize}
+    \item \textbf{Conformer}: A hybrid CNN-Transformer architecture originally designed for speech recognition
+    \item \textbf{EEGNet}: A compact CNN specifically designed for EEG classification tasks
+    \item \textbf{MIRepNet}: A transformer-based model pretrained on motor imagery tasks
+\end{itemize}
+
+All models were implemented with comprehensive anti-overfitting strategies due to the observed rapid overfitting on EEG data.
+
+\section{Dataset Configuration}
+
+\subsection{Data Structure}
+All neural network models operate on the 3-second preprocessed dataset with the following specifications:
+
+\begin{itemize}
+    \item \textbf{Dataset}: \texttt{preprocessed\_3s\_ml\_nobad}
+    \item \textbf{Duration}: 3 seconds per trial
+    \item \textbf{Sampling Rate}: 1000 Hz (3001 time points)
+    \item \textbf{Channels}: 63 EEG electrodes
+    \item \textbf{Subjects}: P005, P006, P007, P008, P009, P010, P002
+\end{itemize}
+
+\subsection{Classification Scenarios}
+Two binary classification tasks were implemented:
+
+\begin{enumerate}
+    \item \textbf{Inner vs Rest}: Inner speech detection vs. visual selection baseline
+    \item \textbf{Search vs Selection}: Cognitive task differentiation
+\end{enumerate}
+
+\section{Conformer Architecture}
+
+\subsection{Model Description}
+The Conformer model combines convolutional neural networks with transformer attention mechanisms, originally designed for automatic speech recognition but adapted for EEG signal processing.
+
+\subsection{Architecture Details}
+
+\subsubsection{Patch Embedding Layer}
+\begin{itemize}
+    \item \textbf{Temporal Convolution}: Conv1d(63, 40, kernel\_size=25, stride=12)
+    \item \textbf{Batch Normalization}: BatchNorm1d(40)
+    \item \textbf{Activation}: ReLU
+    \item \textbf{Pooling}: MaxPool1d(kernel\_size=4, stride=4)
+    \item \textbf{Projection}: Linear(40, 40)
+\end{itemize}
+
+\subsubsection{Transformer Layers}
+\begin{itemize}
+    \item \textbf{Depth}: 6 transformer layers
+    \item \textbf{Hidden Dimensions}: 40
+    \item \textbf{Attention Heads}: 10
+    \item \textbf{Dropout Rate}: 0.3
+    \item \textbf{Feed Forward Expansion}: 4x
+    \item \textbf{Positional Embeddings}: Learned positional encoding
+\end{itemize}
+
+\subsubsection{Classification Head}
+\begin{itemize}
+    \item \textbf{Global Average Pooling}: Mean across sequence dimension
+    \item \textbf{Layer Normalization}: Pre-classification normalization
+    \item \textbf{Output Layer}: Linear(40, 2)
+\end{itemize}
+
+\subsection{Data Pipeline}
+
+\subsubsection{Preprocessing}
+\begin{enumerate}
+    \item \textbf{Channel-wise Normalization}: Each trial normalized per channel
+    \item \textbf{Input Shape}: (batch, channels, time) = (N, 63, 3001)
+    \item \textbf{Data Splitting}: 85\% train, 15\% validation (from training set)
+\end{enumerate}
+
+\subsubsection{Training Configuration}
+\begin{itemize}
+    \item \textbf{Batch Size}: 16
+    \item \textbf{Epochs}: 50
+    \item \textbf{Optimizer}: AdamW (lr=0.0001, weight\_decay=0.01)
+    \item \textbf{Loss Function}: CrossEntropyLoss
+    \item \textbf{Early Stopping}: Patience of 15 epochs
+    \item \textbf{Device Detection}: Enhanced CUDA utilization
+\end{itemize}
+
+\subsection{Key Adaptations}
+\begin{itemize}
+    \item \textbf{Sampling Rate Correction}: Fixed hardcoded 5001 to dynamic 3001 for 3s data
+    \item \textbf{Channel Adaptation}: Adjusted for 63-channel EEG montage
+    \item \textbf{Sequence Length Calculation}: Dynamic computation based on convolution parameters
+    \item \textbf{Memory Efficiency}: Optimized for EEG data dimensions
+\end{itemize}
+
+\section{EEGNet Architecture}
+
+\subsection{Model Description}
+EEGNet is a compact convolutional neural network specifically designed for EEG signal classification, featuring depthwise and separable convolutions that are well-suited for the spatial-temporal structure of EEG data.
+
+\subsection{Architecture Details}
+
+\subsubsection{Block 1: Temporal-Spatial Convolution}
+\begin{itemize}
+    \item \textbf{Temporal Conv}: Conv2d(1, F1, (1, 64), padding=(0, 32))
+    \item \textbf{Batch Norm}: BatchNorm2d(F1)
+    \item \textbf{Depthwise Conv}: Conv2d(F1, F1*D, (63, 1), groups=F1)
+    \item \textbf{Batch Norm}: BatchNorm2d(F1*D)
+    \item \textbf{Activation}: ELU
+    \item \textbf{Pooling}: AvgPool2d((1, 4))
+    \item \textbf{Dropout}: 0.7 (increased for overfitting prevention)
+\end{itemize}
+
+\subsubsection{Block 2: Separable Convolution}
+\begin{itemize}
+    \item \textbf{Separable Conv}: Conv2d(F1*D, F2, (1, 16), padding=(0, 8))
+    \item \textbf{Batch Norm}: BatchNorm2d(F2)
+    \item \textbf{Activation}: ELU
+    \item \textbf{Pooling}: AvgPool2d((1, 8))
+    \item \textbf{Dropout}: 0.7
+\end{itemize}
+
+\subsubsection{Classification Layer}
+\begin{itemize}
+    \item \textbf{Flatten}: Adaptive to computed feature size
+    \item \textbf{Output}: Linear(feature\_size, 2)
+\end{itemize}
+
+\subsection{Model Parameters (Anti-Overfitting Configuration)}
+\begin{itemize}
+    \item \textbf{F1}: 4 (reduced from 8)
+    \item \textbf{D}: 2 (depth multiplier)
+    \item \textbf{F2}: 8 (reduced from 16)
+    \item \textbf{Kernel Length}: 64
+    \item \textbf{Dropout Rate}: 0.7 (increased from 0.5)
+\end{itemize}
+
+\subsection{Data Augmentation Implementation}
+EEGNet includes comprehensive data augmentation with two variants:
+
+\subsubsection{Augmentation Techniques}
+\begin{enumerate}
+    \item \textbf{Gaussian Noise}: Random noise (std=0.01-0.05, p=0.5)
+    \item \textbf{Time Shift}: Temporal shifts (±100 samples, p=0.5)
+    \item \textbf{Amplitude Scaling}: Random scaling (0.8-1.2x, p=0.5)
+    \item \textbf{Time Stretching}: Temporal warping (0.8-1.2x, p=0.5)
+    \item \textbf{Channel Dropout}: Random channel zeroing (10\% rate, p=0.5)
+\end{enumerate}
+
+\subsection{Training Configuration}
+\begin{itemize}
+    \item \textbf{Batch Size}: 16
+    \item \textbf{Epochs}: 50 (reduced from 100)
+    \item \textbf{Optimizer}: Adam (lr=0.0005, weight\_decay=0.1)
+    \item \textbf{Scheduler}: ReduceLROnPlateau (factor=0.5, patience=5)
+    \item \textbf{Early Stopping}: Patience of 10 epochs
+    \item \textbf{Loss Function}: CrossEntropyLoss
+\end{itemize}
+
+\section{MIRepNet Architecture}
+
+\subsection{Model Description}
+MIRepNet is a transformer-based architecture pretrained on motor imagery tasks, leveraging transfer learning for EEG classification. The model uses patch embedding and self-attention mechanisms optimized for EEG signal patterns.
+
+\subsection{Architecture Details}
+
+\subsubsection{Patch Embedding}
+\begin{itemize}
+    \item \textbf{Conv1}: Conv2d(1, 64, (1, 25), stride=(1, 1))
+    \item \textbf{Conv2}: Conv2d(64, 128, (45, 1), stride=(1, 1))
+    \item \textbf{Batch Norm}: BatchNorm2d(128)
+    \item \textbf{Activation}: ELU
+    \item \textbf{Pooling}: AvgPool2d((1, 75), stride=(1, 15))
+    \item \textbf{Dropout}: 0.5
+    \item \textbf{Projection}: Conv2d(128, emb\_size, (1, 1))
+\end{itemize}
+
+\subsubsection{Transformer Encoder}
+\begin{itemize}
+    \item \textbf{Embedding Size}: 128 (reduced from 256)
+    \item \textbf{Depth}: 4 layers (reduced from 6)
+    \item \textbf{Attention Heads}: 8
+    \item \textbf{Dropout}: 0.6 (increased from 0.5)
+    \item \textbf{Feed Forward}: 4x expansion with GELU activation
+    \item \textbf{Residual Connections}: Skip connections with layer normalization
+\end{itemize}
+
+\subsubsection{Classification Head}
+\begin{itemize}
+    \item \textbf{Global Average Pooling}: Mean across sequence dimension
+    \item \textbf{Output Layer}: Linear(emb\_size, 2)
+\end{itemize}
+
+\subsection{Channel Mapping and Preprocessing}
+
+\subsubsection{Spatial Interpolation}
+MIRepNet requires adaptation from 63 to 45 standard channels:
+
+\begin{enumerate}
+    \item \textbf{Direct Mapping}: Channels present in both configurations
+    \item \textbf{Spatial Interpolation}: Missing channels estimated using distance-weighted averaging
+    \item \textbf{10-20 System}: Electrode positions based on international standard
+    \item \textbf{Weight Matrix}: Precomputed interpolation weights
+\end{enumerate}
+
+\subsubsection{Euclidean Alignment (EA)}
+Critical preprocessing step from original MIRepNet:
+
+\begin{enumerate}
+    \item \textbf{Covariance Computation}: Per-trial covariance matrices
+    \item \textbf{Reference Matrix}: Mean covariance across all trials
+    \item \textbf{Whitening Transform}: Matrix fractional power (-0.5)
+    \item \textbf{Alignment}: Transform each trial by reference matrix
+\end{enumerate}
+
+\subsection{Pretrained Model Integration}
+\begin{itemize}
+    \item \textbf{Model Source}: Hugging Face Hub (starself/MIRepNet)
+    \item \textbf{Weight Loading}: Automatic download and loading
+    \item \textbf{Transfer Learning}: Pretrained weights on motor imagery data
+    \item \textbf{Fine-tuning}: All layers trainable for inner speech adaptation
+\end{itemize}
+
+\subsection{Training Configuration}
+\begin{itemize}
+    \item \textbf{Batch Size}: 8
+    \item \textbf{Epochs}: 30 (reduced from 50)
+    \item \textbf{Optimizer}: Adam (lr=0.0005, weight\_decay=0.01)
+    \item \textbf{Scheduler}: ReduceLROnPlateau (factor=0.5, patience=5)
+    \item \textbf{Early Stopping}: Patience of 8 epochs
+    \item \textbf{Loss Function}: CrossEntropyLoss
+\end{itemize}
+
+\section{Anti-Overfitting Strategies}
+
+Due to rapid overfitting observed in initial implementations, comprehensive regularization strategies were implemented across all models:
+
+\subsection{Model Architecture Modifications}
+\begin{table}[h]
+\centering
+\begin{tabular}{lccc}
+\toprule
+\textbf{Parameter} & \textbf{Conformer} & \textbf{EEGNet} & \textbf{MIRepNet} \\
+\midrule
+Dropout Rate & 0.3 & 0.7 (\textcolor{red}{↑}) & 0.6 (\textcolor{red}{↑}) \\
+Hidden Dimensions & 40 & F1: 4 (\textcolor{red}{↓}) & 128 (\textcolor{red}{↓}) \\
+Model Depth & 6 & F2: 8 (\textcolor{red}{↓}) & 4 (\textcolor{red}{↓}) \\
+\bottomrule
+\end{tabular}
+\caption{Model complexity reductions to prevent overfitting}
+\end{table}
+
+\subsection{Training Regularization}
+\begin{table}[h]
+\centering
+\begin{tabular}{lccc}
+\toprule
+\textbf{Parameter} & \textbf{Conformer} & \textbf{EEGNet} & \textbf{MIRepNet} \\
+\midrule
+Learning Rate & 0.0001 & 0.0005 & 0.0005 \\
+Weight Decay & 0.01 & 0.1 (\textcolor{red}{↑}) & 0.01 (\textcolor{red}{↑}) \\
+Max Epochs & 50 & 50 (\textcolor{red}{↓}) & 30 (\textcolor{red}{↓}) \\
+Early Stop Patience & 15 & 10 (\textcolor{red}{↓}) & 8 (\textcolor{red}{↓}) \\
+Scheduler & - & ReduceLR & ReduceLR \\
+\bottomrule
+\end{tabular}
+\caption{Training parameter adjustments for overfitting prevention}
+\end{table}
+
+\subsection{Adaptive Learning Rate}
+\begin{itemize}
+    \item \textbf{Strategy}: ReduceLROnPlateau for EEGNet and MIRepNet
+    \item \textbf{Monitoring}: Validation accuracy plateau detection
+    \item \textbf{Reduction Factor}: 0.5x when plateau detected
+    \item \textbf{Patience}: 5 epochs before reduction
+\end{itemize}
+
+\section{Implementation Pipeline}
+
+\subsection{Common Pipeline Structure}
+All three models follow a standardized pipeline:
+
+\begin{enumerate}
+    \item \textbf{Data Loading}: Multi-subject data aggregation
+    \item \textbf{Preprocessing}: Model-specific normalization and transformation
+    \item \textbf{Train/Validation Split}: 85\%/15\% stratified split
+    \item \textbf{Model Initialization}: Architecture-specific configuration
+    \item \textbf{Training Loop}: Early stopping with validation monitoring
+    \item \textbf{Evaluation}: Test set performance assessment
+    \item \textbf{Model Persistence}: State dict and metadata saving
+    \item \textbf{Results Logging}: Comprehensive metrics and history tracking
+\end{enumerate}
+
+\subsection{Directory Structure}
+\begin{verbatim}
+classification_models_[conformer|eegnet|mirepnet]/
+├── preprocessed_3s_ml_nobad_inner_vs_rest_[model]/
+│   ├── [model]_model.pkl
+│   └── model_weights.pth
+└── preprocessed_3s_ml_nobad_search_vs_selection_[model]/
+    ├── [model]_model.pkl
+    └── model_weights.pth
+
+classification_results_[conformer|eegnet|mirepnet]/
+├── summary_metrics.csv
+├── summary_report.txt
+└── detailed_results.json
+\end{verbatim}
+
+\subsection{Output Metrics}
+Each model generates comprehensive evaluation metrics:
+
+\begin{itemize}
+    \item \textbf{Accuracy}: Standard classification accuracy
+    \item \textbf{Balanced Accuracy}: Class-weighted accuracy for imbalanced data
+    \item \textbf{Training History}: Loss and accuracy curves
+    \item \textbf{Model Parameters}: Total trainable parameters count
+    \item \textbf{Validation Performance}: Best validation accuracy achieved
+    \item \textbf{Confusion Matrix}: Classification breakdown
+    \item \textbf{Predictions}: Raw model outputs for further analysis
+\end{itemize}
+
+\section{Key Technical Innovations}
+
+\subsection{CUDA Detection and Utilization}
+Enhanced GPU utilization with comprehensive device detection:
+
+\begin{itemize}
+    \item \textbf{Device Information}: GPU name, memory, CUDA version
+    \item \textbf{Fallback Logic}: Graceful CPU fallback when CUDA unavailable
+    \item \textbf{Memory Management}: Efficient tensor device placement
+\end{itemize}
+
+\subsection{Dynamic Architecture Adaptation}
+\begin{itemize}
+    \item \textbf{Conformer}: Dynamic sequence length calculation based on convolution output
+    \item \textbf{EEGNet}: Adaptive feature size computation for classification layer
+    \item \textbf{MIRepNet}: Channel interpolation matrix for electrode mapping
+\end{itemize}
+
+\subsection{Robust Data Handling}
+\begin{itemize}
+    \item \textbf{NaN Handling}: Comprehensive NaN and infinity value replacement
+    \item \textbf{Normalization}: Trial-wise and channel-wise normalization strategies
+    \item \textbf{Memory Efficiency}: Optimized data loading and batching
+\end{itemize}
+
+\section{Experimental Considerations}
+
+\subsection{Dataset Limitations}
+\begin{itemize}
+    \item \textbf{Sample Size}: Limited trials per subject necessitating cross-subject generalization
+    \item \textbf{Signal Quality}: EEG artifacts and noise require robust preprocessing
+    \item \textbf{Individual Differences}: High inter-subject variability in neural patterns
+\end{itemize}
+
+\subsection{Model Selection Rationale}
+\begin{itemize}
+    \item \textbf{Conformer}: Hybrid CNN-Transformer approach for spatial-temporal EEG patterns
+    \item \textbf{EEGNet}: Proven architecture specifically designed for EEG classification
+    \item \textbf{MIRepNet}: Transfer learning from related motor imagery domain
+\end{itemize}
+
+\subsection{Evaluation Strategy}
+\begin{itemize}
+    \item \textbf{Test Set Isolation}: Strict separation of test data from validation
+    \item \textbf{Cross-Subject}: Models trained on multiple subjects for generalization
+    \item \textbf{Balanced Metrics}: Emphasis on balanced accuracy for fair evaluation
+\end{itemize}
+
+\section{Future Improvements}
+
+\subsection{Architecture Enhancements}
+\begin{itemize}
+    \item \textbf{Attention Visualization}: Implement attention map visualization for interpretability
+    \item \textbf{Multi-Scale Features}: Incorporate multiple temporal scales in feature extraction
+    \item \textbf{Subject-Specific Adaptation}: Fine-tuning strategies for individual subjects
+\end{itemize}
+
+\subsection{Training Optimizations}
+\begin{itemize}
+    \item \textbf{Curriculum Learning}: Progressive difficulty training strategies
+    \item \textbf{Self-Supervised Pretraining}: Leverage unlabeled EEG data
+    \item \textbf{Ensemble Methods}: Combine multiple model predictions
+\end{itemize}
+
+\subsection{Data Augmentation}
+\begin{itemize}
+    \item \textbf{Domain-Specific Augmentation}: EEG-aware augmentation techniques
+    \item \textbf{Generative Augmentation}: Use GANs for synthetic EEG generation
+    \item \textbf{Cross-Subject Augmentation}: Transfer patterns between subjects
+\end{itemize}
+
+\section{Conclusion}
+
+This report documents the comprehensive implementation of three state-of-the-art neural network architectures for EEG-based inner speech detection. Each model was carefully adapted for the specific challenges of EEG classification, with particular attention to preventing overfitting through architectural modifications and training regularization.
+
+The implemented pipeline provides a robust framework for neural network-based EEG analysis, with standardized preprocessing, training, and evaluation procedures. The anti-overfitting strategies employed address the common challenge of limited EEG data while maintaining model expressiveness for complex pattern recognition.
+
+The modular design allows for easy extension and modification, supporting future research directions in neural speech interfaces and brain-computer interaction systems.
+
+\end{document}

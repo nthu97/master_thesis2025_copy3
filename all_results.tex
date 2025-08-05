@@ -1,0 +1,303 @@
+\documentclass[11pt]{article}
+\usepackage[utf8]{inputenc}
+\usepackage[margin=0.5in]{geometry}
+\usepackage{amsmath}
+\usepackage{amsfonts}
+\usepackage{amssymb}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{hyperref}
+\usepackage{xcolor}
+\usepackage{rotating}
+\usepackage{array}
+\usepackage{multirow}
+\usepackage{longtable}
+
+\title{Comprehensive Classification Results:\\
+EEG-Based Inner Speech Detection}
+\author{All Model Comparison}
+\date{\today}
+
+\begin{document}
+
+\maketitle
+
+\section{Overview}
+
+This document presents comprehensive results from all implemented classification models for EEG-based inner speech detection. The models tested include traditional machine learning approaches (Linear Regression, PSD-based, CSP+LDA) and deep learning architectures (Conformer, EEGNet, MIRepNet).
+
+\section{Dataset Summary}
+
+\begin{itemize}
+    \item \textbf{Subjects}: P002, P005, P006, P007, P008, P009, P010 (7 subjects)
+    \item \textbf{Classification Tasks}: 
+    \begin{itemize}
+        \item Inner vs Rest: Inner speech detection vs. visual selection baseline
+        \item Search vs Selection: Cognitive task differentiation  
+    \end{itemize}
+    \item \textbf{Epoch Durations}: 4s, 3s, 1s, 0.5s (traditional ML); 3s only (deep learning)
+    \item \textbf{Channels}: 63 EEG electrodes
+    \item \textbf{Sampling Rate}: 1000 Hz
+\end{itemize}
+
+\section{Linear Regression Results}
+
+\begin{table}[h!]
+\centering
+\caption{Linear Regression Classification Results (All vs Top-50 Features)}
+\resizebox{\textwidth}{!}{
+\begin{tabular}{llllccrrrr}
+\toprule
+\textbf{Duration} & \textbf{Scenario} & \textbf{N\_Train} & \textbf{N\_Test} & \textbf{N\_Features} & \textbf{All Acc} & \textbf{All Bal\_Acc} & \textbf{Top50 Acc} & \textbf{Top50 Bal\_Acc} & \textbf{Improvement} \\
+\midrule
+4s & Inner vs Rest & 542 & 137 & 2331 & 0.599 & 0.542 & \textbf{0.620} & 0.480 & +0.021 \\
+4s & Search vs Selection & 1183 & 300 & 2331 & \textbf{0.953} & \textbf{0.953} & 0.857 & 0.857 & -0.097 \\
+3s & Inner vs Rest & 542 & 137 & 2331 & \textbf{0.686} & \textbf{0.603} & 0.657 & 0.529 & -0.029 \\
+3s & Search vs Selection & 1303 & 329 & 2331 & \textbf{0.921} & \textbf{0.919} & 0.872 & 0.875 & -0.049 \\
+1s & Inner vs Rest & 1629 & 408 & 2331 & 0.681 & 0.612 & \textbf{0.723} & 0.546 & +0.042 \\
+1s & Search vs Selection & 2944 & 741 & 2331 & \textbf{0.877} & \textbf{0.870} & 0.848 & 0.828 & -0.030 \\
+0.5s & Inner vs Rest & 1699 & 425 & 2331 & 0.685 & 0.608 & \textbf{0.746} & 0.552 & +0.061 \\
+0.5s & Search vs Selection & 3318 & 833 & 2331 & 0.814 & 0.812 & \textbf{0.836} & \textbf{0.823} & +0.022 \\
+\bottomrule
+\end{tabular}
+}
+\end{table}
+
+\section{PSD-Based Classification Results}
+
+\begin{table}[h!]
+\centering
+\caption{PSD-Based Classification Results (Multiple Classifiers)}
+\resizebox{\textwidth}{!}{
+\begin{tabular}{llllcccccrr}
+\toprule
+\textbf{Duration} & \textbf{Scenario} & \textbf{N\_Train} & \textbf{N\_Test} & \textbf{N\_Features} & \textbf{All Best Model} & \textbf{All Acc} & \textbf{All Bal\_Acc} & \textbf{Top50 Best Model} & \textbf{Top50 Acc} & \textbf{Top50 Bal\_Acc} \\
+\midrule
+4s & Inner vs Rest & 542 & 137 & 6048 & Logistic Regression & 0.686 & 0.580 & Random Forest & \textbf{0.715} & 0.562 \\
+4s & Search vs Selection & 1183 & 300 & 6048 & Logistic Regression & \textbf{0.900} & \textbf{0.900} & Random Forest & 0.827 & 0.827 \\
+3s & Inner vs Rest & 542 & 137 & 4536 & Logistic Regression & \textbf{0.715} & \textbf{0.608} & Logistic Regression & 0.708 & 0.580 \\
+3s & Search vs Selection & 1303 & 329 & 4536 & Random Forest & \textbf{0.897} & \textbf{0.901} & Random Forest & 0.833 & 0.836 \\
+1s & Inner vs Rest & 1629 & 408 & 1512 & Logistic Regression & 0.681 & 0.588 & K-Nearest Neighbors & \textbf{0.728} & 0.576 \\
+1s & Search vs Selection & 2944 & 741 & 1512 & SVM (RBF) & \textbf{0.854} & \textbf{0.834} & Random Forest & 0.756 & 0.721 \\
+0.5s & Inner vs Rest & 1699 & 425 & 1512 & Logistic Regression & 0.673 & 0.589 & Random Forest & \textbf{0.746} & 0.562 \\
+0.5s & Search vs Selection & 3318 & 833 & 1512 & Random Forest & \textbf{0.816} & \textbf{0.797} & Random Forest & 0.786 & 0.765 \\
+\bottomrule
+\end{tabular}
+}
+\end{table}
+
+\section{CSP+LDA Classification Results}
+
+\begin{table}[h!]
+\centering
+\caption{CSP+LDA Classification Results (Different Component Numbers)}
+\resizebox{\textwidth}{!}{
+\begin{tabular}{llllcccccc}
+\toprule
+\textbf{Duration} & \textbf{Scenario} & \textbf{N\_Train} & \textbf{N\_Test} & \textbf{N\_Configs} & \textbf{Best Acc} & \textbf{Best Acc Model} & \textbf{Best Bal\_Acc} & \textbf{Best Bal\_Acc Model} & \textbf{Best CV Score} \\
+\midrule
+4s & Inner vs Rest & 542 & 137 & 3 & \textbf{0.737} & 4 components & 0.598 & 8 components & 0.628 \\
+4s & Search vs Selection & 1183 & 300 & 3 & \textbf{0.857} & 4 components & \textbf{0.857} & 4 components & 0.859 \\
+3s & Inner vs Rest & 542 & 137 & 3 & \textbf{0.715} & 6 components & 0.575 & 8 components & 0.697 \\
+3s & Search vs Selection & 1303 & 329 & 3 & 0.878 & 8 components & \textbf{0.884} & 8 components & 0.874 \\
+1s & Inner vs Rest & 1629 & 408 & 3 & \textbf{0.728} & 4 components & 0.544 & 4 components & 0.599 \\
+1s & Search vs Selection & 2944 & 741 & 3 & \textbf{0.780} & 8 components & 0.748 & 8 components & 0.760 \\
+0.5s & Inner vs Rest & 1699 & 425 & 3 & \textbf{0.739} & 8 components & 0.581 & 8 components & 0.616 \\
+0.5s & Search vs Selection & 3318 & 833 & 3 & \textbf{0.820} & 8 components & 0.806 & 8 components & 0.795 \\
+\bottomrule
+\end{tabular}
+}
+\end{table}
+
+\section{Deep Learning Results (3s Dataset Only)}
+
+\subsection{Neural Network Comparison}
+
+\begin{table}[h!]
+\centering
+\caption{Deep Learning Models Comparison (3s Dataset)}
+\begin{tabular}{llccccc}
+\toprule
+\textbf{Model} & \textbf{Scenario} & \textbf{Parameters} & \textbf{Test Acc} & \textbf{Bal\_Acc} & \textbf{Best Val\_Acc} & \textbf{Notes} \\
+\midrule
+\multirow{2}{*}{Conformer} & Inner vs Rest & \multirow{2}{*}{185,722} & 0.715 & 0.531 & 0.768 & Fixed sampling rate \\
+& Search vs Selection & & \textbf{0.894} & \textbf{0.901} & 0.903 & \\
+\midrule
+\multirow{4}{*}{EEGNet} & Inner vs Rest (No Aug) & \multirow{4}{*}{3,314} & 0.642 & 0.495 & 0.720 & Compact CNN \\
+& Inner vs Rest (With Aug) & & 0.613 & 0.475 & 0.695 & Data augmentation \\
+& Search vs Selection (No Aug) & & 0.900 & 0.899 & 0.918 & \\
+& Search vs Selection (With Aug) & & \textbf{0.903} & \textbf{0.905} & \textbf{0.944} & \\
+\midrule
+\multirow{2}{*}{MIRepNet} & Inner vs Rest & \multirow{2}{*}{1,180,546} & 0.715 & 0.523 & 0.732 & Pretrained transfer \\
+& Search vs Selection & & \textbf{0.930} & \textbf{0.929} & \textbf{0.969} & \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Detailed EEGNet Results (With/Without Augmentation)}
+
+\begin{table}[h!]
+\centering
+\caption{EEGNet Performance with Data Augmentation}
+\begin{tabular}{llcccc}
+\toprule
+\textbf{Scenario} & \textbf{Augmentation} & \textbf{Test Accuracy} & \textbf{Balanced Accuracy} & \textbf{Best Val Accuracy} & \textbf{Difference} \\
+\midrule
+\multirow{2}{*}{Inner vs Rest} & No & 0.642 & 0.495 & 0.720 & Baseline \\
+& Yes & 0.613 & 0.475 & 0.695 & -0.029 / -0.020 \\
+\midrule
+\multirow{2}{*}{Search vs Selection} & No & 0.900 & 0.899 & 0.918 & Baseline \\
+& Yes & \textbf{0.903} & \textbf{0.905} & \textbf{0.944} & +0.003 / +0.006 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\section{Cross-Model Performance Summary}
+
+\subsection{Best Performance by Task}
+
+\begin{table}[h!]
+\centering
+\caption{Best Performing Models by Classification Task}
+\begin{tabular}{llccc}
+\toprule
+\textbf{Task} & \textbf{Best Model} & \textbf{Configuration} & \textbf{Test Accuracy} & \textbf{Balanced Accuracy} \\
+\midrule
+\multirow{5}{*}{Inner vs Rest} & Linear Regression & 0.5s, Top-50 features & \textbf{0.746} & 0.552 \\
+& PSD-Based & 0.5s, Random Forest & \textbf{0.746} & 0.562 \\
+& CSP+LDA & 0.5s, 8 components & 0.739 & 0.581 \\
+& Conformer & 3s & 0.715 & 0.531 \\
+& EEGNet & 3s, No augmentation & 0.642 & 0.495 \\
+& MIRepNet & 3s & 0.715 & 0.523 \\
+\midrule
+\multirow{5}{*}{Search vs Selection} & Linear Regression & 4s, All features & \textbf{0.953} & \textbf{0.953} \\
+& PSD-Based & 4s, Logistic Regression & 0.900 & 0.900 \\
+& CSP+LDA & 4s, 4 components & 0.857 & 0.857 \\
+& Conformer & 3s & 0.894 & 0.901 \\
+& EEGNet & 3s, With augmentation & 0.903 & 0.905 \\
+& MIRepNet & 3s & \textbf{0.930} & 0.929 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Model Complexity vs Performance}
+
+\begin{table}[h!]
+\centering
+\caption{Model Complexity Analysis}
+\begin{tabular}{lcccc}
+\toprule
+\textbf{Model Type} & \textbf{Parameters} & \textbf{Best Inner Acc} & \textbf{Best Search Acc} & \textbf{Efficiency} \\
+\midrule
+Linear Regression & $\sim$2,331 & 0.746 & \textbf{0.953} & Very High \\
+PSD-Based (Multiple) & $\sim$1,000-6,000 & 0.746 & 0.900 & High \\
+CSP+LDA & $\sim$50-100 & 0.739 & 0.857 & Very High \\
+EEGNet & 3,314 & 0.642 & 0.903 & High \\
+Conformer & 185,722 & 0.715 & 0.894 & Medium \\
+MIRepNet & 1,180,546 & 0.715 & 0.930 & Low \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\section{Key Findings}
+
+\subsection{Task-Specific Observations}
+
+\begin{itemize}
+    \item \textbf{Inner vs Rest Classification}:
+    \begin{itemize}
+        \item Best performance: Linear Regression and PSD-based (0.746 accuracy)
+        \item Traditional ML outperforms deep learning for this task
+        \item Shorter epochs (0.5s-1s) tend to perform better
+        \item Deep learning models show signs of overfitting
+    \end{itemize}
+    
+    \item \textbf{Search vs Selection Classification}:
+    \begin{itemize}
+        \item Best performance: Linear Regression (0.953 accuracy)
+        \item All models perform well on this task (>0.85 accuracy)
+        \item Longer epochs (3s-4s) beneficial for traditional ML
+        \item Deep learning competitive but not superior
+    \end{itemize}
+\end{itemize}
+
+\subsection{Model-Specific Insights}
+
+\begin{itemize}
+    \item \textbf{Linear Regression}: 
+    \begin{itemize}
+        \item Excellent performance with comprehensive feature engineering
+        \item Feature selection sometimes hurts performance on complex tasks
+        \item Most efficient model in terms of parameters
+    \end{itemize}
+    
+    \item \textbf{PSD-Based Models}: 
+    \begin{itemize}
+        \item Random Forest and Logistic Regression perform best
+        \item Good balance between complexity and performance
+        \item Frequency domain features capture relevant patterns
+    \end{itemize}
+    
+    \item \textbf{CSP+LDA}:
+    \begin{itemize}
+        \item Classic BCI approach shows decent performance
+        \item 8 components generally optimal for balanced accuracy
+        \item Very parameter-efficient
+    \end{itemize}
+    
+    \item \textbf{Deep Learning Models}:
+    \begin{itemize}
+        \item Prone to overfitting despite regularization
+        \item EEGNet benefits from augmentation on complex tasks
+        \item MIRepNet transfer learning shows promise but needs more regularization
+        \item Conformer hybrid approach competitive but not superior
+    \end{itemize}
+\end{itemize}
+
+\subsection{Data Augmentation Impact}
+
+\begin{itemize}
+    \item \textbf{Positive Impact}: Search vs Selection task (+0.3\% accuracy improvement)
+    \item \textbf{Negative Impact}: Inner vs Rest task (-2.9\% accuracy degradation)
+    \item \textbf{Conclusion}: Task-dependent effectiveness, may help with complex cognitive tasks
+\end{itemize}
+
+\subsection{Epoch Duration Effects}
+
+\begin{itemize}
+    \item \textbf{Inner Speech Detection}: Shorter epochs (0.5s-1s) often better
+    \item \textbf{Cognitive Task Classification}: Longer epochs (3s-4s) preferred
+    \item \textbf{Hypothesis}: Different neural patterns have different temporal scales
+\end{itemize}
+
+\section{Recommendations}
+
+\subsection{For Inner Speech Detection}
+\begin{enumerate}
+    \item Use Linear Regression or PSD-based models with comprehensive features
+    \item Consider 0.5s-1s epoch durations
+    \item Apply feature selection carefully
+    \item Traditional ML approaches currently superior to deep learning
+\end{enumerate}
+
+\subsection{For Cognitive Task Classification}
+\begin{enumerate}
+    \item Linear Regression with all features performs exceptionally well
+    \item Use longer epochs (3s-4s) for better performance
+    \item Deep learning competitive but requires careful regularization
+    \item Consider ensemble approaches combining multiple models
+\end{enumerate}
+
+\subsection{For Future Deep Learning Work}
+\begin{enumerate}
+    \item Address overfitting with stronger regularization
+    \item Explore subject-specific fine-tuning
+    \item Consider self-supervised pretraining on EEG data
+    \item Implement attention visualization for interpretability
+\end{enumerate}
+
+\section{Conclusion}
+
+Traditional machine learning approaches, particularly Linear Regression with comprehensive feature engineering, demonstrate superior performance for EEG-based inner speech detection tasks. While deep learning models show promise, they require significant regularization and may benefit from larger datasets or more sophisticated training strategies. The choice of epoch duration and feature selection strategy significantly impacts performance and should be tailored to the specific classification task.
+
+\end{document}
