@@ -3,6 +3,87 @@ from load_data import read_streams, create_raw_eeg, create_events, parse_speech_
 from preprocessing import preprocess_data, filter_events, find_clean_windows_and_add_markers
 from pathlib import Path
 import numpy as np
+
+def add_bucket_events(events_filtered, events_new, sfreq=1000):
+    """Add synthetic bucket events, replacing event 99 with 1001, 1002, etc."""
+    
+    print("Adding bucket events to replace event 99...")
+    
+    # Find events 98 (start) and 99 (end) in the filtered events
+    start_events = events_filtered[events_filtered[:, 2] == 98]
+    end_events = events_filtered[events_filtered[:, 2] == 99]
+    
+    print(f"Found {len(start_events)} start events (98) and {len(end_events)} end events (99)")
+    
+    bucket_events = []
+    samples_per_bucket = int(3 * sfreq)  # 3000 samples for 3 seconds
+    
+    for i in range(min(len(start_events), len(end_events))):
+        start_sample = start_events[i, 0]
+        end_sample = end_events[i, 0]
+        
+        trial_duration_samples = end_sample - start_sample
+        trial_duration_s = trial_duration_samples / sfreq
+        
+        print(f"  Trial {i+1}: Duration = {trial_duration_s:.2f}s ({trial_duration_samples} samples)")
+        
+        # Replace event 99 with bucket 1001 (exact same position)
+        bucket_events.append([int(end_sample), 0, 1001])
+        print(f"    Bucket 1001: Replaces event 99 at sample {end_sample}")
+        
+        # Work backwards to add more buckets (1002, 1003, etc.)
+        bucket_id = 1002
+        current_end = end_sample - samples_per_bucket  # Start 3s before event 99
+        
+        while True:
+            current_start = current_end - samples_per_bucket
+            
+            # Stop if we would overlap with start event (98)
+            if current_start <= start_sample:
+                print(f"    Bucket {bucket_id}: Would overlap with start event (98) - stopping")
+                break
+            
+            # Add this bucket event at the end of the 3s window
+            bucket_events.append([int(current_end), 0, bucket_id])
+            
+            time_from_end = (end_sample - current_end) / sfreq
+            print(f"    Bucket {bucket_id}: t={time_from_end:.1f}s before trial end")
+            
+            # Move to next bucket
+            current_end = current_start
+            bucket_id += 1
+    
+    if bucket_events:
+        bucket_events_array = np.array(bucket_events, dtype=int)  # Ensure integer type
+        print(f"  Added {len(bucket_events)} bucket events: {sorted(set(bucket_events_array[:, 2]))}")
+        return bucket_events_array
+    else:
+        print("  No bucket events could be added")
+        return np.array([], dtype=int).reshape(0, 3)
+
+def create_bucket_classes(epochs):
+    """Create class selections based on bucket event codes (1001, 1002, etc.)"""
+    
+    print("Creating bucket classes from epoch events...")
+    
+    class_selections = {}
+    
+    # Get event codes from epochs
+    epoch_events = epochs.events[:, 2]  # Third column contains event codes
+    unique_events = np.unique(epoch_events)
+    
+    print(f"Found event codes: {unique_events}")
+    
+    # Create a class for each bucket event (1001, 1002, etc.)
+    for event_code in unique_events:
+        if event_code >= 1001:  # Only bucket events
+            class_name = f"bucket_{event_code}"
+            # Find epoch indices that match this event code
+            class_indices = np.where(epoch_events == event_code)[0].tolist()
+            class_selections[class_name] = class_indices
+            print(f"  Class '{class_name}': {len(class_indices)} epochs")
+    
+    return class_selections
 # Import the new functions
 from split_epochs import split_epochs_into_classes, save_class_epochs, print_class_distribution
 from annotation import mark_bad_epochs
@@ -14,11 +95,11 @@ mne.cuda.init_cuda(verbose=False)  # idk why, but its the only way that works
 mne.set_config('MNE_PLOT_SHOW', 'false')
 
 # Define a list of subjects to process
-subjects = ["P006","P008", "P009","P010", "P002", "P007","P005" ]
+subjects = ["P003"]  # Only P003 for bucket analysis
 session_id = "S001"
 task_id = "inner"
 run_id = "001"
-redo_preprocessing = False
+redo_preprocessing = True
 
 # Global variables to store data for each subject
 all_subject_tfrs = []
@@ -45,8 +126,8 @@ for subject_id in subjects:
     print(f"Processing subject: {subject_id}")
     print(f"{'='*50}")
     
-    preprocessing_path = Path("preprocessed_3s_no_bad_channels") / f"{subject_id}-{session_id}-{task_id}-{run_id}-epo.fif"
-    classes_dir = Path("preprocessed_3s_no_bad_channels") / "classes"
+    preprocessing_path = Path("preprocessed_3s_bucket_P003") / f"{subject_id}-{session_id}-{task_id}-{run_id}-epo.fif"
+    classes_dir = Path("preprocessed_3s_bucket_P003") / "classes"
     figures_dir = Path("figures") / subject_id
     figures_dir.mkdir(parents=True, exist_ok=True)
     classes_dir.mkdir(parents=True, exist_ok=True)
@@ -64,12 +145,38 @@ for subject_id in subjects:
         events_filtered = filter_events(events)
         events_new = find_clean_windows_and_add_markers(events, window_duration_ms=3000, min_gap_ms=500)
         
-        # merge two numpy arrays into sorted one, sort by first column
-        events_new = np.concatenate((events_filtered, events_new), axis=0)
-        events_new = events_new[np.argsort(events_new[:, 0])]
-        np.savetxt(f"events_{subject_id}_corrected.csv", events_new, delimiter=",", fmt="%s")
+        # Add bucket events (replacing event 99 with 1001, 1002, etc.)
+        # Pass all events to bucket creation, not just filtered ones
+        bucket_events = add_bucket_events(events, events_new)
+        
+        print(f"DEBUG: events_filtered shape: {events_filtered.shape}, unique codes: {np.unique(events_filtered[:, 2])}")
+        print(f"DEBUG: bucket_events shape: {bucket_events.shape}")
+        
+        # Convert clean windows to numpy array if it's a list
+        if isinstance(events_new, list):
+            events_new = np.array(events_new) if events_new else np.array([]).reshape(0, 3)
+        
+        print(f"DEBUG: clean windows shape: {events_new.shape}")
+        
+        # Remove original event 99 from events_filtered and replace with bucket events
+        events_filtered_no_99 = events_filtered[events_filtered[:, 2] != 99]
+        
+        # merge arrays: filtered events (without 99) + clean windows + bucket events
+        arrays_to_concat = [events_filtered_no_99]
+        
+        if len(events_new) > 0:
+            arrays_to_concat.append(events_new)
+            
+        if len(bucket_events) > 0:
+            arrays_to_concat.append(bucket_events)
+        
+        events_final = np.concatenate(arrays_to_concat, axis=0)
+        
+        events_final = events_final[np.argsort(events_final[:, 0])]
+        print(f"DEBUG: Final events shape: {events_final.shape}, unique codes: {np.unique(events_final[:, 2])}")
+        np.savetxt(f"events_{subject_id}_corrected.csv", events_final, delimiter=",", fmt="%s")
         # Preprocessing now returns both the raw and epoched data
-        raw_eeg, epochs = preprocess_data(raw_eeg, events_new, subject_id=subject_id)
+        raw_eeg, epochs = preprocess_data(raw_eeg, events_final, subject_id=subject_id)
         
         # Save the preprocessed epoched data instead of raw
         epochs.save(preprocessing_path, overwrite=True)
@@ -87,19 +194,10 @@ for subject_id in subjects:
     
     # bad_epoch_indices = mark_bad_epochs(epochs, subject_id, session_id, task_id, run_id)
     bad_epoch_indices = []
-    classes_indices = parse_speech_log(subject_id, session_id, task_id, run_id)
-    class_selections = dict()
-    for class_name, indices in classes_indices.items():
-        bad_indices = []
-        selection = []
-        for idx in indices:
-            if idx in bad_epoch_indices:
-                bad_indices.append(idx)
-            else:
-                selection.append(idx)
-        class_selections[class_name] = selection
-    else:
-        class_selections["bad"] = bad_epoch_indices
+    
+    # Create bucket classes based on event codes instead of speech log
+    class_selections = create_bucket_classes(epochs)
+    class_selections["bad"] = bad_epoch_indices
     
     # Split epochs into classes
     class_epochs, epoch_labels = split_epochs_into_classes(epochs, class_selections)

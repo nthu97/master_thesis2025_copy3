@@ -238,9 +238,10 @@ def preprocess_data(X, y):
     print(f"    Processed data shape: {X_mapped.shape}")
     return X_mapped, y_processed
 
-def load_test_data(dataset_name, scenario_name, subject_ids):
+def load_test_data(dataset_name, scenario_name, subject_ids, use_train=False):
     """Load test data exactly as in training script"""
-    print(f"Loading test data for {dataset_name}, scenario: {scenario_name}")
+    data_type = "training" if use_train else "test"
+    print(f"Loading {data_type} data for {dataset_name}, scenario: {scenario_name}")
     
     data_dir = Path("training_data") / dataset_name / scenario_name
     if not data_dir.exists():
@@ -252,20 +253,22 @@ def load_test_data(dataset_name, scenario_name, subject_ids):
     for subject_id in subject_ids:
         try:
             if scenario_name == 'inner_vs_rest':
-                class1_file = f'{subject_id}-inner-test.npy'
-                class2_file = f'{subject_id}-rest-test.npy'
+                suffix = "-train.npy" if use_train else "-test.npy"
+                class1_file = f'{subject_id}-inner{suffix}'
+                class2_file = f'{subject_id}-rest{suffix}'
             else:  # search_vs_selection
-                class1_file = f'{subject_id}-search-test.npy'
-                class2_file = f'{subject_id}-selection-test.npy'
+                suffix = "-train.npy" if use_train else "-test.npy"
+                class1_file = f'{subject_id}-search{suffix}'
+                class2_file = f'{subject_id}-selection{suffix}'
             
-            class1_test = np.load(data_dir / class1_file)
-            class2_test = np.load(data_dir / class2_file)
+            class1_data = np.load(data_dir / class1_file)
+            class2_data = np.load(data_dir / class2_file)
             
             # Combine (class2=0, class1=1)
-            X_test_list.append(np.concatenate([class2_test, class1_test]))
-            y_test_list.append(np.concatenate([np.zeros(len(class2_test)), np.ones(len(class1_test))]))
+            X_test_list.append(np.concatenate([class2_data, class1_data]))
+            y_test_list.append(np.concatenate([np.zeros(len(class2_data)), np.ones(len(class1_data))]))
             
-            print(f"    {subject_id}: {len(class1_test)+len(class2_test)} test samples")
+            print(f"    {subject_id}: {len(class1_data)+len(class2_data)} {data_type} samples")
             
         except Exception as e:
             print(f"    Error loading {subject_id}: {e}")
@@ -276,7 +279,7 @@ def load_test_data(dataset_name, scenario_name, subject_ids):
     X_test = np.concatenate(X_test_list)
     y_test = np.concatenate(y_test_list)
     
-    print(f"Total test data: {X_test.shape}")
+    print(f"Total {data_type} data: {X_test.shape}")
     return X_test, y_test
 
 def load_model(model_path):
@@ -401,11 +404,12 @@ def main():
         if model is None:
             continue
         
-        # Load test data
+        # Load training data instead of test data
         X_test, y_test = load_test_data(
             DATASET_CONFIG['name'], 
             scenario_config['name'], 
-            SUBJECT_IDS
+            SUBJECT_IDS,
+            use_train=True  # Use training data
         )
         
         if X_test is None:

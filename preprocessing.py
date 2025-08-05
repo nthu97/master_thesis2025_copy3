@@ -419,8 +419,20 @@ def preprocess_data(raw_eeg, events_filtered, subject_id=None):
     # Apply ICA before epoching (moved from after bad channel detection)
     raw_eeg = ica_removal(raw_eeg, subject_id=subject_id)
 
-    # Create epochs for both event types (99 and 800)
-    event_id = {"task": 99, "random": 800}  # Support both original and clean window events
+    # Create epochs for bucket events (1001, 1002, etc.) and clean window events (800)
+    # Automatically detect bucket events (>= 1001) and clean window events (800)
+    unique_events = np.unique(events_filtered[:, 2])
+    event_id = {}
+    
+    for event_code in unique_events:
+        if event_code == 800:
+            event_id["random"] = 800
+        elif event_code >= 1001:
+            event_id[f"bucket_{event_code}"] = event_code
+        elif event_code == 99:  # Keep original event 99 support for backward compatibility
+            event_id["task"] = 99
+    
+    print(f"Creating epochs for events: {event_id}")
     epochs = mne.Epochs(raw_eeg, events_filtered, event_id=event_id, tmin=-3, tmax=0, 
                         baseline=None, preload=True)
     

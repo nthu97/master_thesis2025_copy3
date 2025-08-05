@@ -40,33 +40,26 @@ def split_epochs_into_classes(epochs, class_selections):
         for idx in random_indices:
             epoch_labels[idx] = len(class_selections)  # Use next available class index
     
-    # Then handle task events (from 99 events) using class_selections
-    task_mask = epochs.events[:, 2] == 99
-    if np.any(task_mask):
-        task_indices = np.where(task_mask)[0]
+    # Handle bucket events (1001, 1002, etc.) using class_selections
+    # The class_selections already contain the correct epoch indices from create_bucket_classes
+    for class_idx, (class_name, selection_indices) in enumerate(class_selections.items()):
+        if not selection_indices:  # Skip empty classes
+            continue
         
-        for class_idx, (class_name, selection_indices) in enumerate(class_selections.items()):
-            if not selection_indices:  # Skip empty classes
-                continue
+        # For bucket classes, selection_indices are already the correct epoch indices
+        actual_indices = selection_indices
+        
+        if actual_indices:
+            print(f"Setting class '{class_name}' with {len(actual_indices)} epochs")
+            print(f"  - Epoch indices: {actual_indices}")
             
-            # Map selection indices to actual epoch indices (only for task events)
-            actual_indices = []
-            for sel_idx in selection_indices:
-                if sel_idx < len(task_indices):
-                    actual_indices.append(task_indices[sel_idx])
+            # Create a new Epochs object for this class
+            class_epochs[class_name] = epochs[actual_indices]
             
-            if actual_indices:
-                print(f"Setting class '{class_name}' with {len(actual_indices)} epochs")
-                print(f"  - Selection indices: {selection_indices}")
-                print(f"  - Actual epoch indices: {actual_indices}")
-                
-                # Create a new Epochs object for this class
-                class_epochs[class_name] = epochs[actual_indices]
-                
-                # Update epoch labels
-                for idx in actual_indices:
-                    if idx < len(epoch_labels):
-                        epoch_labels[idx] = class_idx
+            # Update epoch labels
+            for idx in actual_indices:
+                if idx < len(epoch_labels):
+                    epoch_labels[idx] = class_idx
     
     return class_epochs, epoch_labels
 
