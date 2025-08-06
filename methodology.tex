@@ -131,24 +131,51 @@ Secondly, there is a visual dataset, in which the red cues appearances are used 
 Thirdly, the search vs selection dataset is created. Selection period is defined as the last N-seconds of each trial (disregarding the selection method), while the search period is created by randomly finding non-overlapping N-second segments that do not belong to the selection period (with a safety margin of 1 second). To closer mimic the realistic BCI scenario, the epoch-wise bad channel detection is not applied here.
 There are 4 versions of the search vs selection dataset, with different epoch length N of: 500ms, 1000ms, 3000ms and 4000ms, last one including additional one second of preparation before the selection period. 
 
-\section{ Feature Extraction for Analysis }
+\section{Feature Extraction for Analysis}
 
-Multiple feature extraction methods applied during the analysis  the manual analysis, the power spectral densities (PSD) were calculated for each band using Welch's method 
-Three main categories of signal analysis were systematically applied to characterize neural differences between
-  experimental conditions:
+Prior to automated classification, comprehensive exploratory analysis was conducted to identify neural signatures distinguishing between experimental conditions. The analysis followed a hierarchical approach, progressing from global spectral patterns to temporally-resolved frequency dynamics.
 
-  1. Temporal Analysis (ERPs): Event-related potentials computed across anatomically-defined channel groups (motor,
-  language, executive, visual, P300 regions) with individual subject and grand average comparisons.
+\subsection{Power Spectral Density Analysis}
 
-  2. Spectral Analysis (PSD): Power spectral density analysis across standard frequency bands (delta through gamma)
-  with topographic visualization of condition differences and cross-subject averaging.
+Initial investigation focused on spectral power differences across conditions using power spectral density (PSD) analysis. The analysis employed a multi-scale approach to identify frequency-specific neural markers:
 
-  3. Time-Frequency Analysis (TFR): Morlet wavelet-based spectrograms with multiple baseline correction approaches
-  (time-specific, time-averaged, and raw power) to capture dynamic spectral changes throughout each epoch.
+\subsubsection{Grand Average Band Power Analysis}
+Group-level PSD analysis was first performed using the \texttt{compute\_grand\_average\_psd\_differences} function, computing spectral power across six frequency bands: Delta (0.5-4 Hz), Theta (4-8 Hz), Alpha (8-12 Hz), Beta (13-30 Hz), Low Gamma (30-60 Hz), and High Gamma (60-100 Hz). For each subject, PSDs were computed using Welch's method with default window parameters (approximately 0.5 second windows with 50\% overlap), then averaged across epochs within each condition. Condition differences (inner speech - visual selection, performed speech - visual selection) were calculated in decibel space for each subject before averaging across the group (N=7). Results were visualized as topographic maps with symmetric color scaling (-3 to +3 dB) to highlight spatial patterns of spectral power modulation.
 
-  Each analysis category employed both single-subject and group-level statistical approaches, with systematic baseline      
-  corrections and spatial visualization through topographic mapping to identify robust neural markers of inner speech       
-  processing.
+\subsubsection{Subject-Specific Band Power Analysis}
+Following the group-level analysis, individual subject PSDs were examined to identify subject-specific patterns that might be obscured by inter-subject variability. The same frequency bands and Welch parameters were applied, with particular attention to central (C3, Cz, C4) and parietal (P3, Pz, P4) electrode regions where speech-related activity was expected. Each subject's band power differences were visualized separately to assess consistency of spatial patterns across participants.
+
+\subsection{Event-Related Potential Analysis}
+
+Temporal dynamics of neural responses were investigated through event-related potential (ERP) analysis, focusing on specific anatomical regions of interest:
+
+\subsubsection{Visual Cortex ERPs}
+ERPs from occipital electrodes (O1, O2, Oz) were computed using the \texttt{plot\_grand\_average\_erps} function to characterize visual processing differences between conditions. Epochs were averaged within each condition for individual subjects, then grand-averaged across participants. The analysis window spanned from -4 to +3 seconds relative to trial onset, with temporal axis shifted for visualization purposes (displayed as -1 to +4 seconds). This revealed condition-specific modulations of visual evoked responses.
+
+\subsubsection{Central and Parietal ERPs}
+Similar ERP analysis was conducted for central-parietal regions, examining electrodes C3, Cz, C4, P3, Pz, and P4. These regions were selected based on their established role in speech production and motor planning. ERPs were computed with identical temporal parameters and averaging procedures as the visual analysis.
+
+\subsubsection{Full-Field Visual Stimulation Comparison}
+To contextualize the observed visual ERPs, additional analysis compared responses to the localized target selection cues with full-screen visual stimulation events. This comparison helped distinguish between general visual processing and task-specific neural responses.
+
+\subsection{Time-Frequency Analysis}
+
+Given the limited discriminative information in static band power analysis, time-frequency representations (TFRs) were computed to capture dynamic spectral changes throughout each epoch:
+
+\subsubsection{Morlet Wavelet Decomposition}
+Subject-specific spectrograms were generated using the \texttt{plot\_time\_averaged\_spectrogram\_differences} function, employing Morlet wavelets for optimal time-frequency resolution. Frequencies were logarithmically spaced from 8 to 100 Hz (20 frequency bins) with adaptive cycle numbers (frequencies/4) to balance temporal and spectral resolution. The continuous wavelet transform was computed using FFT-based convolution for computational efficiency.
+
+\subsubsection{Baseline Correction Strategies}
+Three baseline correction approaches were implemented to isolate condition-specific spectral dynamics:
+
+\begin{itemize}
+\item \textbf{Time-Averaged Baseline}: Visual selection condition power was averaged across the baseline period (-3 to 0 seconds) and subtracted from all time points in decibel space. This revealed sustained spectral differences throughout the epoch.
+\item \textbf{Time-Specific Baseline}: Point-by-point subtraction of visual selection power from active conditions, preserving temporal dynamics of spectral modulation.
+\item \textbf{Raw Power Visualization}: Uncorrected spectrograms for each condition to assess absolute power changes and identify potential artifacts.
+\end{itemize}
+
+\subsubsection{Processing Parameters}
+TFR computation included temporal downsampling (factor of 5) after initial processing at 200 Hz to reduce computational load while preserving relevant temporal dynamics. The resulting spectrograms covered the full epoch duration (-4 to +3 seconds) with approximately 50 ms temporal resolution. Power values were converted to decibel scale (10*log10) before baseline correction to ensure proper scaling of condition differences. Visualization employed a symmetric color scale (-3 to +3 dB) using red-blue diverging colormap to highlight increases and decreases in spectral power relative to baseline.
 
 
 \section{Classification}
