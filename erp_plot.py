@@ -1925,7 +1925,7 @@ def compute_grand_average_psd_differences(all_subject_epochs, bands, output_dir=
                 vlim=(vmin, vmax), cmap='RdBu_r', show=False,
                 contours=6
             )
-            axes[0, col_idx].set_title(f'Inner - Rest\n{band_name} ({fmin}-{fmax} Hz)')
+            axes[0, col_idx].set_title(f'Inner - Visual Selection\n{band_name} ({fmin}-{fmax} Hz)')
             
             # Performed - Rest
             im2, _ = mne.viz.plot_topomap(
@@ -1933,7 +1933,7 @@ def compute_grand_average_psd_differences(all_subject_epochs, bands, output_dir=
                 vlim=(vmin, vmax), cmap='RdBu_r', show=False,
                 contours=6
             )
-            axes[1, col_idx].set_title(f'Performed - Rest\n{band_name} ({fmin}-{fmax} Hz)')
+            axes[1, col_idx].set_title(f'Performed - Visual Selection\n{band_name} ({fmin}-{fmax} Hz)')
         else:
             # No data for this band
             axes[0, col_idx].text(0.5, 0.5, 'No data', ha='center', va='center')
