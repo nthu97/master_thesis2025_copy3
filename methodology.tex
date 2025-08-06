@@ -240,13 +240,13 @@ The Conformer processes EEG data by first extracting local temporal patterns thr
 A motor imagery representation network adapted for inner speech classification, leveraging transfer learning from related EEG tasks:
 
 \begin{itemize}
-\item \textbf{Spatial Attention}: Attention mechanism over EEG channels for adaptive spatial weighting
-\item \textbf{Transformer Encoder}: 4 layers with 8 attention heads and 128-dimensional embeddings for sequence modeling
-\item \textbf{Transfer Learning}: Pretrained weights from motor imagery classification tasks, fine-tuned for inner speech detection
-\item \textbf{Training}: Adam optimizer, learning rate 0.0005, batch size 8, early stopping on validation loss
+\item \textbf{Patch Embedding}: Dual-stage convolution (1×25 temporal, then channel-wise spatial) with batch normalization, ELU activation, average pooling (75×15), and projection to embedding space
+\item \textbf{Transformer Encoder}: 4 layers (reduced from original 6) with 8 attention heads and 128-dimensional embeddings for sequence modeling, incorporating multi-head attention and feed-forward blocks with residual connections
+\item \textbf{Transfer Learning}: Pretrained weights from motor imagery classification tasks downloaded from Hugging Face, fine-tuned for inner speech detection with selective parameter loading
+\item \textbf{Training}: Adam optimizer, learning rate 0.0005, batch size 8, weight decay 0.01, early stopping on validation loss with patience=15 epochs
 \end{itemize}
 
-MIRepNet required spatial interpolation from 63 to 45 standard channels and Euclidean alignment preprocessing as specified in the original architecture.
+MIRepNet required spatial interpolation from 63 to 45 standard channels using distance-weighted averaging and critical Euclidean Alignment preprocessing involving per-trial covariance computation, reference matrix calculation, and whitening transformation.
 
 All neural networks implemented comprehensive anti-overfitting strategies to address the challenging nature of EEG classification with limited sample sizes:
 
