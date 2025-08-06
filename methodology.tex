@@ -125,11 +125,98 @@ There are 4 versions of the search vs selection dataset, with different epoch le
 Multiple feature extraction methods applied during the analysis and classification stages. 
 Firstly, for the manual analysis, the power spectral densities (PSD) were calculated for each band using Welch's method 
 
-\section { Classification }
+\section{Classification}
 
-\subsection{Classical Machine Learning Models}
+This study employed a comprehensive classification approach using three distinct feature extraction strategies combined with multiple machine learning algorithms. The classification pipeline evaluated both traditional machine learning methods and deep neural network architectures specifically adapted for EEG-based inner speech detection.
 
-\subsection{Deep Learning Models}
+\subsection{Feature Sets}
+
+\subsubsection{Classical Features}
+The classical feature set extracted comprehensive statistical and spectral characteristics from EEG signals, yielding 1,890 features per epoch. This approach followed established EEG classification pipelines and included:
+
+\begin{itemize}
+\item \textbf{AR Coefficients}: Autoregressive coefficients (order 6) computed using the Burg method to capture temporal dynamics of EEG signals
+\item \textbf{Band Power Ratios}: Cross-frequency coupling measures including theta/alpha, beta/alpha, and gamma/beta ratios across standard frequency bands (delta: 0.5-4 Hz, theta: 4-8 Hz, alpha: 8-13 Hz, beta: 13-30 Hz, gamma: 30-50 Hz, high gamma: 50-100 Hz)
+\item \textbf{Hjorth Parameters}: Activity (signal variance), mobility (mean frequency), and complexity (spectral bandwidth) parameters providing time-domain characterization
+\item \textbf{Statistical Features}: Per-channel mean, standard deviation, variance, skewness, kurtosis, root-mean-square, and peak-to-peak amplitude measures
+\end{itemize}
+
+Additional spectral features included power spectral density statistics, dominant frequency, total power, and spectral entropy computed via Welch's method with appropriate windowing for the epoch duration.
+
+\subsubsection{Chunked PSD Features}
+Power spectral density features were extracted using temporal segmentation to capture time-varying spectral characteristics. The approach utilized 0.5-second sliding windows with 50\% overlap, computing band power in twelve frequency ranges optimized for inner speech detection:
+
+\begin{itemize}
+\item \textbf{Standard Bands}: Alpha (8-12 Hz), low beta (12-16 Hz), mid beta (16-20 Hz), high beta (20-24 Hz)
+\item \textbf{Gamma Bands}: Low gamma (24-30 Hz), mid gamma (30-40 Hz), high gamma (40-50 Hz), very high gamma (50-70 Hz)
+\item \textbf{Ultra-High Frequencies}: Ultra high gamma (70-100 Hz), ultra-ultra high gamma (100-150 Hz), extreme high gamma (150-200 Hz), extreme-extreme high gamma (200-250 Hz)
+\end{itemize}
+
+This temporal-spectral decomposition captured both frequency-specific neural oscillations and their temporal evolution throughout each epoch, resulting in variable feature counts depending on epoch duration.
+
+\subsubsection{Common Spatial Patterns (CSP)}
+CSP analysis provided spatially optimized features by identifying channel combinations that maximally discriminate between classes. The implementation used 4-8 spatial components, extracting log-variance features from spatially filtered signals. CSP preprocessing involved:
+
+\begin{itemize}
+\item Channel-wise normalization of trial data
+\item Covariance matrix computation with trace normalization for numerical stability
+\item Generalized eigenvalue decomposition to find optimal spatial filters
+\item Selection of components from both ends of the eigenvalue spectrum
+\item Log-variance feature extraction from filtered signals
+\end{itemize}
+
+\subsection{Classification Models}
+
+\subsubsection{Traditional Machine Learning}
+Multiple algorithms were evaluated for each feature set to determine optimal classifier-feature combinations:
+
+\begin{itemize}
+\item \textbf{Classical Features}: Logistic regression with L2 regularization, selected for its proven effectiveness with high-dimensional EEG feature sets and interpretable coefficients
+\item \textbf{PSD Features}: Random Forest (n\_estimators=100), Support Vector Machine with RBF kernel (C parameter varied from 0.1 to 100), k-Nearest Neighbors (k=5), and Logistic Regression evaluated comparatively
+\item \textbf{CSP Features}: Linear Discriminant Analysis classifier integrated directly with CSP preprocessing, following established motor imagery classification protocols
+\end{itemize}
+
+All traditional models implemented scikit-learn 1.0 with standardized preprocessing including feature scaling and cross-validation for hyperparameter optimization.
+
+\subsection{Deep Neural Networks}
+
+Three state-of-the-art neural architectures were implemented and adapted for EEG-based inner speech classification, each receiving preprocessed 3-second EEG epochs of shape [63 × 3001]:
+
+\subsubsection{EEGNet}
+A compact convolutional neural network specifically designed for EEG classification, featuring depthwise and separable convolutions well-suited for EEG's spatial-temporal structure:
+
+\begin{itemize}
+\item \textbf{Block 1}: Temporal convolution (1×64 filters, kernel 1×25) followed by depthwise spatial convolution (8 filters per channel) for learning frequency-specific spatial patterns
+\item \textbf{Block 2}: Separable convolution (16 filters, kernel 1×15) with global average pooling for dimensionality reduction
+\item \textbf{Regularization}: Dropout (0.25) between layers and batch normalization for training stability
+\item \textbf{Training}: Adam optimizer, learning rate 0.001, batch size 32, early stopping on validation loss
+\end{itemize}
+
+\subsubsection{Conformer}
+A hybrid CNN-Transformer architecture combining convolutional pattern extraction with self-attention mechanisms:
+
+\begin{itemize}
+\item \textbf{Convolutional Module}: Temporal convolution for local pattern extraction with batch normalization and ReLU activation
+\item \textbf{Transformer Layers}: Multi-head self-attention (8 heads, 64-dimensional embeddings) with feed-forward networks and ReLU activation
+\item \textbf{Architecture}: Residual connections and layer normalization throughout the network
+\item \textbf{Training}: Adam optimizer, learning rate 0.001, batch size 32, early stopping on validation loss
+\end{itemize}
+
+The Conformer processes EEG data by first extracting local temporal patterns through convolution, then modeling long-range dependencies via self-attention mechanisms.
+
+\subsubsection{MIRepNet}
+A motor imagery representation network adapted for inner speech classification, leveraging transfer learning from related EEG tasks:
+
+\begin{itemize}
+\item \textbf{Spatial Attention}: Attention mechanism over EEG channels for adaptive spatial weighting
+\item \textbf{Temporal Processing}: Convolutional blocks with dilated convolutions for multi-scale temporal pattern extraction
+\item \textbf{Transfer Learning}: Pretrained weights from motor imagery classification tasks, fine-tuned for inner speech detection
+\item \textbf{Training}: Adam optimizer, learning rate 0.001, batch size 32, early stopping on validation loss
+\end{itemize}
+
+MIRepNet required spatial interpolation from 63 to 45 standard channels and Euclidean alignment preprocessing as specified in the original architecture.
+
+All neural networks implemented comprehensive anti-overfitting strategies including reduced model complexity, increased dropout rates, weight decay regularization, and early stopping with patience mechanisms to address the challenging nature of EEG classification with limited sample sizes.
 
 \section{ Dataset partitioning strategy }
 
