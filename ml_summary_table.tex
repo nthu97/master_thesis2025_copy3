@@ -22,53 +22,57 @@ EEG-Based Inner Speech Detection}
 
 \maketitle
 
-\section{Neural Network Performance Summary (3s Dataset)}
+\section{Deep Learning Performance - Inner vs Rest Classification}
 
 \begin{table}[h!]
 \centering
-\caption{Neural Network Models Performance on 3s Dataset}
+\caption{Deep Learning Models Performance - Inner vs Rest (3s Dataset)}
+\resizebox{\textwidth}{!}{
 \begin{tabular}{lllcccc}
 \toprule
-\textbf{Model} & \textbf{Scenario} & \textbf{Augmentation} & \textbf{Parameters} & \textbf{Test Acc} & \textbf{Bal Acc} & \textbf{Best Val Acc} \\
+\textbf{Model} & \textbf{Augmentation} & \textbf{Parameters} & \textbf{Test Acc} & \textbf{Bal Acc} & \textbf{Best Val Acc} \\
 \midrule
-\multirow{2}{*}{Conformer} & Inner vs Rest & - & \multirow{2}{*}{185,722} & 0.715 & 0.531 & 0.768 \\
-& Search vs Selection & - & & \textbf{0.894} & \textbf{0.901} & 0.903 \\
-\midrule
-\multirow{4}{*}{EEGNet} & Inner vs Rest & No & \multirow{4}{*}{3,314} & 0.642 & 0.495 & 0.720 \\
-& Inner vs Rest & Yes & & 0.613 & 0.475 & 0.695 \\
-& Search vs Selection & No & & 0.900 & 0.899 & 0.918 \\
-& Search vs Selection & Yes & & 0.903 & 0.905 & \textbf{0.944} \\
-\midrule
-\multirow{2}{*}{MIRepNet} & Inner vs Rest & - & \multirow{2}{*}{1,180,546} & 0.715 & 0.523 & 0.732 \\
-& Search vs Selection & - & & \textbf{0.930} & \textbf{0.929} & \textbf{0.969} \\
+Conformer & - & 185,722 & 0.715 & 0.531 & 0.768 \\
+EEGNet & No & 3,314 & 0.642 & 0.495 & 0.720 \\
+EEGNet & Yes & 3,314 & 0.613 & 0.475 & 0.695 \\
+MIRepNet & - & 1,180,546 & 0.715 & 0.523 & 0.732 \\
 \bottomrule
 \end{tabular}
+}
 \end{table}
 
 \section{Classical ML Performance - Inner vs Rest Classification}
 
 \begin{table}[h!]
 \centering
-\caption{Classical ML Models Performance - Inner vs Rest (Variable Epoch Lengths)}
+\caption{Classical ML Models Performance - Inner vs Rest (All Durations)}
 \resizebox{\textwidth}{!}{
-\begin{tabular}{lllcccccc}
+\begin{tabular}{lllccccc}
 \toprule
-\textbf{Model Type} & \textbf{Duration} & \textbf{Best Model} & \textbf{N\\_Train} & \textbf{N\\_Test} & \textbf{Features} & \textbf{Test Acc} & \textbf{Bal Acc} & \textbf{Config} \\
+\textbf{Model Type} & \textbf{Duration} & \textbf{Model/Config} & \textbf{Features} & \textbf{N Train} & \textbf{N Test} & \textbf{Test Acc} & \textbf{Bal Acc} \\
 \midrule
-\multirow{4}{*}{Linear Regression} & 4s & Top-50 Features & 542 & 137 & 2331 & 0.620 & 0.480 & Feature selection \\
-& 3s & All Features & 542 & 137 & 2331 & \textbf{0.686} & \textbf{0.603} & All features \\
-& 1s & Top-50 Features & 1629 & 408 & 2331 & 0.723 & 0.546 & Feature selection \\
-& 0.5s & Top-50 Features & 1699 & 425 & 2331 & \textbf{0.746} & 0.552 & Feature selection \\
+\multirow{8}{*}{Linear Regression} & 4s & All Features & 2113 & 542 & 137 & 0.599 & 0.542 \\
+& 4s & Top-50 Features & 50 & 542 & 137 & 0.620 & 0.480 \\
+& 3s & All Features & 2113 & 542 & 137 & \textbf{0.686} & \textbf{0.603} \\
+& 3s & Top-50 Features & 50 & 542 & 137 & 0.657 & 0.529 \\
+& 1s & All Features & 2113 & 1629 & 408 & 0.681 & 0.612 \\
+& 1s & Top-50 Features & 50 & 1629 & 408 & 0.723 & 0.546 \\
+& 0.5s & All Features & 2113 & 1699 & 425 & 0.685 & 0.608 \\
+& 0.5s & Top-50 Features & 50 & 1699 & 425 & \textbf{0.746} & 0.552 \\
 \midrule
-\multirow{4}{*}{PSD-Based} & 4s & Logistic Regression & 542 & 137 & 6048 & \textbf{0.686} & 0.580 & All features \\
-& 3s & Logistic Regression & 542 & 137 & 4536 & \textbf{0.715} & \textbf{0.608} & All features \\
-& 1s & Logistic Regression & 1629 & 408 & 1512 & 0.681 & 0.588 & All features \\
-& 0.5s & Logistic Regression & 1699 & 425 & 1512 & 0.673 & 0.589 & All features \\
+\multirow{8}{*}{PSD-Based} & 4s & Logistic Regression & 1536 & 542 & 137 & 0.686 & 0.580 \\
+& 4s & Random Forest & 50 & 542 & 137 & \textbf{0.715} & 0.562 \\
+& 3s & Logistic Regression & 1536 & 542 & 137 & \textbf{0.715} & \textbf{0.608} \\
+& 3s & Logistic Regression & 50 & 542 & 137 & 0.708 & 0.580 \\
+& 1s & Logistic Regression & 1536 & 1629 & 408 & 0.681 & 0.588 \\
+& 1s & K-Nearest Neighbors & 50 & 1629 & 408 & 0.728 & 0.576 \\
+& 0.5s & Logistic Regression & 1536 & 1699 & 425 & 0.673 & 0.589 \\
+& 0.5s & Random Forest & 50 & 1699 & 425 & \textbf{0.746} & 0.562 \\
 \midrule
-\multirow{4}{*}{CSP+LDA} & 4s & LDA (4 components) & 542 & 137 & - & \textbf{0.737} & 0.598 & 4 components \\
-& 3s & LDA (6 components) & 542 & 137 & - & \textbf{0.715} & 0.575 & 6 components \\
-& 1s & LDA (4 components) & 1629 & 408 & - & \textbf{0.728} & 0.544 & 4 components \\
-& 0.5s & LDA (8 components) & 1699 & 425 & - & \textbf{0.739} & 0.581 & 8 components \\
+\multirow{4}{*}{CSP+LDA} & 4s & LDA & 4 & 542 & 137 & \textbf{0.737} & 0.598 \\
+& 3s & LDA & 6 & 542 & 137 & \textbf{0.715} & 0.575 \\
+& 1s & LDA & 4 & 1629 & 408 & \textbf{0.728} & 0.544 \\
+& 0.5s & LDA & 8 & 1699 & 425 & \textbf{0.739} & 0.581 \\
 \bottomrule
 \end{tabular}
 }
@@ -80,28 +84,55 @@ EEG-Based Inner Speech Detection}
 \centering
 \caption{Classical ML Models Performance - Search vs Selection (Variable Epoch Lengths)}
 \resizebox{\textwidth}{!}{
-\begin{tabular}{lllcccccc}
+\begin{tabular}{llccccc}
 \toprule
-\textbf{Model Type} & \textbf{Duration} & \textbf{Best Model} & \textbf{N\\_Train} & \textbf{N\\_Test} & \textbf{Features} & \textbf{Test Acc} & \textbf{Bal Acc} & \textbf{Config} \\
+\textbf{Model Type} & \textbf{Duration} & \textbf{Model/Config} & \textbf{N Train} & \textbf{N Test} & \textbf{Test Acc} & \textbf{Bal Acc} \\
 \midrule
-\multirow{4}{*}{Linear Regression} & 4s & All Features & 1183 & 300 & 2331 & \textbf{0.953} & \textbf{0.953} & All features \\
-& 3s & All Features & 1303 & 329 & 2331 & \textbf{0.921} & \textbf{0.919} & All features \\
-& 1s & All Features & 2944 & 741 & 2331 & \textbf{0.877} & \textbf{0.870} & All features \\
-& 0.5s & Top-50 Features & 3318 & 833 & 2331 & 0.836 & 0.823 & Feature selection \\
+\multirow{8}{*}{Linear Regression} & 4s & All Features & 1183 & 300 & \textbf{0.953} & \textbf{0.953} \\
+& 4s & Top-50 Features & 1183 & 300 & 0.857 & 0.857 \\
+& 3s & All Features & 1303 & 329 & \textbf{0.921} & \textbf{0.919} \\
+& 3s & Top-50 Features & 1303 & 329 & 0.872 & 0.875 \\
+& 1s & All Features & 2944 & 741 & \textbf{0.877} & \textbf{0.870} \\
+& 1s & Top-50 Features & 2944 & 741 & 0.848 & 0.828 \\
+& 0.5s & All Features & 3318 & 833 & 0.814 & 0.812 \\
+& 0.5s & Top-50 Features & 3318 & 833 & 0.836 & 0.823 \\
 \midrule
-\multirow{4}{*}{PSD-Based} & 4s & Logistic Regression & 1183 & 300 & 6048 & \textbf{0.900} & \textbf{0.900} & All features \\
-& 3s & Random Forest & 1303 & 329 & 4536 & \textbf{0.897} & \textbf{0.901} & All features \\
-& 1s & SVM (RBF) & 2944 & 741 & 1512 & \textbf{0.854} & \textbf{0.834} & All features \\
-& 0.5s & Random Forest & 3318 & 833 & 1512 & \textbf{0.816} & \textbf{0.797} & All features \\
+\multirow{8}{*}{PSD-Based} & 4s & Logistic Regression & 1183 & 300 & \textbf{0.900} & \textbf{0.900} \\
+& 4s & Random Forest (Top-50) & 1183 & 300 & 0.827 & 0.827 \\
+& 3s & Random Forest & 1303 & 329 & \textbf{0.897} & \textbf{0.901} \\
+& 3s & Random Forest (Top-50) & 1303 & 329 & 0.833 & 0.836 \\
+& 1s & SVM (RBF) & 2944 & 741 & \textbf{0.854} & \textbf{0.834} \\
+& 1s & Random Forest (Top-50) & 2944 & 741 & 0.756 & 0.721 \\
+& 0.5s & Random Forest & 3318 & 833 & \textbf{0.816} & \textbf{0.797} \\
+& 0.5s & Random Forest (Top-50) & 3318 & 833 & 0.786 & 0.765 \\
 \midrule
-\multirow{4}{*}{CSP+LDA} & 4s & LDA (4 components) & 1183 & 300 & - & \textbf{0.857} & \textbf{0.857} & 4 components \\
-& 3s & LDA (8 components) & 1303 & 329 & - & 0.878 & \textbf{0.884} & 8 components \\
-& 1s & LDA (8 components) & 2944 & 741 & - & \textbf{0.780} & 0.748 & 8 components \\
-& 0.5s & LDA (8 components) & 3318 & 833 & - & \textbf{0.820} & 0.806 & 8 components \\
+\multirow{4}{*}{CSP+LDA} & 4s & LDA (4 components) & 1183 & 300 & \textbf{0.857} & \textbf{0.857} \\
+& 3s & LDA (8 components) & 1303 & 329 & 0.878 & \textbf{0.884} \\
+& 1s & LDA (8 components) & 2944 & 741 & \textbf{0.780} & 0.748 \\
+& 0.5s & LDA (8 components) & 3318 & 833 & \textbf{0.820} & 0.806 \\
 \bottomrule
 \end{tabular}
 }
-\end{table}
+\end{table>
+
+\section{Deep Learning Performance - Search vs Selection Classification}
+
+\begin{table}[h!]
+\centering
+\caption{Deep Learning Models Performance - Search vs Selection (3s Dataset)}
+\resizebox{\textwidth}{!}{
+\begin{tabular}{lllccc}
+\toprule
+\textbf{Model} & \textbf{Augmentation} & \textbf{Parameters} & \textbf{Test Acc} & \textbf{Bal Acc} & \textbf{Best Val Acc} \\
+\midrule
+Conformer & - & 185,722 & 0.894 & 0.901 & 0.903 \\
+EEGNet & No & 3,314 & 0.900 & 0.899 & 0.918 \\
+EEGNet & Yes & 3,314 & 0.903 & 0.905 & \textbf{0.944} \\
+MIRepNet & - & 1,180,546 & \textbf{0.930} & \textbf{0.929} & \textbf{0.969} \\
+\bottomrule
+\end{tabular}
+}
+\end{table>
 
 \section{Key Observations}
 
