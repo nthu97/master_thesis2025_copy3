@@ -258,16 +258,17 @@ A hybrid CNN-Transformer architecture combining convolutional pattern extraction
 The Conformer processes EEG data by first extracting local temporal patterns through convolution, then modeling long-range dependencies via self-attention mechanisms.
 
 \subsubsection{MIRepNet}
-A motor imagery representation network adapted for inner speech classification, leveraging transfer learning from related EEG tasks:
+A motor imagery representation network adapted for inner speech classification, employing convolutional patch embedding followed by transformer encoding:
 
 \begin{itemize}
-\item \textbf{Spatial Attention}: Attention mechanism over EEG channels for adaptive spatial weighting
-\item \textbf{Transformer Encoder}: 4 layers with 8 attention heads and 128-dimensional embeddings for sequence modeling
-\item \textbf{Transfer Learning}: Pretrained weights from motor imagery classification tasks, fine-tuned for inner speech detection
-\item \textbf{Training}: Adam optimizer, learning rate 0.0005, batch size 8, early stopping on validation loss
+\item \textbf{Patch Embedding}: Two-stage convolutional embedding with temporal convolution (1×25 kernel) followed by spatial convolution (45×1 kernel), batch normalization, ELU activation, and average pooling (1×75 kernel, stride 15)
+\item \textbf{Transformer Encoder}: 6 layers with 8 attention heads and 128-dimensional embeddings, incorporating residual connections, layer normalization, and GELU-activated feed-forward blocks
+\item \textbf{Architecture}: Convolutional feature extraction reduces input dimensionality before transformer processing, with global average pooling for final classification
+\item \textbf{Regularization}: Dropout (0.5) applied throughout the network, including attention layers and feed-forward blocks
+\item \textbf{Transfer Learning}: Optional pretrained weight initialization with selective parameter freezing for encoder components
 \end{itemize}
 
-MIRepNet required spatial interpolation from 63 to 45 standard channels and Euclidean alignment preprocessing as specified in the original architecture.
+MIRepNet required spatial interpolation from 63 to 45 channels to match the original architecture specifications. The network processes 3-second EEG epochs through patch-based feature extraction before transformer-based sequence modeling for classification.
 
 All neural networks implemented comprehensive anti-overfitting strategies including reduced model complexity, increased dropout rates, weight decay regularization, and early stopping with patience mechanisms to address the challenging nature of EEG classification with limited sample sizes.
 
