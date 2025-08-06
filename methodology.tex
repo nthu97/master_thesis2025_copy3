@@ -220,6 +220,9 @@ All neural networks implemented comprehensive anti-overfitting strategies includ
 
 \section{ Dataset partitioning strategy }
 
+Recorded data were partitioned into standard training and test sets, with 80\% of epochs used for training and 20\% for testing.
+The partitioning was performed by randomly selecting epochs from each participant, to ensure each subject is equally represented in both training and test sets. For the deep learning models training dataset was further split to include validation set, consisting of 10\% of training epochs. 
+For the search vs selection, additional test set consisting of P004 subject holdout was created, to further test model generalization ability and simulate realistic usage scenario. 
 
 %%% Local Variables: 
 %%% mode: latex
