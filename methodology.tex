@@ -132,7 +132,7 @@ This study employed a comprehensive classification approach using three distinct
 \subsection{Feature Sets}
 
 \subsubsection{Classical Features}
-The classical feature set extracted comprehensive statistical and spectral characteristics from EEG signals, yielding 1,890 features per epoch. This approach followed established EEG classification pipelines and included:
+The classical feature set extracted comprehensive statistical and spectral characteristics from EEG signals, yielding 2,331 features per epoch (37 features per channel × 63 channels). This approach followed established EEG classification pipelines and included:
 
 \begin{itemize}
 \item \textbf{AR Coefficients}: Autoregressive coefficients (order 6) computed using the Burg method to capture temporal dynamics of EEG signals
@@ -155,7 +155,7 @@ Power spectral density features were extracted using temporal segmentation to ca
 This temporal-spectral decomposition captured both frequency-specific neural oscillations and their temporal evolution throughout each epoch, resulting in variable feature counts depending on epoch duration.
 
 \subsubsection{Common Spatial Patterns (CSP)}
-CSP analysis provided spatially optimized features by identifying channel combinations that maximally discriminate between classes. The implementation used 4-8 spatial components, extracting log-variance features from spatially filtered signals. CSP preprocessing involved:
+CSP analysis provided spatially optimized features by identifying channel combinations that maximally discriminate between classes. The implementation tested configurations with 4, 6, and 8 spatial components, extracting log-variance features from spatially filtered signals. CSP preprocessing involved:
 
 \begin{itemize}
 \item Channel-wise normalization of trial data
@@ -186,10 +186,10 @@ Three state-of-the-art neural architectures were implemented and adapted for EEG
 A compact convolutional neural network specifically designed for EEG classification, featuring depthwise and separable convolutions well-suited for EEG's spatial-temporal structure:
 
 \begin{itemize}
-\item \textbf{Block 1}: Temporal convolution (1×64 filters, kernel 1×25) followed by depthwise spatial convolution (8 filters per channel) for learning frequency-specific spatial patterns
-\item \textbf{Block 2}: Separable convolution (16 filters, kernel 1×15) with global average pooling for dimensionality reduction
-\item \textbf{Regularization}: Dropout (0.25) between layers and batch normalization for training stability
-\item \textbf{Training}: Adam optimizer, learning rate 0.001, batch size 32, early stopping on validation loss
+\item \textbf{Block 1}: Temporal convolution (4 filters, kernel 1×64) followed by depthwise spatial convolution (8 filters per channel) for learning frequency-specific spatial patterns
+\item \textbf{Block 2}: Separable convolution (8 filters, kernel 1×16) with global average pooling for dimensionality reduction
+\item \textbf{Regularization}: Dropout (0.7) between layers and batch normalization for training stability
+\item \textbf{Training}: Adam optimizer, learning rate 0.0005, batch size 16, early stopping on validation loss
 \end{itemize}
 
 \subsubsection{Conformer}
@@ -197,9 +197,9 @@ A hybrid CNN-Transformer architecture combining convolutional pattern extraction
 
 \begin{itemize}
 \item \textbf{Convolutional Module}: Temporal convolution for local pattern extraction with batch normalization and ReLU activation
-\item \textbf{Transformer Layers}: Multi-head self-attention (8 heads, 64-dimensional embeddings) with feed-forward networks and ReLU activation
+\item \textbf{Transformer Layers}: Multi-head self-attention (10 heads, 40-dimensional embeddings) with feed-forward networks and ReLU activation
 \item \textbf{Architecture}: Residual connections and layer normalization throughout the network
-\item \textbf{Training}: Adam optimizer, learning rate 0.001, batch size 32, early stopping on validation loss
+\item \textbf{Training}: AdamW optimizer, learning rate 0.0001, batch size 16, early stopping on validation loss
 \end{itemize}
 
 The Conformer processes EEG data by first extracting local temporal patterns through convolution, then modeling long-range dependencies via self-attention mechanisms.
@@ -209,9 +209,9 @@ A motor imagery representation network adapted for inner speech classification, 
 
 \begin{itemize}
 \item \textbf{Spatial Attention}: Attention mechanism over EEG channels for adaptive spatial weighting
-\item \textbf{Temporal Processing}: Convolutional blocks with dilated convolutions for multi-scale temporal pattern extraction
+\item \textbf{Transformer Encoder}: 4 layers with 8 attention heads and 128-dimensional embeddings for sequence modeling
 \item \textbf{Transfer Learning}: Pretrained weights from motor imagery classification tasks, fine-tuned for inner speech detection
-\item \textbf{Training}: Adam optimizer, learning rate 0.001, batch size 32, early stopping on validation loss
+\item \textbf{Training}: Adam optimizer, learning rate 0.0005, batch size 8, early stopping on validation loss
 \end{itemize}
 
 MIRepNet required spatial interpolation from 63 to 45 standard channels and Euclidean alignment preprocessing as specified in the original architecture.

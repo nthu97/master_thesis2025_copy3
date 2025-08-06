@@ -6,7 +6,9 @@
       "Bash(cmd /c:*)",
       "Bash(py:*)",
       "Bash(nvidia-smi:*)",
-      "Bash(cat:*)"
+      "Bash(cat:*)",
+      "Bash(del temp_count.py)",
+      "Bash(rm:*)"
     ],
     "deny": []
   }
