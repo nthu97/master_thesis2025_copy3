@@ -1,0 +1,256 @@
+\chapter{Experimental Methodology}
+\label{cha:methodology}
+
+This chapter discusses the detailed methodology created to investigate the decoding of intention from EEG signal during attempted target selection. The methodology covers the description of the experimental setup and paradigm, starting from experiment design and hardware setup, through data collection protocol including multiple conditions recording of EEG with VR-based eye-tracking, to processing and analysis of the recordings. It describes in detail the strategy employed for ensuring the appropiate data quality and processing, as well as models employed for the classification tasks and performance testing.  
+
+
+\section{Hardware Setup}
+
+\subsection{EEG Recording System}
+
+EEG signals are recorded using a 64-channel EEG system with Curry 9 Software (Compumedics Neuroscan, Charlotte, NC, USA). 
+ Appropiate EEG cap is chosen based on subjects head circumference and positioned according to the international 10-20 system. Gel-based electrodes are placed on the scalp and connected by thoroughly removing excess hair from below them. Electrode impedances below 1 k$\Omega$ are maintained throughout the whole recording session to ensure high signal quality.
+
+ The reference electrode was positioned at FCz, and the ground electrode was placed at AFz. Signal is sampled at 1000 Hz.
+\subsection{VR Headset and Eye Tracker Integration}
+
+After the EEG setup, a Meta Quest Pro 3 headset is placed on the participant's head. The headset is connected via Wi-Fi to a computer running Unity-based application for the experimental paradigm. 
+This integration allows for precise control over instruction presentation and timing, crucial for time-locked analysis. Eye tracking is recorded using integrated Meta Quest eye tracker with a sampling rate of 90 Hz, providing sufficiently high resolution for gaze position tracking. The tracker is individually calibrated for each participant, ensuring accurate measurements.
+
+
+\section{Experimental Paradigm}
+
+The experimental paradigm consists of a target selection task using 3 different modes: 
+ inner (covert) speech, performed (overt) speech, and passive observation. For each trial, participants are presented with multiple potential targets and the instruction containing the correct one for them to select one using different modalities, depending on the experimental condition. 
+The task simulates a realistic scenario where participants need to select a target using brain-computer interface (BCI) technology, with the goal of decoding their intention based on EEG signals.  
+
+\subsection{Target Localization Using Eye Tracking}
+
+All trials begin with the presentation of instruction on top of the screen, informing participants of the current modality, along with the target text. Participants are instructed to visually explore the scene and fixate on the chosen target. After stable and accurate gazing at the target for at least 500ms, a visual cue in form of red dot appears at the current gaze position. A cue blinks at 2 Hz frequency, serving as an trigger for the participant to perform a task according to experimental condition. This trigger-based synchronization ensures the consistent temporal alignment of neural activity with task onset across all the trials.
+
+\subsection{Inner Speech Protocol}
+
+During inner speech trials, participant is instructed to mentally repeat the word "yes" six time, synchronizing the repetitions with the red visual cue. Each participant is explicitly asked to avoid any imagination of mouth, tongue or other muscle movements, imagined hearing of the word, as well as outspoken articulation. The instructions were motivated by the need to isolate the neural signals responsible for inner speech from confounding factors such as imagined motor activity, muscle contractions or auditory processing. Prior to the main experiment, each of the participants practiced performing the inner speech, ensuring they understood the distinction and were able to perform it correctly. 
+
+Inner speech is chosen as a dominant experimental condition, as it would presents a significant  improvement in BCI applications, particularly for individuals who cannot produce overt speech due to motor impairments. 
+
+\subsection{Control Conditions}
+
+Two control conditions are used as a comparison baseline for the inner speech condition:
+
+\begin{itemize}
+    \item \textbf{Performed (Overt) Speech}: Similarly to inner speech, participants are instructed to audibly say "yes" six times in synchronization with the red visual cue. This condition serves as a positive control, as overt speech produces robust and detectable signatures in EEG signals.
+    
+    \item \textbf{Visual Selection}:  In this condition, participants are instructed to fixate on the target without producing any speech selection. This serves as a baseline to isolate inner-speech specific brain activity from other cognitive processes related to performing visual selection experiment. Subjects are asked to focus solely on the target without and cognitive load or motor activity.
+    
+\end{itemize}
+
+\section{Data Collection Protocol}
+
+\subsection{Participant Selection and Demographics}
+
+Total number of nine participants are recruited for the study, consisting of healthy adults aged between 24 and 31 years (5 male, 4 female). Exclusion criteria include: a history of neurological disorders, psychiatric conditions, or current use of medications affecting the central nervous system, as well as left-handedness to control for lateralization effects in speech processing. 5 participants reported normal vision, while 4 reported corrected-to-normal vision using glasses or contact lenses. Interestingly, none of the participants taking part is a native speaker of the English language used in the experiment, which is deemed acceptable, as the task consist of a simple, well-known word repetition. 
+
+The study was approved by the institutional ethics committee, and all participants provided written informed consent before participation. All the participants joined the study voluntarily and were informed about the GDPR compliance and data privacy measures, with the data being anonymized and used for ready research purposes only. Additionally, participants were compensated for their time and could withdraw from the study at any point.
+
+\subsection{Experimental Procedure}
+
+The experiment is conducted in a acoustically isolated room with comfortable temperature and dimmed  lighting, separated from external distractions by a secondary quiet room to minimize distractions and external interference with EEG recordings. 
+
+Each session begins with a comprehensive briefing on the experimental procedures, followed by the setup of the EEG cap and VR headset. The total duration of each session was approximately 2.5 hours, including setup, calibration, practice, and data collection phases.
+
+Prior to the main experiment, participants complete the following:
+\begin{itemize}
+    \item A calibration procedure for the eye tracker to ensure accurate gaze detection. Each participant performed the calibration until the headset confirmed the "good" tracking accuracy. When indicated potential issues with the calibration, participants repeated the calibration procedure until the headset confirmed satisfactory tracking accuracy. 
+    \item A practice session consisting of arbitrary number of trials to familiarize participants with the task and verify their understanding of the inner speech instructions
+    \item An impedance check to ensure all EEG electrodes maintain acceptable signal quality
+\end{itemize}
+
+The main experimental session consisted of 120 trials per participant, distributed as follows: 10 overt speech trials, 80 inner speech trials, and 30 passive observation trials. The first 20 trials alternated randomly between overt speech and passive observation conditions to establish baseline responses. The remaining 100 trials were organized into sessions of 20 trials each, pseudo-randomly alternating between inner speech and passive observation conditions. The order of conditions was balanced to prevent potential confounds due to fatigue or learning effects.
+
+Each trial lasts approximately 20 seconds, consisting of search period followed by 3-second selection interval. 
+After the selection, participants were given arbitrarily long rest period to ensure they were ready for the next trial. When participant is ready, they press a button on a keyboard to initiate the next trial.
+
+\subsection{Data Recording Parameters}
+
+The following data streams are being recorded synchronously throughout each experimental session:
+
+\begin{itemize}
+    \item \textbf{EEG signals}: 64 channels sampled at 1000 Hz [todo: 64 or 62?]
+    \item \textbf{Event markers}: Three types of events markers are emitted to EEG system during the experiment:
+    \item \begin{itemize}
+        \item \textbf{Trial start}: Emitted at the beginning of each trial, marking the start of the search period
+        \item \textbf{Target selection}: Emitted when the participant fixates on a target for a minimum of [todo] ms
+        \item \textbf{Trial end}: After 6 repetitions of the selection indicator, marking the end of a trial
+    \item \textbf{Eye-tracking data}: Eye-tracker locations recorded at 90 Hz, with the timestamp and target saved immediately every time the eye position transitions between targets or between background screen and target.
+\end{itemize}
+
+All data streams are synchronized using a LabStreamLayer to ensure precise temporal alignment. Synchronized streams are continuously saved into a single XDF file, along with metadata describing the participant, session and recording parameters.  
+\section{ Time Synchronization Analysis}
+Due to the potential latency introduced by the non-deterministic wifi-headset connection delays and Unity engine processing or event scheduling delays, a dedicated time synchronization analysis is performed. This analysis aims to quantify and mitigate the effects of latency on the data quality and experimental outcomes. For this purpose, the delay between the first of the 6 selection indicators and the end of trial marker is analyzed. 
+
+The analysis showed very consistent timings, with 96\% of trials showing delays within narrow range of 3129-3142ms. Five trials with slightly longer delays (3600-4200ms) were identified but deemed negligible for the analysis quality.  
+
+
+\section{Data Quality}
+During the data collection, the quality of the recorded data was continuously monitored to ensure the integrity of the EEG and eye-tracking signals. The EEG system provided real-time feedback on electrode impedances, allowing for immediate adjustments if any electrodes exceeded the acceptable threshold. In the event of excessive noise or artifacts, the affected channels were fix during the session break by reapplying the gel and adjusting the electrode position.
+
+After the successful completion of the experiment, short interview with each participant was conducted to gather feedback on their experience, including any difficulties encountered during the task or issues with the VR headset or eye tracker. This qualitative data provided additional insights into the usability of the experimental setup and potential areas for improvement in future studies.
+During the interviews, two of the participants reported not performing the passive observation condition as instructed, instead performing inner speech. This was taken into account during the data analysis phase, and these sessions were excluded from the final analysis to maintain the integrity of the experimental design.
+
+
+
+\section{Preprocessing Pipeline}
+
+Raw EEG data underwent a comprehensive preprocessing pipeline implemented in Python using the MNE library \cite{gramfort2013meg}. The preprocessing steps were designed to remove artifacts while preserving neural signals of interest for subsequent classification analyses.
+
+The preprocessing pipeline consisted of the following sequential steps:
+\begin{enumerate}
+    \item \textbf{Bandpass filtering}: Application of a 0.1-100 Hz bandpass filter to remove slow drifts and high-frequency noise
+    \item \textbf{Independent Component Analysis (ICA)}: For each of the participants, the ICA algorithm was ran to identify 20 components, which were then inspected visually to identify and remove components corresponding to eye movements or blinks. Interestingly, in many subject lateralized component was identified, which was likely related to the dominance of horizontal left-to-right eye movements during target search.  
+    \item \textbf{Epoching}: Multiple variations of epochs were created for each trial, details of which are described in the next section \ref{tab:epochs}. 
+    \item \textbf{Bad channel detection}: After epoching, epoch-wise bad channel detection was performed using pyprep package \cite{pyprep} `NoisyChannels` functions. Channels marked as bad were subsequently interpolated. 
+     The bad channels were identified based on 3 rules:
+    \item \begin{itemize}
+        \item Correlation - maximum correlation with another channel is below 0.4. 
+        \item Deviation - a channel was marked bad if its amplitude was more than 5 standard deviations away from the median channel amplitude
+        \item RANSAC - a channel was marked bad if, in more than 40\% of windows, its signal could not be reliably predicted from other channels using random sample consensus approach (correlation below 0.75).
+\end{enumerate}
+
+\section{ Quality Metrics and excluded epochs}
+
+For each of the subjects the percentage of epochs including bad channels is calculated and analyzed. In all the subjects the number of channels marked as bad for more than 10\% of epochs was below 5. The vast majority of channels were never marked as bad.
+Two of the subjects (P003, P004) who reported not performing the visual selection were excluded from the final inner speech analysis, due to lack of appropriate data.
+
+\section{ Datasets }
+
+Multiple versions of the dataset are created for each of the goals. 
+Firstly, the default epochs are created, consisting of last 3 seconds (selection period) of each trial, with the 3 classes corresponding to the three conditions: inner speech, performed speech, and visual selection. The bandpass filter of 0.1-100Hz and a notch filter at 50Hz were applied. The resulting dataset contains 7 subjects with 120 epochs of 3000 samples each, with 64 channels.
+Secondly, there is a visual dataset, in which the red cues appearances are used for epoching. For each appearance of the cue, the epoch is created with 300ms before and 500ms after the cue. The resulting dataset contains 9 subjects with 120 epochs of 6 red cues each, resulting in 720 epochs of 800 data points each, with 64 channels.
+
+Thirdly, the search vs selection dataset is created. Selection period is defined as the last N-seconds of each trial (disregarding the selection method), while the search period is created by randomly finding non-overlapping N-second segments that do not belong to the selection period (with a safety margin of 1 second). To closer mimic the realistic BCI scenario, the epoch-wise bad channel detection is not applied here.
+There are 4 versions of the search vs selection dataset, with different epoch length N of: 500ms, 1000ms, 3000ms and 4000ms, last one including additional one second of preparation before the selection period. 
+
+\section{ Feature Extraction for Analysis }
+
+Multiple feature extraction methods applied during the analysis  the manual analysis, the power spectral densities (PSD) were calculated for each band using Welch's method 
+Three main categories of signal analysis were systematically applied to characterize neural differences between
+  experimental conditions:
+
+  1. Temporal Analysis (ERPs): Event-related potentials computed across anatomically-defined channel groups (motor,
+  language, executive, visual, P300 regions) with individual subject and grand average comparisons.
+
+  2. Spectral Analysis (PSD): Power spectral density analysis across standard frequency bands (delta through gamma)
+  with topographic visualization of condition differences and cross-subject averaging.
+
+  3. Time-Frequency Analysis (TFR): Morlet wavelet-based spectrograms with multiple baseline correction approaches
+  (time-specific, time-averaged, and raw power) to capture dynamic spectral changes throughout each epoch.
+
+  Each analysis category employed both single-subject and group-level statistical approaches, with systematic baseline      
+  corrections and spatial visualization through topographic mapping to identify robust neural markers of inner speech       
+  processing.
+
+
+\section{Classification}
+
+This study employed a comprehensive classification approach using three distinct feature extraction strategies combined with multiple machine learning algorithms. The classification pipeline evaluated both traditional machine learning methods and deep neural network architectures specifically adapted for EEG-based inner speech detection.
+
+\subsection{Feature Sets}
+
+\subsubsection{Classical Features}
+The classical feature set extracted comprehensive statistical and spectral characteristics from EEG signals, yielding 2,331 features per epoch (37 features per channel × 63 channels). This approach followed established EEG classification pipelines and included:
+
+\begin{itemize}
+\item \textbf{AR Coefficients}: Autoregressive coefficients (order 6) computed using the Burg method to capture temporal dynamics of EEG signals
+\item \textbf{Band Power Ratios}: Cross-frequency coupling measures including theta/alpha, beta/alpha, and gamma/beta ratios across standard frequency bands (delta: 0.5-4 Hz, theta: 4-8 Hz, alpha: 8-13 Hz, beta: 13-30 Hz, gamma: 30-50 Hz, high gamma: 50-100 Hz)
+\item \textbf{Hjorth Parameters}: Activity (signal variance), mobility (mean frequency), and complexity (spectral bandwidth) parameters providing time-domain characterization
+\item \textbf{Statistical Features}: Per-channel mean, standard deviation, variance, skewness, kurtosis, root-mean-square, and peak-to-peak amplitude measures
+\end{itemize}
+
+Additional spectral features included power spectral density statistics, dominant frequency, total power, and spectral entropy computed via Welch's method with appropriate windowing for the epoch duration.
+
+\subsubsection{Chunked PSD Features}
+Power spectral density features were extracted using temporal segmentation to capture time-varying spectral characteristics. The approach utilized 0.5-second sliding windows with 50\% overlap, computing band power in twelve frequency ranges optimized for inner speech detection:
+
+\begin{itemize}
+\item \textbf{Standard Bands}: Alpha (8-12 Hz), low beta (12-16 Hz), mid beta (16-20 Hz), high beta (20-24 Hz)
+\item \textbf{Gamma Bands}: Low gamma (24-30 Hz), mid gamma (30-40 Hz), high gamma (40-50 Hz), very high gamma (50-70 Hz)
+\item \textbf{Ultra-High Frequencies}: Ultra high gamma (70-100 Hz), ultra-ultra high gamma (100-150 Hz), extreme high gamma (150-200 Hz), extreme-extreme high gamma (200-250 Hz)
+\end{itemize}
+
+This temporal-spectral decomposition captured both frequency-specific neural oscillations and their temporal evolution throughout each epoch, resulting in variable feature counts depending on epoch duration.
+
+\subsubsection{Common Spatial Patterns (CSP)}
+CSP analysis provided spatially optimized features by identifying channel combinations that maximally discriminate between classes. The implementation tested configurations with 4, 6, and 8 spatial components, extracting log-variance features from spatially filtered signals. CSP preprocessing involved:
+
+\begin{itemize}
+\item Channel-wise normalization of trial data
+\item Covariance matrix computation with trace normalization for numerical stability
+\item Generalized eigenvalue decomposition to find optimal spatial filters
+\item Selection of components from both ends of the eigenvalue spectrum
+\item Log-variance feature extraction from filtered signals
+\end{itemize}
+
+\subsection{Classification Models}
+
+\subsubsection{Traditional Machine Learning}
+Multiple algorithms were evaluated for each feature set to determine optimal classifier-feature combinations:
+
+\begin{itemize}
+\item \textbf{Classical Features}: Logistic regression with L2 regularization, selected for its proven effectiveness with high-dimensional EEG feature sets and interpretable coefficients
+\item \textbf{PSD Features}: Random Forest (n\_estimators=100), Support Vector Machine with RBF kernel (C parameter varied from 0.1 to 100), k-Nearest Neighbors (k=5), and Logistic Regression evaluated comparatively
+\item \textbf{CSP Features}: Linear Discriminant Analysis classifier integrated directly with CSP preprocessing, following established motor imagery classification protocols
+\end{itemize}
+
+All traditional models implemented scikit-learn 1.0 with standardized preprocessing including feature scaling and cross-validation for hyperparameter optimization.
+
+\subsection{Deep Neural Networks}
+
+Three state-of-the-art neural architectures were implemented and adapted for EEG-based inner speech classification, each receiving preprocessed 3-second EEG epochs of shape [63 × 3001]:
+
+\subsubsection{EEGNet}
+A compact convolutional neural network specifically designed for EEG classification, featuring depthwise and separable convolutions well-suited for EEG's spatial-temporal structure:
+
+\begin{itemize}
+\item \textbf{Block 1}: Temporal convolution (4 filters, kernel 1×64) followed by depthwise spatial convolution (8 filters per channel) for learning frequency-specific spatial patterns
+\item \textbf{Block 2}: Separable convolution (8 filters, kernel 1×16) with global average pooling for dimensionality reduction
+\item \textbf{Regularization}: Dropout (0.7) between layers and batch normalization for training stability
+\item \textbf{Training}: Adam optimizer, learning rate 0.0005, batch size 16, early stopping on validation loss
+\end{itemize}
+
+\subsubsection{Conformer}
+A hybrid CNN-Transformer architecture combining convolutional pattern extraction with self-attention mechanisms:
+
+\begin{itemize}
+\item \textbf{Convolutional Module}: Temporal convolution for local pattern extraction with batch normalization and ReLU activation
+\item \textbf{Transformer Layers}: Multi-head self-attention (10 heads, 40-dimensional embeddings) with feed-forward networks and ReLU activation
+\item \textbf{Architecture}: Residual connections and layer normalization throughout the network
+\item \textbf{Training}: AdamW optimizer, learning rate 0.0001, batch size 16, early stopping on validation loss
+\end{itemize}
+
+The Conformer processes EEG data by first extracting local temporal patterns through convolution, then modeling long-range dependencies via self-attention mechanisms.
+
+\subsubsection{MIRepNet}
+A motor imagery representation network adapted for inner speech classification, leveraging transfer learning from related EEG tasks:
+
+\begin{itemize}
+\item \textbf{Spatial Attention}: Attention mechanism over EEG channels for adaptive spatial weighting
+\item \textbf{Transformer Encoder}: 4 layers with 8 attention heads and 128-dimensional embeddings for sequence modeling
+\item \textbf{Transfer Learning}: Pretrained weights from motor imagery classification tasks, fine-tuned for inner speech detection
+\item \textbf{Training}: Adam optimizer, learning rate 0.0005, batch size 8, early stopping on validation loss
+\end{itemize}
+
+MIRepNet required spatial interpolation from 63 to 45 standard channels and Euclidean alignment preprocessing as specified in the original architecture.
+
+All neural networks implemented comprehensive anti-overfitting strategies including reduced model complexity, increased dropout rates, weight decay regularization, and early stopping with patience mechanisms to address the challenging nature of EEG classification with limited sample sizes.
+
+\section{ Dataset partitioning strategy }
+
+Recorded data were partitioned into standard training and test sets, with 80\% of epochs used for training and 20\% for testing.
+The partitioning was performed by randomly selecting epochs from each participant, to ensure each subject is equally represented in both training and test sets. For the deep learning models training dataset was further split to include validation set, consisting of 10\% of training epochs. 
+For the search vs selection, additional test set consisting of P004 subject holdout was created, to further test model generalization ability and simulate realistic usage scenario. 
+
+%%% Local Variables: 
+%%% mode: latex
+%%% TeX-master: "thesis"
+%%% End:
