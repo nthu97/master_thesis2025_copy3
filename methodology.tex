@@ -178,6 +178,38 @@ Multiple algorithms were evaluated for each feature set to determine optimal cla
 
 All traditional models implemented scikit-learn 1.0 with standardized preprocessing including feature scaling and cross-validation for hyperparameter optimization.
 
+\subsection{Data Preprocessing and Augmentation}
+
+\subsubsection{Traditional ML Preprocessing}
+Classical and PSD feature extraction employed consistent preprocessing strategies:
+
+\begin{itemize}
+\item \textbf{Trial-wise Normalization}: Each epoch normalized per channel using z-score normalization (mean=0, std=1) with numerical stability (epsilon=1e-8)
+\item \textbf{NaN Handling}: Comprehensive replacement of NaN, positive infinity, and negative infinity values with zeros
+\item \textbf{Feature Standardization}: StandardScaler applied to extracted features before model training
+\item \textbf{Feature Selection}: SelectKBest with f-classif scoring used to identify top 50 most discriminative features
+\end{itemize}
+
+\subsubsection{Neural Network Preprocessing}
+Deep learning models employed architecture-specific preprocessing approaches:
+
+\textbf{EEGNet Data Augmentation}: Comprehensive augmentation pipeline to address overfitting:
+\begin{itemize}
+\item \textbf{Gaussian Noise}: Random noise addition (std=0.01-0.05, probability=0.5)
+\item \textbf{Time Shift}: Temporal shifts (±100 samples, probability=0.5)  
+\item \textbf{Amplitude Scaling}: Random amplitude scaling (0.8-1.2×, probability=0.5)
+\item \textbf{Time Stretching}: Temporal warping (0.8-1.2×, probability=0.5)
+\item \textbf{Channel Dropout}: Random channel zeroing (10\% dropout rate, probability=0.5)
+\end{itemize}
+
+\textbf{MIRepNet Preprocessing}: Specialized preprocessing following original architecture requirements:
+\begin{itemize}
+\item \textbf{Spatial Interpolation}: Channel mapping from 63 to 45 standard electrodes using distance-weighted averaging
+\item \textbf{Euclidean Alignment}: Critical covariance alignment procedure involving per-trial covariance computation, reference matrix calculation from mean covariance across all trials, whitening transform using matrix fractional power (-0.5), and trial-wise alignment transformation
+\end{itemize}
+
+\textbf{Conformer Preprocessing}: Channel-wise normalization with batch processing optimized for transformer architectures.
+
 \subsection{Deep Neural Networks}
 
 Three state-of-the-art neural architectures were implemented and adapted for EEG-based inner speech classification, each receiving preprocessed 3-second EEG epochs of shape [63 × 3001]:
@@ -216,7 +248,17 @@ A motor imagery representation network adapted for inner speech classification, 
 
 MIRepNet required spatial interpolation from 63 to 45 standard channels and Euclidean alignment preprocessing as specified in the original architecture.
 
-All neural networks implemented comprehensive anti-overfitting strategies including reduced model complexity, increased dropout rates, weight decay regularization, and early stopping with patience mechanisms to address the challenging nature of EEG classification with limited sample sizes.
+All neural networks implemented comprehensive anti-overfitting strategies to address the challenging nature of EEG classification with limited sample sizes:
+
+\subsubsection{Anti-Overfitting Strategies}
+\begin{itemize}
+\item \textbf{Architecture Modifications}: Reduced model complexity with EEGNet F1=4 (reduced from 8), F2=8 (reduced from 16); Conformer with 40 hidden dimensions; MIRepNet with 128 embeddings (reduced from 256) and 4 layers (reduced from 6)
+\item \textbf{Regularization}: Increased dropout rates (EEGNet: 0.7, Conformer: 0.3, MIRepNet: 0.6) and weight decay (EEGNet: 0.1, Conformer: 0.01, MIRepNet: 0.01)
+\item \textbf{Early Stopping}: Validation-based early stopping monitoring best validation accuracy with model-specific patience thresholds (EEGNet: 10 epochs, Conformer: 15 epochs, MIRepNet: 8 epochs). Training terminated when validation accuracy plateaued, with automatic restoration of best model weights
+\item \textbf{Learning Rate Scheduling}: ReduceLROnPlateau scheduler with factor=0.5 and patience=5 epochs for EEGNet and MIRepNet, reducing learning rate when validation accuracy stagnated
+\item \textbf{Data Augmentation}: EEGNet employed comprehensive augmentation techniques as detailed above
+\item \textbf{Validation Strategy}: 85\%/15\% train/validation split for hyperparameter tuning and overfitting monitoring
+\end{itemize}
 
 \section{ Dataset partitioning strategy }
 
