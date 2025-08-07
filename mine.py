@@ -6,7 +6,7 @@ import numpy as np
 # Import the new functions
 from split_epochs import split_epochs_into_classes, save_class_epochs, print_class_distribution
 from annotation import mark_bad_epochs
-from erp_plot import plot_time_resolved_psd_topomaps, plot_erp_comparison, plot_channel_erps, plot_erp_difference, plot_topo_erps, plot_psd_differences, plot_time_specific_spectrogram_differences, plot_time_averaged_spectrogram_differences, plot_average_spectrogram_differences, compute_grand_average_psd_differences
+from erp_plot import plot_time_resolved_psd_topomaps, plot_erp_comparison, plot_channel_erps, plot_erp_difference, plot_topo_erps, plot_psd_differences, plot_time_specific_spectrogram_differences, plot_time_averaged_spectrogram_differences, plot_average_spectrogram_differences, compute_grand_average_psd_differences, compute_random_vs_combined_psd_difference
 # Import the new band PSD functions
 from erp_plot import compute_band_psd_at_timepoints, compute_average_band_psd_across_subjects, plot_average_band_power_topomaps, plot_band_power_difference_topomaps, plot_individual_spectrograms
 # mne.set_config('N_JOBS', '8')
@@ -360,6 +360,15 @@ if all_subject_epochs:
     )
     
     print(f"Grand average PSD analysis complete for {grand_avg_results['n_subjects']} subjects!")
+    
+    # Compute random vs combined (rest+inner+performed) PSD difference
+    random_vs_combined_results = compute_random_vs_combined_psd_difference(
+        all_subject_epochs=all_subject_epochs,
+        bands=bands,
+        output_dir=str(grand_avg_psd_dir)
+    )
+    
+    print(f"Random vs combined PSD analysis complete for {random_vs_combined_results['n_subjects']} subjects!")
 
 print("\nAnalysis complete for all subjects!")
 import sys
