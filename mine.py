@@ -14,7 +14,7 @@ mne.cuda.init_cuda(verbose=False)  # idk why, but its the only way that works
 mne.set_config('MNE_PLOT_SHOW', 'false')
 
 # Define a list of subjects to process
-subjects = ["P006","P008", "P009","P010", "P002", "P007","P005" ]
+subjects = ["P004", "P006","P008", "P009","P010", "P002", "P007","P005" ]
 session_id = "S001"
 task_id = "inner"
 run_id = "001"
@@ -63,6 +63,7 @@ for subject_id in subjects:
 
         raw_eeg = create_raw_eeg(eeg_stream)
         events = create_events(eeg_stream, event_stream)
+        np.savetxt(f"events_{subject_id}_raw.csv", events, delimiter=",", fmt="%s")
         # save events to a CSV file for later analysis
         events_filtered = filter_events(events)
         events_new = find_clean_windows_and_add_markers(events, window_duration_ms=4000, min_gap_ms=500)
