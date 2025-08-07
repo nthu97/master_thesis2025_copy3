@@ -1966,7 +1966,8 @@ def compute_grand_average_psd_differences(all_subject_epochs, bands, output_dir=
 
 def compute_random_vs_combined_psd_difference(all_subject_epochs, bands, output_dir="figures"):
     """
-    Compute grand average PSD difference: random - (rest+inner+performed)/3.
+    Compute grand average PSD difference: random - weighted_average(rest, inner, performed).
+    Weights: rest=30, inner=80, performed=10.
     
     Parameters
     ----------
@@ -2039,8 +2040,9 @@ def compute_random_vs_combined_psd_difference(all_subject_epochs, bands, output_
             performed_power = np.mean(condition_psds['performed'].get_data()[:, freq_mask], axis=1)
             random_power = np.mean(condition_psds['random'].get_data()[:, freq_mask], axis=1)
             
-            # Calculate average of rest, inner, and performed
-            combined_power = (rest_power + inner_power + performed_power) / 3
+            # Calculate weighted average of rest, inner, and performed
+            # Weights: rest=30, inner=80, performed=10
+            combined_power = (30 * rest_power + 80 * inner_power + 10 * performed_power) / 120
             
             # Convert to dB
             random_db = 10 * np.log10(random_power + 1e-12)
@@ -2093,7 +2095,7 @@ def compute_random_vs_combined_psd_difference(all_subject_epochs, bands, output_
     
     # Set overall title
     n_subjects = len([s for s in all_subject_epochs if all(cond in s for cond in required_conditions)])
-    plt.suptitle(f'Grand Average PSD: Random - (Rest+Inner+Performed)/3\n(N = {n_subjects} subjects)', fontsize=16)
+    plt.suptitle(f'Grand Average PSD: Random - Weighted(Rest:30, Inner:80, Performed:10)\n(N = {n_subjects} subjects)', fontsize=16)
     
     # Adjust layout and save
     plt.tight_layout(rect=[0, 0, 0.9, 0.95])
