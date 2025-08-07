@@ -8,7 +8,8 @@
       "Bash(nvidia-smi:*)",
       "Bash(cat:*)",
       "Bash(del temp_count.py)",
-      "Bash(rm:*)"
+      "Bash(rm:*)",
+      "Bash(find:*)"
     ],
     "deny": []
   }
