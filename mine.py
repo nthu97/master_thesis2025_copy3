@@ -14,7 +14,7 @@ mne.cuda.init_cuda(verbose=False)  # idk why, but its the only way that works
 mne.set_config('MNE_PLOT_SHOW', 'false')
 
 # Define a list of subjects to process
-subjects = ["P004", "P006","P008", "P009","P010", "P002", "P007","P005" ]
+subjects = ["P006","P008", "P009","P010", "P002", "P005", "P007","P004", ]
 session_id = "S001"
 task_id = "inner"
 run_id = "001"
@@ -48,8 +48,8 @@ for subject_id in subjects:
     print(f"Processing subject: {subject_id}")
     print(f"{'='*50}")
     
-    preprocessing_path = Path("preprocessed_3s") / f"{subject_id}-{session_id}-{task_id}-{run_id}-epo.fif"
-    classes_dir = Path("preprocessed_3s") / "classes"
+    preprocessing_path = Path("preprocessed_3s_blabla") / f"{subject_id}-{session_id}-{task_id}-{run_id}-epo.fif"
+    classes_dir = Path("preprocessed_3s_blabla") / "classes"
     figures_dir = Path("figures") / subject_id
     figures_dir.mkdir(parents=True, exist_ok=True)
     classes_dir.mkdir(parents=True, exist_ok=True)
@@ -166,10 +166,10 @@ for subject_id in subjects:
     # all_subject_tfrs.append(subject_tfrs)
     
     # print("\nGenerating time-averaged spectrogram difference plots...")
-    # plot_time_averaged_spectrogram_differences(
-    #     class_epochs=class_epochs,
-    #     output_dir=str(figures_dir / "spec_avg_diff"),
-    # )
+    plot_time_averaged_spectrogram_differences(
+        class_epochs=class_epochs,
+        output_dir=str(figures_dir / "spec_avg_diff_2"),
+    )
 
     # plot_individual_spectrograms(
     #     class_epochs=class_epochs,

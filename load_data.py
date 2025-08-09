@@ -54,6 +54,8 @@ def create_raw_eeg(eeg_stream):
     # Set standard montage
     montage = make_standard_montage("standard_1020")
     raw_eeg.set_montage(montage)
+    # Set EEG reference
+    raw_eeg.set_eeg_reference(ref_channels='average', projection=False)
     return raw_eeg
 
 def create_events(eeg_stream, event_stream):
