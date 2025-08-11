@@ -1,0 +1,44 @@
+Feature Importance Summary Statistics
+====================================
+
+Total Features: 50
+Positive Coefficients: 35
+Negative Coefficients: 15
+Mean Coefficient: 0.09478219575583231
+Std Coefficient: 0.2673867459777002
+Max Coefficient: 0.3385066561014549
+Min Coefficient: -1.1100958968768404
+Top Feature: FC5_Hjorth_Activity
+Top Coefficient: -1.1100958968768404
+
+
+Top 10 Most Important Features:
+----------------------------------------
+FC5_Hjorth_Activity             -1.1101
+PO7_Total_Power                 -0.8168
+FT7_Std                          0.3385
+FT7_RMS                          0.3385
+FT7_Hjorth_Activity              0.3384
+FT7_Var                          0.3384
+MGFP_AR_Coeff_1                  0.3131
+MGFP_RMS                         0.3097
+MGFP_Std                         0.3097
+MGFP_Hjorth_Activity             0.3094
+
+
+Feature Categories (n=6):
+----------------------------------------
+Power Spectral Density    Mean: 0.1066 (n= 2)
+Complexity                Mean: 0.1734 (n= 1)
+Statistical Features      Mean: 0.1836 (n=27)
+Spectral Power            Mean: 0.2345 (n= 8)
+Hjorth Parameters         Mean: 0.2768 (n=11)
+Autoregressive            Mean: 0.3131 (n= 1)
+
+
+Brain Regions (n=4):
+----------------------------------------
+Temporal        Mean: 0.1299 (n=12)
+Global          Mean: 0.2082 (n=20)
+Frontal         Mean: 0.2376 (n=17)
+Parietal        Mean: 0.8168 (n= 1)
