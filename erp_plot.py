@@ -944,18 +944,18 @@ def plot_time_averaged_spectrogram_differences(class_epochs, output_dir):
         diff_rest_tfr.plot([ch], baseline=None, mode='mean', title=f'REST - REST (avg): {ch}',
                          vlim=(-3, 3), cmap='RdBu_r', axes=axes[1], show=False)
         
-        # Add descriptive text under each spectrogram
-        axes[0].text(0.5, -0.1, "INNER SPEECH", 
+        # Add descriptive text above each spectrogram (to avoid overlap with time axis)
+        axes[0].text(0.5, 1.05, "INNER SPEECH", 
                     ha='center', va='center', transform=axes[0].transAxes, 
                     fontsize=12, fontweight='bold')
         
-        axes[1].text(0.5, -0.1, "VISUAL SELECTION", 
+        axes[1].text(0.5, 1.05, "VISUAL SELECTION", 
                     ha='center', va='center', transform=axes[1].transAxes, 
                     fontsize=12, fontweight='bold')
         
         fig.suptitle(f'Time-Averaged Spectrogram Differences: {ch}', fontsize=16)
         fig.tight_layout()
-        fig.subplots_adjust(bottom=0.15)  # Add extra space at the bottom for the text
+        fig.subplots_adjust(top=0.88)  # Add extra space at the top for the text
         
         # Save figure
         fig.savefig(output_dir / f"time_averaged_spectrogram_diff_{ch}.png", dpi=300)
