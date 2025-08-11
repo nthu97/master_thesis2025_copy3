@@ -13,7 +13,7 @@ from erp_plot import compute_band_psd_at_timepoints, compute_average_band_psd_ac
 mne.cuda.init_cuda(verbose=False)  # idk why, but its the only way that works
 
 # Define a list of subjects to process
-subjects = [ "P010", "P007", "P002", "P005", "P006",  "P008", "P009"]
+subjects = [ "P007", "P006","P010",  "P002", "P005",   "P008", "P009"]
 session_id = "S001"
 task_id = "inner"
 run_id = "001"
@@ -43,8 +43,8 @@ for subject_id in subjects:
     print(f"Processing subject: {subject_id}")
     print(f"{'='*50}")
     
-    preprocessing_path = Path("preprocessed_3s") / f"{subject_id}-{session_id}-{task_id}-{run_id}-epochs.fif"
-    classes_dir = Path("preprocessed_3s") / "classes"
+    preprocessing_path = Path("preprocessed_7s") / f"{subject_id}-{session_id}-{task_id}-{run_id}-epochs.fif"
+    classes_dir = Path("preprocessed_7s") / "classes"
     figures_dir = Path("figures") / subject_id
     figures_dir.mkdir(parents=True, exist_ok=True)
     classes_dir.mkdir(parents=True, exist_ok=True)

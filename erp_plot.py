@@ -934,42 +934,26 @@ def plot_time_averaged_spectrogram_differences(class_epochs, output_dir):
     # Plot spectrograms for selected channels
     channels = CHANNEL_NAMES[:-1]  
     for ch in channels:
-        fig, axes = plt.subplots(1, 4, figsize=(28, 6))  # 4 columns
+        fig, axes = plt.subplots(1, 2, figsize=(14, 6))  # 2 columns
         
         # Inner - Rest (time-averaged)
         diff_inner_tfr.plot([ch], baseline=None, mode='mean', title=f'INNER - REST (avg): {ch}',
                           vlim=(-3, 3), cmap='RdBu_r', axes=axes[0], show=False)
         
-        # Performed - Rest (time-averaged)
-        diff_performed_tfr.plot([ch], baseline=None, mode='mean', title=f'PERFORMED - REST (avg): {ch}',
-                              vlim=(-3, 3), cmap='RdBu_r', axes=axes[1], show=False)
-        
-        # Random - Rest (time-averaged)
-        diff_random_tfr.plot([ch], baseline=None, mode='mean', title=f'RANDOM - REST (avg): {ch}',
-                           vlim=(-3, 3), cmap='RdBu_r', axes=axes[2], show=False)
-        
         # Rest - Rest (time-averaged)
         diff_rest_tfr.plot([ch], baseline=None, mode='mean', title=f'REST - REST (avg): {ch}',
-                         vlim=(-3, 3), cmap='RdBu_r', axes=axes[3], show=False)
+                         vlim=(-3, 3), cmap='RdBu_r', axes=axes[1], show=False)
         
         # Add descriptive text under each spectrogram
-        axes[0].text(0.5, -0.1, "INNER - REST (time-averaged)", 
+        axes[0].text(0.5, -0.1, "INNER SPEECH", 
                     ha='center', va='center', transform=axes[0].transAxes, 
                     fontsize=12, fontweight='bold')
         
-        axes[1].text(0.5, -0.1, "PERFORMED - REST (time-averaged)", 
+        axes[1].text(0.5, -0.1, "VISUAL SELECTION", 
                     ha='center', va='center', transform=axes[1].transAxes, 
                     fontsize=12, fontweight='bold')
         
-        axes[2].text(0.5, -0.1, "RANDOM - REST (time-averaged)", 
-                    ha='center', va='center', transform=axes[2].transAxes, 
-                    fontsize=12, fontweight='bold')
-        
-        axes[3].text(0.5, -0.1, "REST - REST (time-averaged)", 
-                    ha='center', va='center', transform=axes[3].transAxes, 
-                    fontsize=12, fontweight='bold')
-        
-        fig.suptitle(f'Time-Averaged Spectrogram Differences: {ch} (subtracted {power_rest_db}dB = {power_rest_time_avg})', fontsize=16)
+        fig.suptitle(f'Time-Averaged Spectrogram Differences: {ch}', fontsize=16)
         fig.tight_layout()
         fig.subplots_adjust(bottom=0.15)  # Add extra space at the bottom for the text
         
