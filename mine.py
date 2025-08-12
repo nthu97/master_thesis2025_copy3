@@ -45,8 +45,8 @@ for subject_id in subjects:
     print(f"Processing subject: {subject_id}")
     print(f"{'='*50}")
     
-    preprocessing_path = Path("preprocessed_1s_no_bad_channels") / f"{subject_id}-{session_id}-{task_id}-{run_id}-epo.fif"
-    classes_dir = Path("preprocessed_1s_no_bad_channels") / "classes"
+    preprocessing_path = Path("preprocessed_3s_blabla") / f"{subject_id}-{session_id}-{task_id}-{run_id}-epo.fif"
+    classes_dir = Path("preprocessed_3s_blabla") / "classes"
     figures_dir = Path("figures") / subject_id
     figures_dir.mkdir(parents=True, exist_ok=True)
     classes_dir.mkdir(parents=True, exist_ok=True)
@@ -130,14 +130,14 @@ for subject_id in subjects:
     time_points = np.arange(-5.0, 2.0, 0.1)
 
     # psd in time
-    # plot_time_resolved_psd_topomaps(
-    #     class_epochs=class_epochs,
-    #     window_size=0.1,  # 100 ms window
-    #     step_size=0.1,    # 100 ms step
-    #     output_dir=str(figures_dir / "time_resolved_psd"),
-    #     filename_prefix=f"psd_time_resolved_{subject_id}_{task_id}_",
-    #     show=False,
-    # )
+    plot_time_resolved_psd_topomaps(
+        class_epochs=class_epochs,
+        window_size=0.1,  # 100 ms window
+        step_size=0.1,    # 100 ms step
+        output_dir=str(figures_dir / "time_resolved_psd"),
+        filename_prefix=f"psd_time_resolved_{subject_id}_{task_id}_",
+        show=False,
+    )
     # permutation cluster test for band power differences
     # permutation_cluster_test_psd(
     #     class_epochs=class_epochs,
@@ -146,10 +146,10 @@ for subject_id in subjects:
     # time_results = permutation_cluster_test_psd_time(class_epochs, str(figures_dir / "permutation_cluster_test"))
     
     # plot_topo_erps(class_epochs, figures_dir)
-    # plot_psd_differences(
-    #     class_epochs=class_epochs,
-    #     output_dir=str(figures_dir / "psd_diff")
-    # )
+    plot_psd_differences(
+        class_epochs=class_epochs,
+        output_dir=str(figures_dir / "psd_diff")
+    )
     
     # print("\nGenerating time-specific spectrogram difference plots...")
     # # Store the TFRs for this subject
@@ -162,10 +162,10 @@ for subject_id in subjects:
     # all_subject_tfrs.append(subject_tfrs)
     
     # print("\nGenerating time-averaged spectrogram difference plots...")
-    # plot_time_averaged_spectrogram_differences(
-    #     class_epochs=class_epochs,
-    #     output_dir=str(figures_dir / "spec_avg_diff"),
-    # )
+    plot_time_averaged_spectrogram_differences(
+        class_epochs=class_epochs,
+        output_dir=str(figures_dir / "spec_avg_diff"),
+    )
 
     # plot_individual_spectrograms(
     #     class_epochs=class_epochs,
@@ -174,14 +174,14 @@ for subject_id in subjects:
     
     # # NEW: Compute frequency band PSDs at specific time points
     # print("\nComputing frequency band PSDs at specific time points...")
-    # subject_band_psds = compute_band_psd_at_timepoints(
-    #     class_epochs=class_epochs,
-    #     bands=bands,
-    #     time_points=time_points
-    # )
+    subject_band_psds = compute_band_psd_at_timepoints(
+        class_epochs=class_epochs,
+        bands=bands,
+        time_points=time_points
+    )
     
     # # Add to our global list
-    # all_subject_band_psds.append(subject_band_psds)
+    all_subject_band_psds.append(subject_band_psds)
     
     # Plot the subject's individual band PSDs (optional)
     # You could add an individual subject plotting function here if desired
@@ -305,39 +305,39 @@ for subject_id in subjects:
 #     )
 
 # NEW: Generate average band power topomaps across subjects
-# if all_subject_band_psds:
-#     print(f"\n{'='*50}")
-#     print(f"Generating average band PSDs across {len(all_subject_band_psds)} subjects")
-#     print(f"{'='*50}")
+if all_subject_band_psds:
+    print(f"\n{'='*50}")
+    print(f"Generating average band PSDs across {len(all_subject_band_psds)} subjects")
+    print(f"{'='*50}")
     
-#     # Compute average band PSDs across subjects
-#     avg_band_psds = compute_average_band_psd_across_subjects(
-#         all_subject_band_psds=all_subject_band_psds,
-#         bands=bands,
-#         time_points=time_points
-#     )
+    # Compute average band PSDs across subjects
+    avg_band_psds = compute_average_band_psd_across_subjects(
+        all_subject_band_psds=all_subject_band_psds,
+        bands=bands,
+        time_points=time_points
+    )
     
-#     # Create directory for group-level band PSD plots
-#     group_band_psd_dir = group_figures_dir / "avg_band_psd_topomaps"
-#     group_band_psd_dir.mkdir(parents=True, exist_ok=True)
+    # Create directory for group-level band PSD plots
+    group_band_psd_dir = group_figures_dir / "avg_band_psd_topomaps"
+    group_band_psd_dir.mkdir(parents=True, exist_ok=True)
     
-#     # Plot average band power topomaps for each condition
-#     print("Plotting average band power topomaps...")
-#     plot_average_band_power_topomaps(
-#         avg_band_psds=avg_band_psds,
-#         bands=bands,
-#         time_points=time_points,
-#         output_dir=str(group_band_psd_dir)
-#     )
+    # Plot average band power topomaps for each condition
+    print("Plotting average band power topomaps...")
+    plot_average_band_power_topomaps(
+        avg_band_psds=avg_band_psds,
+        bands=bands,
+        time_points=time_points,
+        output_dir=str(group_band_psd_dir)
+    )
     
-#     # Plot band power difference topomaps (inner - rest, performed - rest)
-#     print("Plotting band power difference topomaps...")
-#     plot_band_power_difference_topomaps(
-#         avg_band_psds=avg_band_psds,
-#         bands=bands,
-#         time_points=time_points,
-#         output_dir=str(group_band_psd_dir)
-#     )
+    # Plot band power difference topomaps (inner - rest, performed - rest)
+    print("Plotting band power difference topomaps...")
+    plot_band_power_difference_topomaps(
+        avg_band_psds=avg_band_psds,
+        bands=bands,
+        time_points=time_points,
+        output_dir=str(group_band_psd_dir)
+    )
 
 # NEW: Generate grand average PSD differences
 if all_subject_epochs:
