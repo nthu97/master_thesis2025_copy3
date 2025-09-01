@@ -1,24 +1,16 @@
 EEG Conformer Classification Summary Report
 ==================================================
-Generated: 2025-08-05 00:43:00
+Generated: 2025-08-12 03:36:31
 
-Dataset: preprocessed_3s_ml_nobad (3s)
+Dataset: preprocessed_3s_blabla (3s)
 Scenarios: 2
 Subjects: 7
 
 inner_vs_rest:
   Classes: Inner Speech vs Visual Selection
-  Data: Train=542, Val=82, Test=137
-  Model Parameters: 185,722
-  Test Accuracy: 0.715
-  Balanced Accuracy: 0.531
-  Best Val Accuracy: 0.768
-
-search_vs_selection:
-  Classes: Search vs Selection
-  Data: Train=1303, Val=196, Test=329
-  Model Parameters: 185,722
-  Test Accuracy: 0.894
-  Balanced Accuracy: 0.901
-  Best Val Accuracy: 0.903
+  Data: Train=454, Val=69, Test=115
+  Model Parameters: 186,562
+  Test Accuracy: 0.722
+  Balanced Accuracy: 0.642
+  Best Val Accuracy: 0.812
 

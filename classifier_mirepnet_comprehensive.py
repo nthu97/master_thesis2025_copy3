@@ -28,7 +28,7 @@ SUBJECT_IDS = ['P005', 'P006', 'P007', 'P008', 'P009', 'P010', 'P002']
 
 # Only process 3s dataset as requested
 DATASET_CONFIG = {
-    'name': 'preprocessed_3s_ml_nobad',
+    'name': 'preprocessed_3s_blabla',
     'duration': '3s',
     'sfreq': 1000
 }

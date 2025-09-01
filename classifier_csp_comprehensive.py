@@ -31,26 +31,11 @@ CHANNEL_NAMES = [
     "AF7", "AF3", "AF4", "AF8", "Fp1", "Fpz", "Fp2", "MGFP"
 ]
 
-# Dataset configurations
+# Dataset configuration - only process 3s dataset as requested
 DATASET_CONFIGS = [
     {
-        'name': 'preprocessed_4s_ml_nobad',
-        'duration': '4s',
-        'sfreq': 1000
-    },
-    {
-        'name': 'preprocessed_3s_ml_nobad', 
+        'name': 'preprocessed_3s_blabla',
         'duration': '3s',
-        'sfreq': 1000
-    },
-    {
-        'name': 'preprocessed_1s_ml_nobad_all',
-        'duration': '1s', 
-        'sfreq': 1000
-    },
-    {
-        'name': 'preprocessed_0.5s_ml_nobad_all',
-        'duration': '0.5s',
         'sfreq': 1000
     }
 ]

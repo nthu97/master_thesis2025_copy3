@@ -20,7 +20,7 @@ SUBJECT_IDS = ['P005', 'P006', 'P007', 'P008', 'P009', 'P010', 'P002']
 
 # Only process 3s dataset as requested
 DATASET_CONFIG = {
-    'name': 'preprocessed_3s_ml_nobad',
+    'name': 'preprocessed_3s_blabla',
     'duration': '3s',
     'sfreq': 1000
 }
@@ -151,7 +151,7 @@ def load_data(dataset_name, scenario_name, subject_ids):
     """Load data for given dataset and scenario"""
     print(f"  Loading data for {dataset_name}, scenario: {scenario_name}")
     
-    data_dir = Path("training_data") / dataset_name / scenario_name
+    data_dir = Path("training_data_blabla") / scenario_name
     if not data_dir.exists():
         print(f"    Data directory not found: {data_dir}")
         return None, None, None, None

@@ -1,61 +1,22 @@
 EEG Classification Summary Report
 ==================================================
-Generated: 2025-08-04 22:33:16
+Generated: 2025-08-12 03:47:39
 
-Total Models Trained: 16
-Datasets: 4
+Total Models Trained: 4
+Datasets: 1
 Scenarios: 2
 Subjects: 7
 
 
-preprocessed_4s_ml_nobad (4s):
+preprocessed_3s_blabla (3s):
 ----------------------------------------
   inner_vs_rest:
-    All Features: Acc=0.599, Bal_Acc=0.542
-    Top 50:       Acc=0.620, Bal_Acc=0.480
-    Improvement:  Acc=+0.022, Bal_Acc=-0.062
+    All Features: Acc=0.628, Bal_Acc=0.547
+    Top 50:       Acc=0.679, Bal_Acc=0.529
+    Improvement:  Acc=+0.051, Bal_Acc=-0.018
 
   search_vs_selection:
-    All Features: Acc=0.953, Bal_Acc=0.953
-    Top 50:       Acc=0.857, Bal_Acc=0.857
-    Improvement:  Acc=-0.097, Bal_Acc=-0.097
-
-
-preprocessed_3s_ml_nobad (3s):
-----------------------------------------
-  inner_vs_rest:
-    All Features: Acc=0.686, Bal_Acc=0.603
-    Top 50:       Acc=0.657, Bal_Acc=0.529
-    Improvement:  Acc=-0.029, Bal_Acc=-0.074
-
-  search_vs_selection:
-    All Features: Acc=0.921, Bal_Acc=0.919
-    Top 50:       Acc=0.872, Bal_Acc=0.875
-    Improvement:  Acc=-0.049, Bal_Acc=-0.045
-
-
-preprocessed_1s_ml_nobad_all (1s):
-----------------------------------------
-  inner_vs_rest:
-    All Features: Acc=0.681, Bal_Acc=0.612
-    Top 50:       Acc=0.723, Bal_Acc=0.546
-    Improvement:  Acc=+0.042, Bal_Acc=-0.066
-
-  search_vs_selection:
-    All Features: Acc=0.877, Bal_Acc=0.870
-    Top 50:       Acc=0.848, Bal_Acc=0.828
-    Improvement:  Acc=-0.030, Bal_Acc=-0.042
-
-
-preprocessed_0.5s_ml_nobad_all (0.5s):
-----------------------------------------
-  inner_vs_rest:
-    All Features: Acc=0.685, Bal_Acc=0.608
-    Top 50:       Acc=0.746, Bal_Acc=0.552
-    Improvement:  Acc=+0.061, Bal_Acc=-0.056
-
-  search_vs_selection:
-    All Features: Acc=0.814, Bal_Acc=0.812
-    Top 50:       Acc=0.836, Bal_Acc=0.823
-    Improvement:  Acc=+0.022, Bal_Acc=+0.012
+    All Features: Acc=0.933, Bal_Acc=0.933
+    Top 50:       Acc=0.910, Bal_Acc=0.910
+    Improvement:  Acc=-0.023, Bal_Acc=-0.023
 

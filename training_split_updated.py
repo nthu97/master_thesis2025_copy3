@@ -7,10 +7,8 @@ TEST_SIZE = 0.2  # 20% test size
 
 # Dataset versions to process
 DATASET_VERSIONS = [
-    "preprocessed_4s_ml_nobad",
-    "preprocessed_3s_ml_nobad", 
-    "preprocessed_1s_ml_nobad_all",
-    "preprocessed_0.5s_ml_nobad_all"
+    "preprocessed_3s_blabla",
+
 ]
 
 def load_subject_data(source_dir, subject_id):

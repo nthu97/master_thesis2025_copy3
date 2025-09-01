@@ -435,7 +435,7 @@ class EEGClassificationPipeline:
 # Example usage
 if __name__ == "__main__":
     # Replace 'subject_01' with your actual subject ID
-    subject_id = 'P009'
+    subject_id = 'P007'
     import sys
     f = open(f'logs/classifier_{subject_id}.log', 'w')
     sys.stdout = f
